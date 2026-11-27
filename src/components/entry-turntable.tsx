@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { useStudent } from './student-support';
+import { Icon } from './icon';
 
 function dispose(model: THREE.Object3D) {
   const materials = new Set<THREE.Material>();
@@ -73,14 +74,25 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
     });
     resize.observe(node);
     rotate.current = delta => { pivot.rotation.y += delta; draw(); };
-    const compact=window.matchMedia('(max-width: 760px)').matches;
     const manager=new THREE.LoadingManager();
-    if (compact) manager.setURLModifier(url=>{
+    // The preview loads before the form is used, so use the existing lightweight
+    // texture set on desktop too. The game keeps its own model materials.
+    manager.setURLModifier(url=>{
       if (url.endsWith('/color-original.jpg')) return '/art/entry-uniforms.webp';
       if (url.endsWith('/normal-original.png')) return '/models/cadet-showroom/normal-mobile.webp';
       if (url.endsWith('/orm-original.jpg')) return '/models/cadet-showroom/surface-mobile.webp';
       return url;
     });
+    const canvas = renderer.domElement;
+    const showPortrait = (event: Event) => {
+      event.preventDefault();
+      if (active) setState('portrait');
+    };
+    const restorePreview = () => {
+      if (active && model) { setState('ready'); draw(); }
+    };
+    canvas.addEventListener('webglcontextlost', showPortrait);
+    canvas.addEventListener('webglcontextrestored', restorePreview);
     const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
     loader.load('/models/cadet-showroom/'+(avatar===1?'linh':'cadet')+'.glb', gltf => {
       if (!active) { dispose(gltf.scene); return; }
@@ -99,13 +111,15 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
       pivot.rotation.y = 0;
       pivot.add(model);
       draw();
-      setState('ready');
+      if (!renderer.getContext().isContextLost()) setState('ready');
     },undefined,() => { if (active) setState('portrait'); });
     return () => {
       active=false;
       rotate.current=()=>{};
       resize.disconnect();
       cancelAnimationFrame(frame);
+      canvas.removeEventListener('webglcontextlost', showPortrait);
+      canvas.removeEventListener('webglcontextrestored', restorePreview);
       if (model) dispose(model);
       renderer.dispose();
       renderer.forceContextLoss();
@@ -116,19 +130,19 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
   return <div className="entry-turntable" data-state={state}>
     <div className="entry-model" role="group" tabIndex={state==='ready'?0:-1}
       aria-label={name+' · '+t('Character preview')} onKeyDown={e=>{
-        if (e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault();rotate.current(e.key==='ArrowLeft'?-.35:.35);}
+        if (state==='ready' && (e.key==='ArrowLeft'||e.key==='ArrowRight')) {e.preventDefault();rotate.current(e.key==='ArrowLeft'?-.35:.35);}
       }}
-      onPointerDown={e=>{if(!e.isPrimary||e.button!==0)return;pointer.current={id:e.pointerId,x:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);}}
+      onPointerDown={e=>{if(state!=='ready'||!e.isPrimary||e.button!==0)return;pointer.current={id:e.pointerId,x:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId){rotate.current((e.clientX-p.x)*.015);p.x=e.clientX;}}}
       onLostPointerCapture={()=>{pointer.current=null;}}>
-      <div className="entry-plinth" aria-hidden="true"/>
-      {state!=='ready' && <span className={'entry-standin cadet-portrait avatar-'+avatar}/>}
-      <div className="entry-render" ref={host}/>
+      {state==='ready' && <div className="entry-plinth" aria-hidden="true"/>}
+      {state!=='ready' && <span aria-hidden="true" className={'entry-standin cadet-portrait avatar-'+avatar}/>}
+      <div className="entry-render" aria-hidden="true" ref={host}/>
     </div>
     <div className="entry-rotation">
-      <button type="button" disabled={state!=='ready'} aria-label={t('Turn left')} onClick={()=>rotate.current(-Math.PI/6)}>↶</button>
+      <button type="button" disabled={state!=='ready'} aria-label={t('Turn left')} onClick={()=>rotate.current(-Math.PI/6)}><Icon name="reset" size={19}/></button>
       <span role="status">{t(state==='ready'?'Drag to rotate':state==='loading'?'Loading character…':'Character portrait')}</span>
-      <button type="button" disabled={state!=='ready'} aria-label={t('Turn right')} onClick={()=>rotate.current(Math.PI/6)}>↷</button>
+      <button type="button" disabled={state!=='ready'} aria-label={t('Turn right')} onClick={()=>rotate.current(Math.PI/6)}><Icon name="reset" size={19} style={{ transform: 'scaleX(-1)' }}/></button>
     </div>
   </div>;
 }

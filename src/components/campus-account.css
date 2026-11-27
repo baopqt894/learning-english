@@ -1,4 +1,4 @@
-/* The illustrated campus and the paper sign-in sheet share a dark book cover. */
+/* The character preview sits beside the paper sign-in sheet. */
 .cadet-entry {
   min-height:100svh; padding:0 clamp(14px,3.5vw,60px) clamp(18px,3.5vw,48px);
   display:flex;flex-direction:column;background:#123e39;color:#223b34;
@@ -9,45 +9,147 @@
 .entry-language label {display:flex;align-items:center;gap:8px;font-size:.84rem}
 .entry-language select {min-height:42px;border:1px solid #83a59a;border-radius:6px;color:#fff7e3;background:#214b44;padding:4px 8px;font:inherit}
 .entry-layout {flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.82fr);max-width:1620px;width:100%;margin:auto;overflow:hidden;border:1px solid #809487;border-radius:12px;background:#fff9ea;box-shadow:0 16px 40px #06292266}
-.cadet-entry-scene {position:relative;margin:0;min-height:420px;background:#9dba91 url('/art/entry-courtyard.webp') 12% center / cover no-repeat}
-.cadet-entry-scene figcaption {position:absolute;bottom:20px;left:20px;display:flex;align-items:center;gap:8px;background:#fcf4de;color:#21423a;padding:8px 12px;border-radius:3px;box-shadow:0 3px 10px #253f333d;font-weight:650;font-size:.84rem}
-.cadet-entry-panel {display:grid;align-content:center;padding:clamp(25px,3.5vw,58px);border-left:5px double #dbcfad;background:#fff9eb}
+.cadet-entry-scene {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 540px;
+  padding: 52px 24px 26px;
+  background: radial-gradient(ellipse at 50% 43%, #6d7861, #384f42 50%, #17362e 92%);
+  color: #fff2d4;
+}
+.entry-character-name {
+  position: absolute;
+  inset: 26px auto auto 32px;
+  margin: 0;
+  font: 700 38px/1 Georgia, serif;
+  letter-spacing: -.025em;
+}
+.entry-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cadet-entry-panel {display:grid;align-content:center;padding:clamp(25px,3.5vw,58px);border-left:1px solid #d9c9a5;background:#fff9eb}
 .cadet-entry-form {display:grid;gap:16px;width:100%;max-width:460px;justify-self:center}
 .cadet-entry-form h2 {margin:4px 0 8px;font:700 clamp(29px,3vw,48px)/1.07 Georgia,serif;letter-spacing:-.035em;color:#173d34;text-wrap:balance}
 .cadet-entry-switch {display:flex;gap:20px;border-bottom:1px solid #c9bfa2}
 .cadet-entry-switch button {padding:8px 2px;min-height:44px;border-bottom:3px solid transparent;font-size:.91rem;font-weight:650;color:#59675e}
 .cadet-entry-switch button[aria-pressed=true] {color:#16483c;border-color:#b85b37}
 .cadet-entry-field {display:grid;gap:6px}
-.cadet-entry-field label,.cadet-entry-avatars legend {font-size:.91rem;font-weight:700}
+.cadet-entry-field label {font-size:.91rem;font-weight:700}
 .cadet-entry-field input {width:100%;min-height:46px;border:1px solid #99a69a;border-radius:6px;background:#fffdf5;color:#193c33;padding:9px 12px;font-size:16px}
 .cadet-entry-field small {color:#506254;font-size:.77rem;line-height:1.4}
-.cadet-entry-avatars {margin:0;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.cadet-entry-avatars legend {margin-bottom:6px}
-.cadet-entry-avatars label {display:flex;align-items:center;gap:6px;padding:6px;min-height:48px;border:1px solid #aeb5a0;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600}
-.cadet-entry-avatars label:has(:checked) {background:#e1eddc;border-color:#427055}
-.cadet-entry-avatars .cadet-portrait {width:clamp(30px,3vw,40px);height:clamp(30px,3vw,40px);flex-shrink:0}
-.cadet-entry input[type=radio],.cadet-entry input[type=checkbox]{accent-color:#206347}
-.entry-preview-link {justify-self:start;display:flex;align-items:center;gap:6px;min-height:34px;text-decoration:underline;color:#285c49;margin-top:-10px}
+.cadet-entry-avatars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 316px);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cadet-entry-avatars label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 55px;
+  padding: 7px 13px;
+  border: 1px solid #779282;
+  border-radius: 8px;
+  background: #203f35;
+  color: #fff2d4;
+  cursor: pointer;
+  font-weight: 700;
+}
+.cadet-entry-avatars input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.cadet-entry-avatars label:has(:checked) {
+  border-color: #f3cf88;
+  background: #f5e8c9;
+  color: #22392d;
+}
+.cadet-entry-avatars label:hover:not(:has(:checked, :disabled)) { background: #305748; }
+.cadet-entry-avatars label:has(:focus-visible) { outline: 2px solid #f3cf88; outline-offset: 3px; }
+.cadet-entry-avatars:disabled label { opacity: .63; cursor: default; }
+.cadet-entry-avatars .cadet-portrait { width: 34px; height: 34px; }
+.cadet-entry input[type=checkbox] { accent-color: #206347; }
 .cadet-entry-import {display:flex;align-items:center;gap:8px;min-height:44px;font-size:.84rem}
 .cadet-submit {display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:49px;border-radius:6px;background:#205847;color:#fff9e8;font-weight:750;box-shadow:0 3px 0 #153d32}
 .cadet-submit:hover:enabled {background:#164736}.cadet-submit:disabled{opacity:.62}
 .cadet-entry-error {color:#803826;background:#f5e2d5;padding:10px;border-radius:4px}
 .cadet-entry :focus-visible {outline:3px solid #bb6a33;outline-offset:3px}
-.entry-preview-dialog {margin:auto;padding:20px;width:min(450px,92vw);max-height:90svh;overflow:auto;border:2px solid #a99c76;border-radius:12px;background:#264a41;color:#fff4d7}
-.entry-preview-dialog::backdrop {background:#092b25bd}
-.entry-preview-dialog header {display:flex;align-items:center;justify-content:space-between}
-.entry-preview-dialog h3 {margin:0;font:700 32px Georgia,serif}
-.entry-preview-dialog header button {display:grid;place-items:center;width:44px;height:44px}
-.entry-model {position:relative; height:clamp(310px,50dvh,520px); touch-action:pan-y; cursor:grab;}
-.entry-model:active {cursor:grabbing;}
-.entry-render,.entry-render canvas {position:absolute; inset:0; width:100%; height:100%;}
-.entry-standin {position:absolute; width:40%; max-width:170px; aspect-ratio:1; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; background-size:cover;}
-.entry-plinth {position:absolute; width:55%; height:10%; bottom:1%; left:22.5%; border:1px solid #fae2a785; border-radius:50%;
-  background:radial-gradient(ellipse,#152e29a6 0%,#6e907066 55%,#d5dda666 77%,#59786599 80%); box-shadow:0 5px 0 #385648;}
-.entry-rotation {display:flex; align-items:center; justify-content:center; gap:8px; font-size:.8rem; margin-top:12px;}
-.entry-rotation span {color:#fff5db; background:#24463ceb; padding:5px 11px; border-radius:20px;}
-.entry-rotation button {width:44px;height:44px;border:1px solid #c3d2b2aa; border-radius:50%; color:#fff7dc; background:#264b40; font-size:23px;line-height:1;}
-.entry-rotation button:disabled {opacity:.45;}
+.entry-turntable { width: 100%; min-width: 0; }
+.entry-model, .entry-preview-placeholder {
+  position: relative;
+  width: 100%;
+  height: clamp(310px, 55svh, 630px);
+}
+.entry-preview-placeholder { margin-bottom: 44px; }
+.entry-turntable[data-state="ready"] .entry-model { touch-action: pan-y; cursor: grab; }
+.entry-turntable[data-state="ready"] .entry-model:active { cursor: grabbing; }
+.entry-model:focus-visible { outline-offset: -4px; }
+.entry-render, .entry-render canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.entry-model .entry-standin {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: min(48%, 230px);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 20%;
+  box-shadow: 0 16px 40px #142d2880;
+}
+.entry-plinth {
+  position: absolute;
+  bottom: 1%;
+  left: 50%;
+  width: clamp(116px, 43%, 285px);
+  height: 8.5%;
+  border: 1px solid #b7b597;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 43%, #4a5f51, #8b987d);
+  box-shadow: 0 8px 15px #182f2c99;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.entry-rotation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f8ecd0;
+  font-size: .84rem;
+}
+.entry-rotation span { min-width: min(160px, 56%); text-align: center; }
+.entry-rotation button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid #95aa95;
+  border-radius: 50%;
+  background: #284a3d;
+  color: #fff5dc;
+}
+.entry-rotation button:hover:enabled { background: #406652; }
+.entry-rotation button:disabled { opacity: .45; }
 .account-game-loading { display: grid; min-height: 100dvh; place-items: center; background: #18342a; color: #f8edcf; }
 .account-menu-state { border-top: 1px solid #68806b; margin-top: 14px; padding-top: 13px; }
 .account-menu-state p { font-size: .84rem; line-height: 1.5; }
@@ -57,10 +159,19 @@
 @media(max-width:760px){
  .cadet-entry {padding:0 12px 18px}.entry-mast{height:56px}
  .entry-layout {display:flex;flex-direction:column;flex:initial;margin:0 auto}
- .cadet-entry-scene {min-height:0;height:clamp(145px,22svh,218px);flex:none;background-position:50% 58%}
- .cadet-entry-scene figcaption {bottom:9px;left:10px;font-size:.76rem;padding:5px 8px}
- .cadet-entry-panel {padding:20px 18px 25px;border-left:0;border-top:4px double #dbcfad}
+ .cadet-entry-scene {min-height:0;padding:17px 14px 14px;gap:8px}
+ .entry-character-name {inset:16px auto auto 18px;font-size:27px}
+ .cadet-entry-avatars label {min-height:46px;padding:4px 10px}
+ .cadet-entry-avatars .cadet-portrait {width:30px;height:30px}
+ .cadet-entry-panel {padding:20px 18px 25px;border-left:0;border-top:1px solid #d9c9a5}
  .cadet-entry-form {gap:12px}.cadet-entry-form h2 {font-size:31px}
  .entry-language label {font-size:.76rem}.entry-language select{max-width:105px}
- .entry-model{height:min(48svh,340px)}
+ .entry-model,.entry-preview-placeholder {height:clamp(177px,26svh,250px)}
+ .entry-model .entry-standin {width:min(34%, 110px)}
+}
+
+@media (max-width: 480px) {
+  .entry-mast h1 { font-size: clamp(20px, 5.5vw, 24px); }
+  .entry-language label { gap: 0; font-size: 0; }
+  .entry-language select { font-size: .76rem; }
 }
