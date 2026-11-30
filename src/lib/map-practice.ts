@@ -1,3 +1,4 @@
+import { hasStationPass } from './pet-care.ts';
 import { advanceBalance, answerBalance, balancePosition, startBalance, type BalanceRun } from './balance-challenge.ts';
 import type { QuizHistory } from './browser-quiz-history.ts';
 import type { EnglishTier } from './cadet-tiers.ts';
@@ -57,7 +58,7 @@ export function createMapPractice(read: () => PracticeState, location: () => Poi
       if (kind && task && point) {
         const next = applyWork(work, kind, task.station, task.tool, point, elapsed);
         if (next !== work) state.onWorkCommit?.(next);
-      } else if (district && state.stationPass?.station === district.id && state.stationPass.expiresAt > Date.now()) {
+      } else if (district && hasStationPass(state.stationPass, district.id)) {
         done = true;
         state.onDistrictComplete?.(district.id);
       }
@@ -128,7 +129,7 @@ export function createMapPractice(read: () => PracticeState, location: () => Poi
         balance = startBalance(performance.now(), Math.random, state.balanceTier, state.quizHistory.previous(historyKey));
         state.quizHistory.record(historyKey, balance.questions.map(q => q.prompt));
       } else {
-        if (state.stationPass?.station !== station.id || state.stationPass.expiresAt <= Date.now()) {
+        if (!hasStationPass(state.stationPass, station.id)) {
           state.onStationQuiz?.(station.id);
           return;
         }

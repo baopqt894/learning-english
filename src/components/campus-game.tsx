@@ -59,7 +59,7 @@ import { pavilionReadingRound } from '@/lib/pavilion-reading';
 import { levelMissionRound, placePracticeRound, practiceQuestionKey, type PlaceQuestion } from '@/lib/place-practice';
 import { LEVEL_MISSIONS, LEVEL_MISSION_IDS, englishTier, TIER_LEVEL, type EnglishTier, type LevelMissionId } from '@/lib/cadet-tiers';
 import { createQuizHistory } from '@/lib/browser-quiz-history';
-import {PETS,petArea,petForStation,petStatus,feedPet,type PetId} from "@/lib/pet-care";
+import {PETS,hasStationPass,STATION_PASS_DURATION,petArea,petForStation,petStatus,feedPet,type PetId} from "@/lib/pet-care";
 import {CompetitionArena,type CompetitionView} from "./competition-arena";
 import { SportsJournal } from './sports-journal';
 import { FriendsButton, FriendsPanel, sendFriendsAction } from './friends-panel';
@@ -75,7 +75,7 @@ import { campusDay, classroomDaily, passedClassroomQuiz, currentDaily, dailyMiss
 import { SPORTS_VENUES, nearbySportsVenue, type SportsVenueId } from '@/lib/sports-layout';
 
 import { FieldworkHud } from "./fieldwork-hud";
-import { freshFieldwork, nextWorkTask, replayFieldwork, reportWork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
+import { canResumeWork, prepareWork, freshFieldwork, nextWorkTask, replayFieldwork, reportWork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
 import { CampusActivities } from './campus-activities';
 import { ACTIVITIES, ACTIVITY_IDS, finishActivity, type ActivityId } from '@/lib/activities';
 import { Icon } from "./icon";
@@ -178,7 +178,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [exam,setExam] = useState<{station:string;equipment?:EquipmentName;tier:EnglishTier;items:ExamItem[]}|null>(null);
   const [levelMissionTravel, setLevelMissionTravel] = useState<LevelMissionId | null>(null);
   const [quizHistory] = useState(() => createQuizHistory(account.id));
-  const [stationPass,setStationPass]=useState<{station:string;expiresAt:number}|null>(null);
+  const stationPass = progress.stationPass ?? null;
   const [competitionVenue,setCompetitionVenue]=useState<SportsVenueId>('pool');
   const [sportsJournal,setSportsJournal]=useState<'venues'|'daily'|null>(null);
   const [mobileHudOpen, setMobileHudOpen] = useState(false);
@@ -231,13 +231,13 @@ export function CampusGame({ account, onExpired, onLogout }: {
       : newMission ? ' · New level mission unlocked' : '';
     setNotice(level > beforeLevel ? `Level ${level} reached${unlock} · +${after - before} XP` : `Mission complete · +${after - before} XP`);
   }, [progress, saveProgress]);
-  const completeDaily = useCallback((event:DailyEvent, at=Date.now(), challenge?:string)=>{
+  const completeDaily = useCallback((event:DailyEvent, at=Date.now(), challenge?:string, base:Progress=progress)=>{
     const today=campusDay(Date.now()), eventDay=campusDay(at);
-    const daily = today === eventDay ? recordDaily(progress.daily,eventDay,event) : progress.daily;
-    const challenges = challenge ? completeChallenge(progress.challenges, challenge) : progress.challenges;
-    if (daily === progress.daily && challenges === progress.challenges) return;
+    const daily = today === eventDay ? recordDaily(base.daily,eventDay,event) : base.daily;
+    const challenges = challenge ? completeChallenge(base.challenges, challenge) : base.challenges;
+    if (base === progress && daily === base.daily && challenges === base.challenges) return;
     setDay(today);
-    saveReward({...progress,daily,challenges});
+    saveReward({...base,daily,challenges});
   },[progress,saveReward]);
   const [autoVoiceMuted, setAutoVoiceMuted] = useState(false);
   const [speaking, setSpeaking] = useState<Place | null>(null);
@@ -347,7 +347,16 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setActivityInitial(id); setActivityOpen(true);
   };
   const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
-  const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);stopClassroomVoice();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}};
+  const leaveWork = useCallback(() => {
+    worldRef.current?.holdWork(false);
+    worldRef.current?.viewWork(false);
+    setPhysicalWork(null);
+    stopClassroomVoice();
+    if (returnToStory) {
+      setReturnToStory(false);
+      setStoryOpen(true);
+    }
+  }, [returnToStory]);
   const beginFieldwork=(kind:WorkKind)=>{
     if(!worldRef.current?.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('The campus is still loading. Try the assignment again in a moment.');return;}
     worldRef.current.viewWork(false);
@@ -480,6 +489,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setPlacePractice({ ...request, tier: quizTier, questions });
   }
   const prepareFieldwork = (kind: WorkKind) => {
+    if (canResumeWork(progress.fieldwork, kind)) { beginFieldwork(kind); return; }
     closeActivities();
     openPlacePractice({ area: kind === 'garden' ? 'vegetable-garden' : 'dormitory', work: kind });
   };
@@ -501,16 +511,16 @@ export function CampusGame({ account, onExpired, onLogout }: {
     }
     if (mission && level.level < LEVEL_MISSIONS[mission].level) { setPlacePractice(null); return; }
     const achievement = mission ? `mission/${mission}` : feeding || station ? undefined : `quiz/${area}`;
-    completeDaily({type:'quiz'}, completedAt, achievement);
+    const cooldown = feeding ? petStatus(progress.pets ?? {}, feeding).nextMealIn : 0;
+    const destination = station ?? (feeding && !cooldown ? PETS[feeding].station : undefined);
+    let updated = progress;
+    if (work) updated = { ...updated, fieldwork: prepareWork(progress.fieldwork ?? freshFieldwork(), work) };
+    if (destination) updated = { ...updated, stationPass: {station: destination, expiresAt: completedAt + STATION_PASS_DURATION} };
+    completeDaily({type:'quiz'}, completedAt, achievement, updated);
     setPlacePractice(null);
     if (work) { beginFieldwork(work); return; }
-    if (!feeding && !station) return;
-    if (feeding) {
-      const status = petStatus(progress.pets??{},feeding);
-      if (status.nextMealIn > 0) { setNotice(`Next meal available in ${Math.ceil(status.nextMealIn / 1000)} seconds.`); return; }
-    }
-    const destination = station ?? PETS[feeding!].station;
-    setStationPass({station:destination,expiresAt:completedAt+300000});
+    if (cooldown) { setNotice(`Next meal available in ${Math.ceil(cooldown / 1000)} seconds.`); return; }
+    if (!destination) return;
     requestAnimationFrame(()=>worldRef.current?.goToPractice(destination));
     setNotice(station ? 'Safety quiz passed. Hold the throw button to use the life ring.' : 'Food earned. Hold the feeding button at the marked station.');
   }
@@ -529,17 +539,23 @@ export function CampusGame({ account, onExpired, onLogout }: {
       pets = feedPet(care, pet);
       if (pets === care) return;
     }
-    if (pet || id === 'rescue-ring') setStationPass(null);
+    const usesPass = !!pet || id === 'rescue-ring';
+    if (usesPass && !hasStationPass(stationPass, id)) return;
     const next = recordStoryEvent(campaign,id);
     if (id === 'balance' && level.level < TIER_LEVEL[difficulty]) return;
     const challenge = id === 'balance' && difficulty !== 'A1' ? `station/${id}/${difficulty}` : `station/${id}`;
     const challenges = completeChallenge(progress.challenges, challenge);
     const daily = id === 'balance' ? recordDaily(progress.daily,campusDay(Date.now()),{type:'quiz'}) : progress.daily;
-    const updated = next !== campaign || pets !== progress.pets || challenges !== progress.challenges || daily !== progress.daily
-      ? { ...progress, campaign: next, pets, challenges, daily } : progress;
+    const updated = usesPass || next !== campaign || pets !== progress.pets || challenges !== progress.challenges || daily !== progress.daily
+      ? { ...progress, stationPass: usesPass ? undefined : progress.stationPass, campaign: next, pets, challenges, daily } : progress;
     recordResidentTask(updated, { type: 'station', station: id });
   }
-  useEffect(()=>{if(!physicalWork)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){worldRef.current?.holdWork(false);stopClassroomVoice();setPhysicalWork(null);if(returnToStory){setReturnToStory(false);setStoryOpen(true);}}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[physicalWork,returnToStory]);
+  useEffect(() => {
+    if (!physicalWork) return;
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') leaveWork(); };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [physicalWork, leaveWork]);
 
   const modalOpen =
     tab !== "explore" ||
@@ -1115,7 +1131,13 @@ export function CampusGame({ account, onExpired, onLogout }: {
         area={placePractice.area} feeding={placePractice.feeding} care={progress.pets??{}}
         mission={placePractice.mission} resident={placePractice.resident} tier={placePractice.tier} questions={placePractice.questions}
         purpose={placePractice.reading?'reading':placePractice.work?'work':placePractice.station?'rescue':undefined}
-        onExit={closePlacePractice} onFeed={pet=>openPlacePractice({area:petArea(pet),feeding:pet})}
+        onExit={closePlacePractice} onFeed={pet=>{
+          const station = PETS[pet].station;
+          if (hasStationPass(stationPass, station)) {
+            setPlacePractice(null);
+            worldRef.current?.goToPractice(station);
+          } else openStationQuiz(station);
+        }}
         onComplete={()=>completePlacePractice(Date.now())}/>}
       {sportsJournal&&<SportsJournal kind={sportsJournal} day={day} progress={progress.daily} onClose={()=>setSportsJournal(null)} onWalk={walkToRegistration}/>}
       {friendsOpen&&<FriendsPanel username={account.username} onClose={()=>setFriendsOpen(false)} onRace={race=>{

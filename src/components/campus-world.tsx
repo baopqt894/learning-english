@@ -5,7 +5,7 @@ import { useStudent } from './student-support';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {petForStation,type PetCare} from "@/lib/pet-care";
+import {hasStationPass, petForStation,type PetCare} from "@/lib/pet-care";
 import {createCompetitionScene} from "@/lib/competition-scene";
 import {COMPETITIONS} from "@/lib/competition-catalog";
 import { SPORTS_VENUES, SPORTS_VENUE_IDS, nearbySportsVenue, type SportsVenueId } from "@/lib/sports-layout";
@@ -549,7 +549,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       if(!hold){if(districtActive?.id!=='balance')releaseDistrict();return;}
       if(districtActive)return;
       if(!districtNear||!callbacks.current.enabled||callbacks.current.workKind||callbacks.current.studying||callbacks.current.conversation||photoSession)return;
-      if((petForStation(districtNear.id)||districtNear.id==='rescue-ring')&&!(callbacks.current.stationPass?.station===districtNear.id&&callbacks.current.stationPass.expiresAt>Date.now())){callbacks.current.onStationQuiz?.(districtNear.id);return;}
+      if((petForStation(districtNear.id)||districtNear.id==='rescue-ring')&&!hasStationPass(callbacks.current.stationPass, districtNear.id)){callbacks.current.onStationQuiz?.(districtNear.id);return;}
       districtActive=districtNear;districtElapsed=0;districtComplete=null;districtStart.copy(player.group.position);route=[];keys.clear();destination.visible=false;
       balanceResult = null;
       if (districtActive.id === 'balance') {
@@ -1375,7 +1375,13 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         player.group.rotation.y=Math.atan2(districtActive.look.x-pos.x,districtActive.look.z-pos.z);
         player.body.rotation.x=.035;
         player.leftArm.rotation.x=-.62;player.elbows[0].rotation.x=-.65;player.rightArm.rotation.x=-1.05-(reducedMotion.matches?0:Math.sin(t*4)*.17);player.elbows[1].rotation.x=-.35;player.head.rotation.x=.1;
-        if(p>=1){districtComplete=districtActive.id;callbacks.current.onDistrictComplete?.(districtActive.id);releaseDistrict();}
+        if (p >= 1) {
+          if (hasStationPass(callbacks.current.stationPass, districtActive.id)) {
+            districtComplete = districtActive.id;
+            callbacks.current.onDistrictComplete?.(districtActive.id);
+          }
+          releaseDistrict();
+        }
       }
       feedCup.visible=!!districtActive&&districtActive.id.startsWith('feed-');
       if(districtActive){

@@ -5,6 +5,18 @@ export function petArea(id: PetId) {
 }
 export const PET_MEAL_COOLDOWN=60_000;
 export function petForStation(station:string){return (Object.keys(PETS) as PetId[]).find(id=>PETS[id].station===station);}
+export const STATION_PASS_DURATION = 5 * 60_000;
+export type StationPass = { station: typeof PETS[PetId]['station'] | 'rescue-ring'; expiresAt: number };
+export function hasStationPass(pass: {station: string; expiresAt: number} | null | undefined, station: string, now = Date.now()) {
+  return pass?.station === station && pass.expiresAt > now;
+}
+export function restoreStationPass(raw: unknown, now = Date.now()): StationPass | undefined {
+  if (!raw || typeof raw !== 'object') return;
+  const { station, expiresAt } = raw as Partial<StationPass>;
+  if (typeof station !== 'string' || (station !== 'rescue-ring' && !petForStation(station))) return;
+  if (typeof expiresAt !== 'number' || !Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + STATION_PASS_DURATION) return;
+  return { station, expiresAt };
+}
 export function normalizePetCare(raw:unknown):PetCare{const result:PetCare={};if(!raw||typeof raw!=='object')return result;for(const id of Object.keys(PETS) as PetId[]){const value=(raw as PetCare)[id];if(value&&Number.isFinite(value.lastFedAt)&&value.lastFedAt>0&&Number.isFinite(value.adoptedAt)&&value.adoptedAt>0&&Number.isInteger(value.meals)&&value.meals>=0)result[id]={lastFedAt:Math.min(Date.now(),value.lastFedAt),adoptedAt:Math.min(Date.now(),value.adoptedAt),meals:Math.min(1000,value.meals)};}return result;}
 export function petStatus(care:PetCare,id:PetId,now=Date.now()){
  const pet=care[id],hours=pet?Math.max(0,now-pet.lastFedAt)/3600000:0,health=Math.max(0,Math.round(100-Math.max(0,hours-4)*5));
