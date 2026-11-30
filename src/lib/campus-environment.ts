@@ -454,33 +454,15 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
     if (isOpenRoom(b)) {
       // Interiors are revealed only after the player crosses the doorway.
       const shell=createRoomShell(b);scene.add(shell);
-      if (b.kind === 'computer') {
-        const { structure, interior } = createComputerClassroom(finish);
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#345b65"));
-        return;
-      }
-      if (b === CLASSROOM_A2) {
-        const { structure, interior } = createClassroomA2(finish);
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
-        return;
-      }
-      if (b === CLASSROOM_A1) {
-        const { structure, interior } = createClassroomA1(finish);
-        interior.visible = false;
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
-        return;
-      }
-      shell.attach(sign(b.name,Math.min(6,b.w*.65),.42,b.x,b.h-.15,b.z+b.d/2+.15,"#476345"));
-      if (b === DORMITORY_B) {
-        const {structure,interior}=createDormitoryRoom(finish);
-        scene.add(structure,interior);
-        roomShells.push({building:b,shell,interior});
+      const customRoom=b.kind==='computer' ? createComputerClassroom(finish)
+        : b===CLASSROOM_A2 ? createClassroomA2(finish)
+        : b===CLASSROOM_A1 ? createClassroomA1(finish)
+        : b===DORMITORY_B ? createDormitoryRoom(finish) : undefined;
+      shell.attach(sign(b.name,Math.min(6,b.w*.65),.42,b.x,b.h-.15,b.z+b.d/2+.15,
+        b.kind==='computer' ? "#345b65" : "#476345"));
+      if (customRoom) {
+        scene.add(customRoom.structure);
+        roomShells.push({building:b,shell,furnish:customRoom.furnish});
         return;
       }
       roomShells.push({building:b,shell,furnish:()=>{
@@ -1029,7 +1011,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
   // avoiding a separate GPU draw for every tile, frame, branch and flowerpot.
   const protectedObjects = new Set<THREE.Object3D>([
     ...characterGroups,
-    ...roomShells.flatMap(r=>r.interior?[r.shell,r.interior]:[r.shell]),
+    ...roomShells.map(room=>room.shell),
     ...butterflies,
     ...ripples,
     ...Object.values(npcMarkers),

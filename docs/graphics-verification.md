@@ -52,3 +52,14 @@ Các số FPS trong phiên phát triển không được dùng làm cam kết ch
 Trong hai lượt Chrome WebGL ở khung 390 × 844, cùng vị trí xuất phát, tổng số byte truyền qua WebGL `bufferData` đến khung hình đầu của sân trường giảm từ 98.962.890 xuống 68.899.776. Phép đo này tính dữ liệu bộ đệm hình học và các buffer khác của WebGL. Dung lượng tải qua mạng, bộ nhớ GPU cực đại và FPS cần phép đo riêng.
 
 Luồng chơi thử đi từ bên ngoài đến bếp bằng bản đồ, mở mái, kiểm tra bếp nấu và khay đã xuất hiện, đến lò nướng, làm hai bước bài tiếng Anh rồi trở lại cùng phòng. Trình duyệt chỉ yêu cầu thư viện đồ dùng một lần trong suốt lượt này.
+
+Bốn phòng có nhiều đồ dùng riêng cũng tách phần kiến trúc khỏi nội thất. Kiểm tra bằng cách đăng nhập lần lượt ngay trong mỗi phòng cho thấy số tam giác của nội thất trước và sau khớp nhau.
+
+| Phòng | Số tam giác nội thất |
+| --- | ---: |
+| A1 | 176.610 |
+| A2 | 97.942 |
+| Nhà ở học viên B | 305.490 |
+| Phòng tin học | 135.314 |
+
+Ở mỗi điểm đăng nhập, chỉ nội thất của phòng đang đứng được dựng trong bốn phòng này. PC-09 vẫn mở được bài kiểm tra và cho phép trở lại lớp.
