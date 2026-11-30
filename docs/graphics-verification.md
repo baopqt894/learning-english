@@ -44,3 +44,11 @@ Các số FPS trong phiên phát triển không được dùng làm cam kết ch
 | Thêm nhiều đồ họa trong cảnh | Kiến trúc, cây, hoa, vật liệu sân, quầy, giá sách, ánh sáng và ảnh chân dung đã dựng trong bản chạy |
 | Có hoạt ảnh | Hai atlas 8 khung, chỉ số khung thay đổi khi đi, preview atlas lặp trong gallery, hiệu ứng môi trường và giao diện |
 | Giữ luồng nhiệm vụ hoạt động | 5 kiểm thử bao phủ sáu nhiệm vụ và kiểm tra mở hội thoại ở bản chạy |
+
+## Sân trường 3D trên điện thoại · 30/11/2026
+
+Ở sân trường, mỗi cụm vật thể tĩnh có biên riêng để renderer có thể bỏ qua các cụm nằm ngoài vùng nhìn của camera hoặc ngoài vùng đổ bóng. Các luống rau, sân thi đấu và công trình dùng lại đỉnh chung của tam giác. Những phòng như bếp, phòng nhạc, phòng ngoại ngữ và nhà ăn dựng nội thất khi người chơi đến gần cửa hoặc đăng nhập ở trong phòng. Đồ dùng từ thư viện GLB được nạp một lần cho cả phiên.
+
+Trong hai lượt Chrome WebGL ở khung 390 × 844, cùng vị trí xuất phát, tổng số byte truyền qua WebGL `bufferData` đến khung hình đầu của sân trường giảm từ 98.962.890 xuống 68.899.776. Phép đo này tính dữ liệu bộ đệm hình học và các buffer khác của WebGL. Dung lượng tải qua mạng, bộ nhớ GPU cực đại và FPS cần phép đo riêng.
+
+Luồng chơi thử đi từ bên ngoài đến bếp bằng bản đồ, mở mái, kiểm tra bếp nấu và khay đã xuất hiện, đến lò nướng, làm hai bước bài tiếng Anh rồi trở lại cùng phòng. Trình duyệt chỉ yêu cầu thư viện đồ dùng một lần trong suốt lượt này.

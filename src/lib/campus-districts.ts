@@ -1,7 +1,7 @@
 import { createFarmFamilies } from './campus-farm-families';
 import * as THREE from 'three';
 import {petStatus,type PetCare,type PetId} from './pet-care.ts';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {batchStaticMeshes} from './static-campus-batches.ts';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {PEN_HABITATS,CAMPUS_EXTENT,DISTRICT_PATHS,BASE_LIVESTOCK_PENS as LIVESTOCK_PENS,BASE_FISH_POND as FISH_POND,BASE_FEED_DECK as FEED_DECK,BASE_SWIMMING_POOL as SWIMMING_POOL,BASE_TRAINING_GROUND as TRAINING_GROUND,BASE_BALANCE_BEAM as BALANCE_BEAM,BASE_TRAINING_CONES as TRAINING_CONES,BASE_DISTRICT_STRUCTURES as DISTRICT_STRUCTURES,BASE_DISTRICT_BENCHES as DISTRICT_BENCHES,BASE_DISTRICT_STATIONS as DISTRICT_STATIONS,DISTRICT_TRANSFORMS,baseDistrictAt,districtPoint,type DistrictStationId} from './campus-districts-layout.ts';
 import {seededRandom,createCampusSurfaces,worldAlignedUV} from './campus-surfaces';
@@ -214,7 +214,6 @@ export function createCampusDistricts(scene:THREE.Scene){
     const marker=new THREE.Mesh(new THREE.RingGeometry(.48,.54,32),new THREE.MeshBasicMaterial({color:0xdfc888,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.set(s.x,.125,s.z);root.add(marker);
   }
   const foodGeometry=new THREE.SphereGeometry(.025,4,3),food=new THREE.InstancedMesh(foodGeometry,new THREE.MeshStandardMaterial({color:0xcdb06a,roughness:1}),36);food.visible=false;food.frustumCulled=false;root.add(food);const dummy=new THREE.Object3D();
-  function bake(parent:THREE.Object3D){const meshes=parent.children.filter((c):c is THREE.Mesh=>c instanceof THREE.Mesh&&c.material===solid);if(!meshes.length)return;const geos=meshes.map(m=>{m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);return g;});const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());if(!merged)return;const m=new THREE.Mesh(merged,solid);m.castShadow=m.receiveShadow=true;parent.add(m);meshes.forEach(m=>{m.removeFromParent();m.geometry.dispose();});}
   // Enlarge real district footprints while retaining human/animal size and vertical clearances.
   const families=createFarmFamilies();scene.add(families.root);
   const animalGroups=new Set(animals.map(a=>a.group));
@@ -226,6 +225,11 @@ export function createCampusDistricts(scene:THREE.Scene){
     const transform=new THREE.Matrix4().makeScale(t.scale,1,t.scale);transform.setPosition(t.toX-t.x*t.scale,0,t.toZ-t.z*t.scale);
     if(object.parent===staticRoot&&object instanceof THREE.Mesh){object.updateMatrix();object.geometry.applyMatrix4(transform.multiply(object.matrix));object.position.set(0,0,0);object.rotation.set(0,0,0);object.scale.set(1,1,1);}
     else object.applyMatrix4(transform);
+  }
+  function bake(parent: THREE.Object3D) {
+    parent.updateWorldMatrix(true,true);
+    batchStaticMeshes(parent, parent.children.filter((child): child is THREE.Mesh =>
+      child instanceof THREE.Mesh && child.material === solid));
   }
   bake(staticRoot);
   const speciesFor: Record<string,PetId> = { chicken:'chickens',pig:'pigs',goat:'goats',duck:'ducks' };
