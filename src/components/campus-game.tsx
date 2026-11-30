@@ -64,7 +64,7 @@ import {CompetitionArena,type CompetitionView} from "./competition-arena";
 import { SportsJournal } from './sports-journal';
 import { FriendsButton, FriendsPanel, sendFriendsAction } from './friends-panel';
 import type { InvitedRace } from '@/lib/friends';
-import { COMPETITIONS } from '@/lib/competition-catalog';
+import { COMPETITIONS, type SoloPracticeSelection } from '@/lib/competition-catalog';
 import { cadetLevel, completeChallenge } from '@/lib/challenge-xp';
 import { CHARACTER_PROFILES } from '@/lib/campus-character-profiles';
 import { CAMPUS_RESIDENTS, residentMeetingPoint } from '@/lib/campus-residents';
@@ -180,6 +180,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [quizHistory] = useState(() => createQuizHistory(account.id));
   const stationPass = progress.stationPass ?? null;
   const [competitionVenue,setCompetitionVenue]=useState<SportsVenueId>('pool');
+  const [practiceSelection, setPracticeSelection] = useState<SoloPracticeSelection | null>(null);
   const [sportsJournal,setSportsJournal]=useState<'venues'|'daily'|null>(null);
   const [mobileHudOpen, setMobileHudOpen] = useState(false);
   const mobileHudTrigger = useRef<HTMLButtonElement>(null);
@@ -189,7 +190,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const registration=nearbySportsVenue(playerPosition.x,playerPosition.z);
   const deskTrigger=useRef<HTMLButtonElement>(null);
   const closeSwim=useCallback(()=>{
-    setSwimOpen(false);setCompetitionView(null);
+    setSwimOpen(false);setCompetitionView(null);setPracticeSelection(null);
     requestAnimationFrame(()=>deskTrigger.current?.focus());
   },[]);
   useEffect(()=>{
@@ -256,20 +257,23 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [has3D,setHas3D] = useState(false);
   const [navigationReady, setNavigationReady] = useState(false);
   const navigation = useRef<WorldHandle | null>(null);
-  const pendingWalk = useRef<StoryLocation | null>(null);
-  const walkToMission = useCallback((location: StoryLocation) => {
+  const pendingWalk = useRef<((world: WorldHandle) => void) | null>(null);
+  const runWhenReady = useCallback((walk: (world: WorldHandle) => void) => {
     const world = navigation.current;
-    if (!world) { pendingWalk.current = location; return; }
+    if (!world) { pendingWalk.current = walk; return; }
     pendingWalk.current = null;
+    walk(world);
+  }, []);
+  const walkToMission = useCallback((location: StoryLocation) => runWhenReady(world => {
     if (Object.hasOwn(PLACES,location)) world.goTo(location as Place);
     else world.goToZone(location as ZoneId);
-  }, []);
+  }), [runWhenReady]);
   const onNavigationReady = useCallback((world: WorldHandle | null, has3D=false) => {
     setHas3D(has3D);
     navigation.current = world;
     setNavigationReady(!!world);
-    if (world && pendingWalk.current) walkToMission(pendingWalk.current);
-  }, [walkToMission]);
+    if (world && pendingWalk.current) runWhenReady(pendingWalk.current);
+  }, [runWhenReady]);
   useEffect(() => {
     const saveLocation = () => {
       positionTracker.observe(worldRef.current?.currentPosition());
@@ -652,14 +656,15 @@ export function CampusGame({ account, onExpired, onLogout }: {
       recordResidentTask(progress, { type: 'visit', zone: 'classrooms' });
     }
   }, [positionTracker, progress, recordResidentTask]);
-  const walkToRegistration = (venue:SportsVenueId) => {
+  const walkToRegistration = (venue:SportsVenueId, selection:SoloPracticeSelection | null = null) => {
+    setPracticeSelection(selection);
     setSportsJournal(null);
     setMobileHudOpen(false);
     setAtlasOpen(false);
     const destination=SPORTS_VENUES[venue];
     setAtlasDestination({...destination.approach,name:destination.name});
     setNotice(t(destination.name)+' · '+t('Register when you reach the desk.'));
-    requestAnimationFrame(()=>worldRef.current?.goToRegistration(venue));
+    requestAnimationFrame(()=>runWhenReady(world => world.goToRegistration(venue)));
   };
   const room = nearbyWorkshop(playerPosition);
   const tool = nearbyEquipment(playerPosition);
@@ -906,6 +911,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
 
   const npcLine = talking ? conversationMessages.findLast(m => m.role === "npc")?.text || openingLine : '';
   const lineMeaning = dialogueMeaning(npcLine);
+  const deskPractice = practiceSelection && COMPETITIONS[practiceSelection.mode].station === competitionVenue ? practiceSelection : null;
   const questTitle = quest.title.split(" · ")[1] || quest.title;
 
   return (
@@ -1148,7 +1154,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
         walkToRegistration(COMPETITIONS[race.mode].station);
       }}/>}
       {swimOpen&&<CompetitionArena name={progress.name} avatar={progress.avatar} venue={competitionVenue} cadetRank={level.level} syncProgress={flush} quizHistory={quizHistory}
-        invitation={invitedRace && COMPETITIONS[invitedRace.mode].station === competitionVenue ? invitedRace : null}
+        practiceSelection={deskPractice}
+        invitation={!deskPractice && invitedRace && COMPETITIONS[invitedRace.mode].station === competitionVenue ? invitedRace : null}
         onInvitationJoined={id=>{
           setInvitedRace(previous=>previous?.id===id?null:previous);
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});
@@ -1518,7 +1525,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
 
       {reviewOpen && <div className="modal-backdrop"><section className="learning-review" role="dialog" aria-modal="true" aria-labelledby="review-title" lang={settings.language}><button className="modal-close icon-button" aria-label={t("Close review")} onClick={()=>setReviewOpen(false)}><Icon name="close" /></button><span className="review-book"><Icon name="book" size={28}/></span><h2 id="review-title">{t("Before your next adventure")}</h2><p lang="en">{lesson.question}</p><div className="review-choices" lang="en">{lesson.choices.map((choice,i)=><button key={choice} aria-pressed={reviewChoice===i} onClick={()=>setReviewChoice(i)} className={reviewChoice===i ? i===lesson.answer ? "review-correct":"review-retry":""}>{choice}</button>)}</div>{reviewChoice!==null && <p className="review-explanation" role="status">{reviewChoice===lesson.answer ? t("That’s right.") + " " + t(lesson.tip) : t("Think about what you heard and try again.")}</p>}<div className="review-takeaway"><strong>{t("Keep this phrase")}</strong><p>{lesson.pattern}</p></div><button className="primary-button full-width" disabled={reviewChoice!==lesson.answer} onClick={completeMission}>{t("Collect")} {quest.xp} {t("XP & continue")} <Icon name="arrow" size={18}/></button></section></div>}
 
-      {rankingsOpen && <CampusLeaderboards avatar={progress.avatar} nickname={progress.name} onVenue={venue=>{setRankingsOpen(false);walkToRegistration(venue);}} flush={flush} onClose={()=>setRankingsOpen(false)}/>}
+      {rankingsOpen && <CampusLeaderboards avatar={progress.avatar} nickname={progress.name} cadetRank={level.level} onPractice={selection=>{setRankingsOpen(false);walkToRegistration(COMPETITIONS[selection.mode].station,selection);}} flush={flush} onClose={()=>setRankingsOpen(false)}/>}
       {atlasOpen && <CampusMap peers={nearbyPeers} player={playerPosition} progress={progress} onSelect={setAtlasDestination}
         storyLocation={storyChapter?.location ?? goal?.place} onPlace={goTo} onZone={goToZone}
         onResident={walkToResident}

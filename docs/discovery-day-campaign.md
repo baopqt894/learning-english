@@ -201,6 +201,10 @@ Trên máy dùng cảm ứng làm con trỏ chính hoặc trình duyệt bật t
 
 Nếu em chọn **Vào chơi bằng bản đồ nhẹ** khi sân đang tải, game dừng tải nhân vật để dành đường truyền cho bài học. Em vẫn có thể chạm nhiệm vụ để đi đến nơi và bắt đầu làm bài.
 
+### Từ bảng xếp hạng đến lượt tập
+
+Trong **Bảng xếp hạng**, mở mục thời gian đua, chọn môn và độ khó rồi bấm **Đến bàn đăng ký**. Chẳng hạn, khi chọn vượt rào mức sơ cấp, game dẫn em tới sân chạy. Chạm đăng ký tại sân để mở đúng lượt tập vượt rào sơ cấp. Em vẫn có thể xem thành tích của mức chưa mở và biết cấp cần đạt để tham gia.
+
 ### Ôn tiếng Anh sau cuộc đua
 
 Khi đã về đích, chọn **Xem lại câu trả lời**. Nếu có lượt sai hoặc hết giờ, mục **Lượt cần ôn** hiện trước. Chọn **Tất cả lượt** để xem cả câu trả lời đúng và lần thử lại theo thứ tự. Với bài điền từ, em có thể so sánh từ mình gõ với đáp án. Từ đã gõ được giữ riêng trong tab hiện tại cho cuộc đua đó.

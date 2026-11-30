@@ -16,6 +16,7 @@ export const DIFFICULTIES = {
   advanced: { label: 'Advanced', level: 'B1', seconds: 13, topic: 'Conditionals, reported speech and race strategy' },
 } as const;
 export type RaceDifficulty = keyof typeof DIFFICULTIES;
+export type SoloPracticeSelection = { mode: CompetitionId; difficulty: RaceDifficulty };
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES) as RaceDifficulty[];
 export const RECORD_MIN_CORRECT = 3;
 export type RaceQuestion={id:string;passageId?:string;sentence:string;choices:string[];answer:number;explanation:string;kind?:'listen'|'choice'|'fill';audio?:string;alternatives?:string[]};
