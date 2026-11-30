@@ -838,10 +838,12 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         callbacks.current.onInteract('reading');
         return;
       }
-      // Closing a journal or race restores focus to its HUD button. Movement
-      // keys should keep working there, while Space and Enter activate the button.
-      const fromHudButton = event.target instanceof HTMLElement && !!event.target.closest('.campus-hud button');
-      if (typing(event.target) && !(fromHudButton && /^(w|a|s|d|arrow(up|down|left|right)|shift)$/.test(key))) return;
+      // Floor markers and activity buttons also retain focus after a task.
+      // Keep Enter/Space native and preserve keyboard navigation inside dialogs.
+      const fromWorldButton = event.target instanceof HTMLButtonElement &&
+        !!event.target.closest('.campus-hud, .campus-world') &&
+        !event.target.closest('[role="dialog"], dialog');
+      if (typing(event.target) && !(fromWorldButton && /^(w|a|s|d|arrow(up|down|left|right)|shift)$/.test(key))) return;
       if(callbacks.current.workKind && key===' '){event.preventDefault();if(!event.repeat)actionRef.current.holdWork(true);return;}
       if(key==='e' && !event.repeat && requestedResident && residentNear?.kind===requestedResident){
         event.preventDefault(); residentAction.current.open(); return;

@@ -36,3 +36,6 @@
 .mission-guide li {padding:3px 0 8px 3px}
 .mission-guide span {display:block;font-size:.9rem;line-height:1.45}
 .race-leave-result {display:block;margin-top:8px;min-height:44px}
+
+.story-journal:has(.mission-offer) {align-self:center;max-height:100%}
+@media(max-width:620px){.story-backdrop:has(.mission-offer){align-items:flex-end}.story-journal:has(.mission-offer){align-self:auto}}

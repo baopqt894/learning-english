@@ -121,3 +121,13 @@ Nền lễ hội được tạo bằng ImageGen. Khung sân trường hiển th�
 Prompt dùng để tạo nền:
 
 > Wide 16:9 illustrated background for a Vietnamese school adventure game login festival. A friendly golden Vietnamese dragon curls in the far left margin and looks inward, vermilion banners and graceful turquoise clouds curl at the far right edge, distant red tile campus roof silhouettes along the bottom. Pale golden rice paper, woodblock linework, circular sun behind a clear top center for a title. Central 70% very quiet for live game UI. No lettering, no people, no buttons, no UI.
+
+### Kiểm tra bản nhận nhiệm vụ ngày 30/11
+
+| Tình huống trên production | Kết quả |
+|---|---|
+| Học sinh mới, Chrome ở chiều rộng 390 px | Đăng ký bằng hai ô, đổi sang Linh, mở hướng dẫn, tự đi đến A1 và nhận việc. Tải lại sau khi dùng Hint vẫn giữ lời gợi ý. Nộp năm câu và báo cáo đạt 80/100, thoát được và dùng phím đi bộ ngay. |
+| Bàn tai nghe | Đã nghe bốn bản ghi, tạm dừng, tiếp tục, phát lại từ đầu và dùng bàn phím để trả lời. Kết quả 0/100 được lưu, không cộng nhiệm vụ ngày. Vào lại bàn xem được cả bốn câu. Lượt này chưa đo nhận dạng giọng nói từ mic thật. |
+| Bơi và chạy ở phòng online | Hai phiên Chrome độc lập, một phiên dùng giao diện cảm ứng. Mỗi người trả lời đúng mười câu trong mỗi môn. Cả hai về đích, xem lại và thoát. Có 40 xác nhận trả lời qua WebSocket. Ở lượt đầu thử chạy, phòng còn ở sảnh sau thao tác chạm bắt đầu. Lượt lặp có kiểm tra xác nhận của máy chủ đã hoàn tất cả hai môn. |
+| Kiểm tra mã nguồn | 159/159 bài kiểm tra tự động đạt. Next.js tạo được production build. |
+| Chrome Android giả lập, 411 px, bản đồ nhẹ | Tài khoản mới đã nhận và nộp đủ mười chương, làm tám bước trực nhật, mười bốn bước làm vườn và các trạm cho ăn, thăng bằng, cứu hộ. Tải lại giữ Hint. Máy chủ ghi nhận đủ mười báo cáo. |
