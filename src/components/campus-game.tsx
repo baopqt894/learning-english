@@ -254,6 +254,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [areaName, setAreaName] = useState("Khu trung tâm");
   const worldRef = useRef<WorldHandle>(null);
   const [has3D,setHas3D] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
   const navigation = useRef<WorldHandle | null>(null);
   const pendingWalk = useRef<StoryLocation | null>(null);
   const walkToMission = useCallback((location: StoryLocation) => {
@@ -266,6 +267,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const onNavigationReady = useCallback((world: WorldHandle | null, has3D=false) => {
     setHas3D(has3D);
     navigation.current = world;
+    setNavigationReady(!!world);
     if (world && pendingWalk.current) walkToMission(pendingWalk.current);
   }, [walkToMission]);
   useEffect(() => {
@@ -1006,7 +1008,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
               <span className="hud-area-name">{t(areaName)}</span>
               <small className="desktop-controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {t("Di chuyển")}</small>
             </div>
-            {registration && !classStudy && (
+            {registration && navigationReady && !classStudy && (
               <button ref={deskTrigger} className="interact-button sports-register" onClick={()=>worldRef.current?.openRegistration()}>
                 <kbd>E</kbd><Icon name={SPORTS_VENUES[registration].icon} size={20}/> {t("Register at")} {t(SPORTS_VENUES[registration].name)}
               </button>
