@@ -1,6 +1,6 @@
 import {sceneryKit} from './campus-scenery-kit';
 import {READING_TABLES} from './reading-pavilion';
-import {computerDesks,recordingDesk} from './learning-room-layout';
+import {recordingDesk} from './learning-room-layout';
 import {flowerClump} from './campus-garden-props';
 
 type Kit=ReturnType<typeof sceneryKit>;
@@ -33,14 +33,6 @@ export function furnishRoomAccessories(k:Kit,b:{kind:string;x:number;w:number;d:
       for(let i=0;i<6;i++){k.block(x-.78+i*.125,1.75,z,.03,.018,.29,0x86978b);k.block(x-.78+i*.125,1.78,z+Math.sin(i)*.07,.083,.038,.065,linen);}
       break;
     }
-    case 'computer':
-      for(const [i,desk] of computerDesks.entries()){
-        const x=desk.x+2.34,z=desk.z-.17;
-        k.block(x,1.42,z,.43,.67,.51,0x354c52);
-        for(let row=0;row<4;row++)k.block(x,1.26+row*.09,z+.26,.33,.028,.02,0x718e93);
-        k.globe(x+.12,1.67,z+.27,.048,.048,.02,i%2?0x80be9e:0xe2b86b);
-      }
-      break;
     case 'classroom':
       wallClock(k,0,2.65,rear+.10);
       if(b.x>0)wallMap(k,5.35,2.10,rear+.25);

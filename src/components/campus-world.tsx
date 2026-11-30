@@ -35,7 +35,7 @@ import { createCampusOverview } from "@/lib/campus-overview";
 import { demonstrationBays, nearbyEquipment, type EquipmentName } from '@/lib/campus-detail-layout';
 import { createWorkshopOperation } from '@/lib/workshop-operation';
 import { nearbyWorkshop } from '@/lib/workshop-wing';
-import { languageLab,listeningStations,nearbyListeningStation,computerLab, examStations, nearbyExamStation } from '@/lib/learning-room-layout';
+import { languageLab,listeningStations,nearbyListeningStation,computerLab, COMPUTER_DESKTOP, COMPUTER_STATION_OFFSET, examStations, nearbyExamStation } from '@/lib/learning-room-layout';
 import { nearReadingTable, READING_PAVILION } from '@/lib/reading-pavilion';
 import { campusSunFitter } from "@/lib/campus-sun";
 import { createCampusPeerScene } from '@/lib/campus-peer-scene';
@@ -826,6 +826,13 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     };
     const blur = () => keys.clear();
     const desktopPlane = new THREE.Plane(new THREE.Vector3(0,1,0),-1.35);
+    const computerPicks = examStations.map(station => ({
+      station,
+      bounds: new THREE.Box3(
+        new THREE.Vector3(station.x - COMPUTER_STATION_OFFSET, COMPUTER_DESKTOP, station.z - .49),
+        new THREE.Vector3(station.x + COMPUTER_STATION_OFFSET, COMPUTER_DESKTOP + .68, station.z + .70),
+      ),
+    }));
     const desktopPoint = new THREE.Vector3();
     const click = (event: PointerEvent) => {
       if (residentSession) return;
@@ -858,8 +865,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         }
       }
       if (!overviewMode && !callbacks.current.workKind && Math.abs(pos.x-computerLab.x)<computerLab.w/2 &&
-          Math.abs(pos.z-computerLab.z)<computerLab.d/2 && raycaster.ray.intersectPlane(desktopPlane,desktopPoint)) {
-        const station = examStations.find(s=>Math.abs(s.x-desktopPoint.x)<(s.laptop?.52:.80) && Math.abs(s.z-desktopPoint.z)<(s.laptop?.42:.64));
+          Math.abs(pos.z-computerLab.z)<computerLab.d/2) {
+        const station = computerPicks.find(({bounds}) => raycaster.ray.intersectsBox(bounds))?.station;
         if (station) {
           if (nearbyExamStation(pos)?.id===station.id) {
             route=[]; keys.clear(); callbacks.current.onInteract('computer');
@@ -1289,6 +1296,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       const inDormitory = interior === DORMITORY_B.name;
       const inClassroomA1 = interior === CLASSROOM_A1.name;
       const inClassroomA2 = interior === CLASSROOM_A2.name;
+      const inComputerLab = interior === computerLab.name;
       workScene.showDormitory(inDormitory);
       if (
         !equipment && !districtActive && !studying && !workKind && !photoSession && !conversationPlace && !returningFromConversation && !overviewMode &&
@@ -1296,7 +1304,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       ) {
         followPlayer = true;
         followTarget.set(pos.x, 0, pos.z);
-        const room = inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
+        const room = inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : inComputerLab ? computerLab : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
         if (room) {
           followTarget.x = THREE.MathUtils.lerp(pos.x, room.x, .6);
           followTarget.z = THREE.MathUtils.lerp(pos.z, room.z, .75);
@@ -1429,7 +1437,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       }
       storyMarker.visible=!!callbacks.current.storyTarget&&!photoSession&&!workKind&&!conversationPlace;
       if(callbacks.current.storyTarget){const target=callbacks.current.storyTarget;storyMarker.position.set(target.x,campusFloorHeight(target)+.03,target.z);storyMarker.scale.setScalar(reducedMotion.matches?1:1+Math.sin(time*.002)*.05);}
-      worldLabels.show(!inDormitory && !inClassroomA1 && !inClassroomA2 && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
+      worldLabels.show( !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
       selection.visible = !conversationPlace && !photoSession;
       destination.visible = !photoSession && route.length > 0;
       worldLabels.paint(camera, pos);

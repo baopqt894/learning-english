@@ -1,6 +1,6 @@
 import {demonstrationBays,workshopSupplies,outdoorFacilities} from './campus-detail-layout.ts';
 import {studyObstacles} from './group-study-layout.ts';
-import {computerLab,computerDesks,examStations,teacherDesk,languageLab,listeningStations,languageFurniture} from './learning-room-layout.ts';
+import {computerLab,computerObstacles,examStations,languageLab,listeningStations,languageFurniture} from './learning-room-layout.ts';
 import { landscapeObstacles,glasshouseEquipment,nurseryPens } from './campus-landscape-layout.ts';
 import { PARK_ZONES, nearbyPark, parkObstacles } from './recreation-park.ts';
 import { WORKSHOPS, workshopZones, workshopDisplays, workshopFixtures, workshopFittings, doorwayHalfWidth, nearbyWorkshop, type WorkshopId } from './workshop-wing.ts';
@@ -50,13 +50,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
   DORMITORY_B,
   CLASSROOM_A1,
   CLASSROOM_A2,
-  {
-    ...computerLab,
-    h: 3.6,
-    name: "PHÒNG TIN HỌC",
-    roof: 0x536f76,
-    kind: "computer",
-  },
+  computerLab,
   {
     ...languageLab,
     h: 3.6,
@@ -222,13 +216,10 @@ export const ROOM_EXHIBITS=EXPANSION_BUILDINGS.filter(b=>b.kind==='hall').flatMa
 export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[1].x+1.8,z:CORE_BUILDINGS[1].z+CORE_BUILDINGS[1].d/2+.25,w:1.15,d:.35},{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
 export const MAP_OBSTACLES = [
   ...demonstrationBays,...workshopSupplies,...outdoorFacilities,
-  ...computerDesks.map(f=>({x:computerLab.x+f.x,z:computerLab.z+f.z,w:f.w,d:f.d})),
-  ...examStations.filter(s=>!s.laptop).map(s=>({x:s.x,z:s.z+.85,w:.64,d:.64})),
-  {...teacherDesk,x:computerLab.x+teacherDesk.x,z:computerLab.z+teacherDesk.z},
+  ...computerObstacles,
   ...studyObstacles, ...SPORTS_OBSTACLES, ...workshopDisplays, ...workshopFixtures, ...workshopFittings, ...parkObstacles, ...landscapeObstacles,
   ...WORKSHOPS.filter(b=>b.kind==='plant-lab').flatMap(b=>glasshouseEquipment.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
   ...EXPANSION_BUILDINGS.filter(b=>b.kind==='language').flatMap(b=>languageFurniture.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
-  ...EXPANSION_BUILDINGS.filter(b=>b.kind==='computer').flatMap(b=>[-1,1].map(side=>({x:b.x+side*6.75,z:b.z-b.d/2+.55,w:1.24,d:.73}))),
   ...CORE_FRONT_FIXTURES, ...ROOM_EXHIBITS,
   ...ROOM_FIXTURES, ...BOOKCASES, ...READING_TABLES, ...READING_SEATS,
   ...DISTRICT_OBSTACLES,
@@ -345,9 +336,9 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A1 | typeof CLASSROOM_A2;
+type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, CLASSROOM_A1, CLASSROOM_A2].find(room =>
+  return [DORMITORY_B, CLASSROOM_A1, CLASSROOM_A2, computerLab].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }

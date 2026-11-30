@@ -15,6 +15,7 @@ import { CLASSROOM_A1 } from './classroom-a1-layout';
 import { createClassroomA1 } from './classroom-a1';
 import { CLASSROOM_A2 } from './classroom-a2-layout';
 import { createClassroomA2 } from './classroom-a2';
+import { createComputerClassroom } from './computer-classroom-scene';
 import { workshopFixtures, doorwayHalfWidth } from './workshop-wing';
 import * as THREE from "three";
 import { READING_PLANTERS, PERGOLA, CAMPUS_BENCHES, CAMPUS_TREES, COURTYARD_PLANTERS, EDGE_PLANTERS, BICYCLE_RACK } from "./campus-spaces";
@@ -453,6 +454,13 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
     if (isOpenRoom(b)) {
       // Interiors are revealed only after the player crosses the doorway.
       const shell=createRoomShell(b);scene.add(shell);
+      if (b.kind === 'computer') {
+        const { structure, interior } = createComputerClassroom(finish);
+        scene.add(structure, interior);
+        roomShells.push({ building: b, shell, interior });
+        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#345b65"));
+        return;
+      }
       if (b === CLASSROOM_A2) {
         const { structure, interior } = createClassroomA2(finish);
         scene.add(structure, interior);
@@ -518,7 +526,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
         b.x,
         b.h - 0.2,
         b.z - b.d / 2 + 0.13,
-        b.kind === "computer" ? "#345b65" : "#476345",
+        "#476345",
       );
       if (b.kind === "classroom") {
         box(4, 1.2, 0.06, 0x365c4a, b.x, 1.45, b.z - b.d / 2 + 0.16);

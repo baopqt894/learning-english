@@ -1,7 +1,7 @@
-import { computerLab, laptopTables, languageLab } from './learning-room-layout.ts';
+import { languageLab } from './learning-room-layout.ts';
 import { WORKSHOPS, workshopPlans, type WorkshopId } from './workshop-wing.ts';
 
-export type StudySubject = 'language' | 'computer' | WorkshopId;
+export type StudySubject = 'language' | WorkshopId;
 type Location = readonly [number, number];
 type Room = { x: number; z: number };
 
@@ -24,7 +24,6 @@ function studyLayout(subject: StudySubject, room: Room, tables: readonly Locatio
 export const studyGroups = [
   ...studyLayout('language', languageLab,
     [[-4.65, -3.55], [-4.65, 2.85], [4.65, -.30]], [[-4.8, -7.55], [9.15, .65]]),
-  ...studyLayout('computer', computerLab, laptopTables, [[8.12, .10]]),
   ...WORKSHOPS.flatMap(room => studyLayout(room.kind, room,
     workshopPlans[room.kind].tables, workshopPlans[room.kind].shelves)),
 ];

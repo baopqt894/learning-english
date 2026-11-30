@@ -1,20 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {computerLab, examStations, nearbyExamStation} from '../src/lib/learning-room-layout.ts';
-import {EXPLORATION_ZONES, canWalkSegment, findCampusPath} from '../src/lib/campus-map.ts';
+import {computerLab, computerDesks, computerStorage, computerWorld, examStations, nearbyExamStation} from '../src/lib/learning-room-layout.ts';
+import {EXPLORATION_ZONES, canWalkCampus, canWalkSegment, findCampusPath} from '../src/lib/campus-map.ts';
 import {computerExamRound, examAnswerMatches, restoreExamRecords} from '../src/lib/computer-exam.ts';
 import {freshProgress,restoreProgress} from '../src/lib/game.ts';
 
-test('the classroom door leads to all desktop and laptop exam stations', () => {
+test('all 32 desktop stations in the four-by-four grid are reachable from the classroom door', () => {
   const entrance={x:computerLab.x,z:computerLab.z+computerLab.d/2+1};
   assert.equal(nearbyExamStation(entrance),undefined);
   assert.equal(examStations.length,32);
+  assert.equal(computerDesks.length,16);
+  assert.equal(new Set(computerDesks.map(desk=>desk.x)).size,4);
+  assert.equal(new Set(computerDesks.map(desk=>desk.z)).size,4);
+  for(const x of [-5.19,0,5.19]) {
+    assert.ok(canWalkSegment(computerWorld({x,z:-8.84}),computerWorld({x,z:8.90})), x);
+  }
   assert.ok(nearbyExamStation(EXPLORATION_ZONES.find(z=>z.id==='computer')));
   for(const station of examStations) {
     const route=findCampusPath(entrance,station.approach);
     assert.deepEqual(route.at(-1),station.approach,station.id);
     assert.equal(nearbyExamStation(station.approach)?.id,station.id);
     route.forEach((p,i)=>assert.ok(canWalkSegment(i?route[i-1]:entrance,p),station.id));
+  }
+});
+test('counters and equipment cabinets are solid and accessible from their working sides', () => {
+  const entrance=computerWorld({x:0,z:computerLab.d/2+.75});
+  const { print, maintenance, parts, peripherals } = computerStorage;
+  for (const [counter, access] of [
+    [print, computerWorld({x:print.x,z:print.z-print.d/2-.63})],
+    [maintenance, computerWorld({x:maintenance.x,z:maintenance.z-maintenance.d/2-.63})],
+    [parts, computerWorld({x:parts.x+parts.w/2+.63,z:parts.z})],
+    [peripherals, computerWorld({x:peripherals.x-peripherals.w/2-.63,z:peripherals.z})],
+  ]) {
+    const footprint=computerWorld(counter);
+    assert.equal(canWalkCampus(footprint.x,footprint.z),false);
+    const route=findCampusPath(entrance,access);
+    assert.deepEqual(route.at(-1),access);
+    route.forEach((point,index)=>assert.ok(canWalkSegment(route[index-1]??entrance,point)));
+  }
+  for (const x of [-9.72,9.72]) {
+    const from=computerWorld({x,z:-8.84}), to=computerWorld({x,z:8.90});
+    const route=findCampusPath(from,to);
+    assert.deepEqual(route.at(-1),to);
+    route.forEach((point,index)=>assert.ok(canWalkSegment(route[index-1]??from,point)));
   }
 });
 test('English exams rotate reading, usage and written answers at each level',()=>{

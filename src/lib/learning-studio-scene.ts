@@ -1,5 +1,4 @@
 import { furnishStudyGroups } from './group-study-scene';
-import { furnishComputerClassroom } from './computer-classroom-scene';
 import * as THREE from 'three';
 import { sceneryKit } from './campus-scenery-kit';
 import { conversationPods,globe,listeningStations,recordingDesk,shelf } from './learning-room-layout';
@@ -18,18 +17,14 @@ function wallPrint(width:number,height:number,paint:(c:CanvasRenderingContext2D)
   const m=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:t}));
   return m;
 }
-function teachingPrint(computer:boolean){
+function teachingPrint(){
   return wallPrint(7.8,2.15,c=>{
-    c.fillStyle=computer?'#193746':'#173e40';c.fillRect(0,0,1024,320);
-    c.fillStyle='#fde7b9';c.font='bold 45px sans-serif';c.fillText(computer?'ENGLISH COMPUTER LAB':'LISTENING STUDIO',40,64);
-    c.font='27px sans-serif';c.fillText(computer?'Choose a computer.  Take the English test.':'Listen.    Speak.    Replay.',42,284);
-    c.lineWidth=5;c.strokeStyle=computer?'#89cbd6':'#87e4c9';
-    if(computer){
-      c.font='bold 49px sans-serif';c.fillStyle='#98d8cb';
-      c.fillText('01   Read',40,178);c.fillText('02   Write',362,178);c.fillText('03   Review',677,178);
-    }else for(let i=0;i<90;i++){
+    c.fillStyle='#173e40';c.fillRect(0,0,1024,320);
+    c.fillStyle='#fde7b9';c.font='bold 45px sans-serif';c.fillText('LISTENING STUDIO',40,64);
+    c.font='27px sans-serif';c.fillText('Listen.    Speak.    Replay.',42,284);
+    for(let i=0;i<90;i++){
       const wave=(.17+.83*Math.abs(Math.sin(i*.117)*Math.cos(i*.189)))*(.43+.57*Math.abs(Math.cos(i*.64)));
-      const h=12+wave*118; c.fillStyle=i%11<2?'#edbe73':'#84ddc7';c.fillRect(43+i*10.5,164-h/2,5,h);
+      const h=12+wave*118; c.fillStyle=i%11<2?'#edbe73':'#84e4c9';c.fillRect(43+i*10.5,164-h/2,5,h);
     }
   });
 }
@@ -116,9 +111,9 @@ function furnishListeningRoom(k:Kit,props:THREE.Group,b:Room){
   }
 }
 export function createLearningStudio(b:Room){
-  if(!['language','computer','classroom','hall'].includes(b.kind))return;
+  if(!['language','classroom','hall'].includes(b.kind))return;
   const k=sceneryKit(b.kind),props=new THREE.Group(),back=-b.d/2;
-  const studio=b.kind==='language', computer=b.kind==='computer';
+  const studio=b.kind==='language';
   // A perimeter border and staggered joints define the room without filling its aisle.
   for(const side of [-1,1])k.block(side*(b.w/2-.34),.303,0,.41,.018,b.d-.32,studio?oak:0x97aaa1);
   for(let row=0;row<Math.floor(b.d/.60);row++){
@@ -128,18 +123,7 @@ export function createLearningStudio(b:Room){
       k.block(x,.298,z+.30,.022,.014,.59,0xc2b79e);
   }
   if(studio)furnishListeningRoom(k,props,b);
-  else if(computer){
-    for(const s of [-1,1]){
-      const x=s*6.75;
-      k.block(x,1.67,back+.55,1.24,2.73,.73,ink);
-      for(let i=0;i<7;i++){
-        const h=.59+i*.33;
-        k.block(x,h,back+.94,1.05,.22,.065,0x527077);
-        for(let n=0;n<3;n++)k.globe(x-.39+n*.13,h,back+.99,.06,.06,.035,n?teal:0xe4ae64);
-      }
-    }
-    furnishComputerClassroom(k,props);
-  }else if(b.kind==='hall'){
+  else if(b.kind==='hall'){
     for(const s of [-1,1]){
       k.block(s*(b.w/2-1.75),2.11,back+.43,2,3.52,.24,0x984d49);
       for(let j=0;j<8;j++)k.drum(s*(b.w/2-2.58)+s*j*.239,2.10,back+.62,.20,3.52,.20,j%2?0xad574e:0x904943);
@@ -158,9 +142,9 @@ export function createLearningStudio(b:Room){
       }
     }
   }
-  if(studio||computer){
-    furnishStudyGroups(k,props,studio?'language':'computer');
-    const print=teachingPrint(computer);print.position.set(0,1.99,back+.31);props.add(print);
+  if(studio){
+    furnishStudyGroups(k,props,'language');
+    const print=teachingPrint();print.position.set(0,1.99,back+.31);props.add(print);
     for(const s of [-1,1])pottedFern(k,s*(b.w/2-.55),back+.71);
   }
   const group=k.finish();group.add(props);group.position.set(b.x,0,b.z);group.visible=false;return group;

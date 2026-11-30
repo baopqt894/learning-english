@@ -27,7 +27,7 @@ function table(k: Kit, x: number, z: number, accent: number) {
 }
 
 function furnishWorkTable(k:Kit,subject:StudySubject,x:number,z:number,accent:number,index:number){
-  if(subject==='language'||subject==='computer'){table(k,x,z,accent);return;}
+  if(subject==='language'){table(k,x,z,accent);return;}
   if(subject==='music'){
     // Instrument bridge and a player's stool facing the conductor.
     for(const side of [-1,1])k.block(x+side*.86,.82,z,.10,1.04,.16,ink,side*.49);
@@ -102,19 +102,6 @@ const language: Station = (k, x, z, index) => {
   }
   k.hoop(x, 1.54, z, .53, .58, .35, ink);
   for (const side of [-1, 1]) k.globe(x + side * .23, 1.43, z, .13, .24, .20, teal);
-};
-
-const computer: Station = (k, x, z) => {
-  for (const side of [-1, 1]) for (const end of [-1, 1]) {
-    const sx = x + side * .86, sz = z + end * .45, hinge = sz - end * .21;
-    k.block(sx, 1.28, sz, .86, .08, .51, ink);
-    k.block(sx, 1.328, sz, .68, .014, .22, 0x769097);
-    k.block(sx, 1.57, hinge, .86, .53, .052, ink);
-    k.block(sx, 1.57, hinge + end * .034, .74, .42, .024, 0x386777);
-    for (let i = 0; i < 3; i++)
-      k.block(sx - .09 + i * .04, 1.46 + i * .085, hinge + end * .052, .27 + i * .10, .032, .015, i % 2 ? gold : 0x96d6bf);
-  }
-  k.block(x, 1.32, z, .32, .15, .57, teal);
 };
 
 const kitchen: Station = (k, x, z, index) => {
@@ -208,7 +195,6 @@ const optics: Station = (k, x, z, index) => {
 
 const subjects: Record<StudySubject, {accent: number; books: string; equip: Station}> = {
   language: {accent: teal, books: 'Phrasebooks & picture cards', equip: language},
-  computer: {accent: blue, books: 'Code & networks', equip: computer},
   kitchen: {accent: coral, books: 'Recipes & ingredients', equip: kitchen},
   art: {accent: 0xbf785d, books: 'Colour & composition', equip: art},
   music: {accent: 0x698a78, books: 'Scores & songbooks', equip: music},

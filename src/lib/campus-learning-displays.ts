@@ -11,7 +11,6 @@ type Card = readonly [icon:string, caption:string];
 type Display = readonly [colour:string, title:string, ...cards:Card[]];
 const exhibits:Record<string,Display>={
   language:['#136567','Sound studio',['headphones','Listen closely'],['mic','Say it aloud'],['sound','Listen again']],
-  computer:['#365b80','At the keyboard',['computer','Sign in'],['pencil','Enter an answer'],['check','Submit your work']],
   classroom:['#9b553a','Our class library',['book','Read a page'],['chat','Ask a friend'],['pencil','Write a sentence']],
   classroomB:['#4e657d','Giving directions',['map','Read the map'],['arrow','Turn right'],['flag','Meet here']],
   kitchen:['#97462e','The recipe bench',['leaf','Fresh herbs'],['pot','Simmer gently'],['food','Serve warm']],
