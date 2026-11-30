@@ -1,6 +1,6 @@
 # CampusQuest AI · Báo cáo rà soát cốt truyện và trải nghiệm học sinh
 
-**Ngày kiểm tra 30/11/2026.** Phạm vi gồm chiến dịch ngày hội, hội thoại, nhiệm vụ theo cấp, lớp thực hành, vật nuôi, bản đồ và thi đấu. Các lượt chơi dùng bản build production chạy trên máy và database QA riêng.
+**Ngày kiểm tra 30/11/2026.** Phạm vi gồm chiến dịch ngày hội, hội thoại, nhiệm vụ theo cấp, lớp thực hành, vật nuôi, bản đồ và thi đấu. Bộ kiểm tra toàn chiến dịch chạy trên bản build local với database QA riêng. Phần kiểm tra sau triển khai ghi kết quả từ tên miền học sinh sử dụng.
 
 ## Hành trình của học sinh
 
@@ -42,7 +42,7 @@ Chiến dịch có **50 câu điền từ, 10 báo cáo và tổng cộng 1.000 
 - **Lớp thực hành.** Phòng tin học có bài kiểm tra tại bàn. Phòng ngoại ngữ cho nghe rồi nói lại, hoặc nhập câu trả lời để luyện viết. Phòng nhạc có thử thách nghe bài hát, nộp bốn câu và xem lại đáp án. Các trạm thiết bị dùng bài tập gắn với công việc tại chỗ.
 - **Thi đấu.** Có bơi, chạy nước rút, vượt rào, nhảy bao bố và tiếp sức. Học sinh có thể luyện đơn hoặc vào phòng thi. Nhiệm vụ theo đội và bảng thành tích tạo lý do để quay lại sau chiến dịch chính.
 
-## Kết quả kiểm tra
+## Kết quả kiểm tra trước triển khai
 
 | Phạm vi | Kết quả và cách kiểm tra |
 |---|---|
@@ -53,8 +53,16 @@ Chiến dịch có **50 câu điền từ, 10 báo cáo và tổng cộng 1.000 
 | Âm thanh và model | Giải mã thành công 562 file MP3 của lời đọc, nhiệm vụ, đua và bài hát. Mọi đường dẫn trong danh mục lời đọc có file tương ứng. Game đang dùng danh mục 17 nhân vật. Hai GLB H3.5 mới đều giải mã được hình học và ba texture 4K. Mỗi bộ hiện là một mesh chung, chưa có khung xương và chưa tham gia luồng chọn nhân vật hoặc hiển thị pet trong game. |
 | Kiểm tra kỹ thuật | 153/153 test tự động đạt. Lint, kiểm tra TypeScript và build production đạt. |
 
+## Kiểm tra trên production ngày 30/11/2026
+
+Vercel đã triển khai [bản sửa `427ffae`](https://github.com/baopqt894/learning-english/commit/427ffae18f9d44e0c0c56d46d9e406c240860c97). Các lượt dưới đây dùng hai tài khoản QA riêng trên [tên miền của học sinh](https://learning-english-two-theta.vercel.app/).
+
+| Luồng | Thao tác và kết quả |
+|---|---|
+| Nhiệm vụ và Hint | Trên Chrome Android 17 giả lập, học sinh chọn nhiệm vụ A1, mở Hint rồi tải lại trang. Gợi ý vẫn hiện và nút Hint đã dùng bị khóa. Sau năm từ và báo cáo, tài khoản lưu 80/100, nhận 70 XP và mở nhiệm vụ ở nhà ở B. Chrome với khung nhìn cảm ứng 390 px cũng hoàn thành luồng này. |
+| Bơi và chạy nước rút online | Một tài khoản dùng Chrome Android giả lập, một tài khoản dùng Chrome desktop. Sau khi đặt nhân vật QA gần bàn đăng ký từng môn, cả hai thao tác qua giao diện từ tạo phòng, nhập mã, sẵn sàng đến trả lời. Ở mỗi môn, mỗi người trả lời đúng mười câu, cả hai về đích và có thể mở phần xem lại. |
+| Đồng bộ trong phòng | Hai cuộc đua giữa Android và desktop ghi nhận 40 lượt trả lời được máy chủ xác nhận qua WebSocket. Cả hai phiên đều nhận được cập nhật phòng. Lần chạy độc lập giữa giao diện cảm ứng 390 px và desktop cũng hoàn tất cả hai môn qua WebSocket. |
+
 ## Giới hạn của đợt review
 
-Đã thử giao diện desktop và viewport điện thoại trên Chrome. Chưa đo FPS trên điện thoại thật, nhận dạng giọng học sinh bằng mic thật, WebSocket trên hạ tầng Vercel hoặc tải đồng thời của cả lớp. Số đo hai người chơi chỉ phản ánh lượt chạy QA. Hai mươi nhân vật và bộ pet H3.5 cần được tách, gắn xương và đo hiệu năng trước khi thay model trong gameplay.
-
-Bản sửa nằm ở workspace. Đợt kiểm tra này chưa triển khai lên production.
+Các lượt Android dùng trình giả lập. Bộ dựng hình bằng phần mềm của giả lập gặp lỗi khi dựng sân trường 3D. Khi bật tăng tốc bằng GPU của máy, Chrome Android dựng được sân trường, dẫn nhân vật đến nhà ở B và mở bài của chương hai. Luồng nhiệm vụ và hai cuộc đua trên Android được kiểm tra trọn vẹn với chế độ 2D dự phòng. Chưa đo FPS trên điện thoại vật lý, thử mic bằng giọng học sinh thật hoặc kiểm tải cả lớp. Hai mươi nhân vật và bộ pet H3.5 vẫn cần tách mesh, gắn xương và đo hiệu năng trước khi đưa vào gameplay.
