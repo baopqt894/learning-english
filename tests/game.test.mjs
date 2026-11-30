@@ -79,9 +79,11 @@ test("asking for repetition or help teaches without granting progress", () => {
   const progress={...freshProgress(),active:1,completed:[0],goals:["directions"]};
   const repeated=evaluateTurn(progress,"courtyard","Could you repeat that, please?");
   assert.equal(repeated.achieved,false);
+  assert.equal(repeated.support,true);
   assert.match(repeated.reply,/Turn left/);
   const helped=evaluateTurn(progress,"courtyard","I don't understand. Can you help?");
   assert.equal(helped.achieved,false);
+  assert.equal(helped.support,true);
   assert.notEqual(helped.reply, nextGoal(progress).hint);
   assert.equal(evaluateTurn(progress, "courtyard", helped.reply).achieved, false);
   assert.deepEqual(helped.progress.goals,["directions"]);
@@ -96,5 +98,53 @@ test('account progress round-trips a walkable logout position and rejects obsole
   for(const position of [undefined,{x:'1',z:2},{x:0,z:-11.5},{x:1e8,z:0}]){
     assert.equal(restore(position).position,undefined);
     assert.equal(restore(position).name,'Linh');
+  }
+});
+
+function tryDialogue(id, input) {
+  const active = QUESTS.findIndex(quest => quest.goals.some(goal => goal.id === id));
+  const goals = QUESTS[active].goals;
+  const index = goals.findIndex(goal => goal.id === id);
+  return evaluateTurn({...freshProgress(), active, goals: goals.slice(0,index).map(goal => goal.id)}, goals[index].place, input);
+}
+
+test('Minh understands Vietnamese names and distinguishes requests for directions from requests for a clue', () => {
+  for (const line of ['My name is Đạt.', 'I’m Ánh.', "I'm An.", 'Hi, you can call me Bảo.']) assert.equal(tryDialogue('intro',line).achieved,true,line);
+  for (const line of ['I am an exchange student.', 'My name is not An.']) assert.equal(tryDialogue('intro',line).achieved,false,line);
+  assert.equal(tryDialogue('name','What should I call you?').achieved,true);
+  assert.equal(tryDialogue('name',"I don't know your name.").achieved,false);
+  assert.equal(tryDialogue('directions','Can you help me find the library?').achieved,true);
+  assert.equal(tryDialogue('directions','Can you help me find the library?').support,false);
+  assert.equal(tryDialogue('directions','The library is far away.').achieved,false);
+  assert.equal(tryDialogue('directions','Can you help me?').achieved,false);
+  assert.equal(tryDialogue('confirm-direction',"I won't turn left.").achieved,false);
+  assert.equal(tryDialogue('confirm-direction',"I'll turn left, not right.").achieved,true);
+});
+
+test('the library and picnic require the requested day, items and exact total', () => {
+  for (const id of ['return','return-alt','event-return']) {
+    assert.equal(tryDialogue(id,"I can't bring it back on Monday.").achieved,false);
+    assert.equal(tryDialogue(id,"I'll bring it back next Monday.").achieved,true);
+  }
+  for (const id of ['order','event-order']) {
+    assert.equal(tryDialogue(id,'Can I have a sandwich without water?').achieved,false);
+    assert.equal(tryDialogue(id,'May I have a sandwich and a bottle of water, please?').achieved,true);
+  }
+  for (const id of ['confirm-order','event-confirm']) {
+    for (const amount of ['125,000','250,000','25,000,000','one hundred twenty-five thousand']) {
+      assert.equal(tryDialogue(id,'A sandwich and water cost '+amount+' dong.').achieved,false,amount);
+    }
+    for (const amount of ['25,000','25000','25.000','twenty-five thousand']) {
+      assert.equal(tryDialogue(id,'A sandwich and water cost '+amount+' dong.').achieved,true,amount);
+    }
+    assert.equal(tryDialogue(id,'A sandwich and water for 25,000 dong is not correct.').achieved,false);
+  }
+});
+
+test('each same-place dialogue handoff asks at most one follow-up question', () => {
+  for (const quest of QUESTS) for (const goal of quest.goals) {
+    const { reply, achieved } = tryDialogue(goal.id,goal.hint);
+    assert.ok(achieved,goal.id);
+    assert.ok((reply.match(/\?/g) ?? []).length <= 1, reply);
   }
 });

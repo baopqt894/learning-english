@@ -101,23 +101,48 @@ export function restoreProgress(raw: string | null): Progress {
 export function earnedXP(progress: Progress) { return progress.completed.reduce((sum, index) => sum + QUESTS[index].xp, 0) + activityXP(progress.activities) + campaignXP(progress.campaign) + dailyXP(progress.daily) + challengeXP(progress.challenges); }
 export function nextGoal(progress: Progress) { return QUESTS[progress.active].goals.find(g => !progress.goals.includes(g.id)); }
 
-export function evaluateTurn(progress: Progress, place: Place, input: string): { progress: Progress; reply: string; achieved: boolean; finished: boolean } {
-  const text = input.toLowerCase().replace(/[’‘]/g, "'").trim();
+function introducesName(text: string) {
+  const introduction = /(?:^|[.!?,]\s*|\b(?:hello|hi|hey)\s+)(my name is|my name's|you can call me|call me|i go by|i'm called|i am|i'm)\s+([\p{L}][\p{L}\p{M}'-]*)(.*)/u.exec(text);
+  if (!introduction) return false;
+  const [, phrase, first, rest] = introduction;
+  if (['not', 'never', 'what', 'unknown'].includes(first)) return false;
+  if (phrase !== "i'm" && phrase !== 'i am') return true;
+  if (first === 'an') return !/^\s+\p{L}/u.test(rest.trimEnd()) || /^\s+(?:and|from)\b/.test(rest);
+  return !/^(?:a|the|new|student|fine|good|happy|ready|here|sorry|going|learning|from|called)$/.test(first);
+}
+
+function confirmsPicnicTotal(text: string) {
+  const priceText = text.replace(/\b1 (?=(?:sandwich|water|bottle)\b)/g, 'one ');
+  const amounts = priceText.match(/\d+(?:[., ]\d{3})*/g) ?? [];
+  if (amounts.length) return amounts.every(amount => Number(amount.replace(/[., ]/g, '')) === 25000);
+  return /\btwenty[ -]five thousand\b/.test(text)
+    && !/\b(?:hundred|million|thousand (?:and )?(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty))\b/.test(text);
+}
+
+export function evaluateTurn(progress: Progress, place: Place, input: string): { progress: Progress; reply: string; achieved: boolean; finished: boolean; support: boolean } {
+  const text = input.normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").trim();
   const goal = nextGoal(progress);
-  const snack = /sandwich/.test(text) && /water/.test(text);
-  const askingPrice = /how much|price|cost/.test(text);
-  const choosing = /would like|i'd like|i want|can i (?:have|borrow)|could i (?:have|borrow)|i'll (?:take|have)|i will (?:take|have)|may i|give me|like to borrow/.test(text);
-  const confirmation = /confirm|correct|right|total|that's|that is/.test(text);
+  const snack = /\bsandwich(?:es)?\b/.test(text) && /\bwater\b/.test(text);
+  const askingPrice = /\b(?:how much|what(?:'s| is| are) (?:the |their )?(?:total |combined )?(?:price|cost)|what do(?:es)? .+ cost|(?:tell|give) me (?:the|their) (?:price|cost))\b/.test(text);
+  const choosing = /\b(?:would like|i'd like|i want|(?:can|could|may) i (?:have|get|order|borrow|take)|i(?:'ll| will) (?:take|have)|give me|like to borrow)\b/.test(text);
+  const declinedAction = /\b(?:not|never|cannot|can't|won't|wouldn't|don't|shouldn't|couldn't)\s+(?:(?:be able|going|want|like) to |be )?(?:turn|go|walk|head|return|bring|give|take|have|order|borrow|due|choose|like)\b/.test(text);
+  const omittedItem = /\b(?:without|no|not|skip|hold)\s+(?:(?:a|the|any|some|bottle of)\s+)*(?:sandwich(?:es)?|water)\b/.test(text);
+  const extraItems = /\b(?:two|three|four|[2-9]|\d{2,}) (?:sandwich(?:es)?|(?:bottles? of )?water)\b/.test(text) || (/\bjuice\b/.test(text) && !/\b(?:no|not|without) juice\b/.test(text));
+  const validOrder = snack && !declinedAction && !omittedItem && !extraItems;
+  const asksToRepeat = /\b(?:repeat|say that again|pardon|slower)\b/.test(text);
+  let support = false;
   let matched = false;
   let reply = "Let's try a full English sentence. You can ask for a hint and try again.";
   if (!goal) reply = "Great work! This mission is complete. Collect your reward to continue.";
   else if (goal.place !== place) reply = place === "courtyard" ? "Let's visit the library on the left, or the canteen on the right. Check your mission for the next stop." : "Your next objective is at " + PLACES[goal.place].english.toLowerCase() + ". Come back when you're ready!";
-  else if (/\b(repeat|say that again|pardon|slower)\b/.test(text)) reply = conversationPrompt(progress,place);
-  else if (/^help[.!?]*$|can you help|help me|need help|don.t understand|what should|explain/.test(text)) reply = conversationClue(goal.id, 'en');
+  else if (asksToRepeat) {
+    support = true;
+    reply = conversationPrompt(progress, place);
+  }
   else {
     switch (goal.id) {
       case "intro":
-        matched = /my name is\s+\w+|i am\s+(?!a\b|an\b|new\b|student\b|fine\b|good\b|happy\b)\w+|i'm\s+(?!a\b|an\b|new\b|student\b|fine\b|good\b|happy\b)\w+/.test(text);
+        matched = introducesName(text);
         reply = matched ? "Nice to meet you! I'm happy to help you settle in. Is there anything you'd like to ask me?" : "Hi! You can introduce yourself by saying: My name is ..."; break;
       case "join-team":
         matched = /help|join/.test(text) && /would like|i.d like|can i|could i|i can|let.s|want to/.test(text) && !/don.t|do not|not want/.test(text);
@@ -126,51 +151,51 @@ export function evaluateTurn(progress: Progress, place: Place, input: string): {
         matched = /book|story/.test(text) && /sandwich|snack|picnic/.test(text) && /water|drink/.test(text) && /ready|have|got|prepared/.test(text) && !/not ready|don.t have|do not have/.test(text);
         reply = matched ? "You did it! The story and picnic are ready. You introduced yourself, solved a problem and organised our supplies in English. Welcome to Discovery Day, teammate!" : "Tell me which book and picnic supplies are ready."; break;
       case "name":
-        matched = /your name|what (?:are you called|should i call you)|who are you|may i know your name/.test(text);
-        reply = matched ? "My name is Minh. Welcome to our school! Let's explore together." : "What would you like to know about me? Try asking my name."; break;
+        matched = /\b(?:what(?:'s| is) your name|what (?:are you called|should i call you)|who are you|(?:could|can|may) i (?:ask|know) your name|(?:could|can|would) you (?:please )?tell me your name)\b/.test(text) || /^(?:and|how about) you[?.!]*$/.test(text);
+        reply = matched ? "My name is Minh. Welcome to our school! Let's explore together. " + PROMPTS['join-team'] : "What would you like to know about me? Try asking my name."; break;
       case "directions":
-        matched = /library/.test(text) && /where|way|how.*(?:get|go|find)|direction|show|take me/.test(text);
+        matched = /library/.test(text) && /\b(?:where|which way|the way|how.*(?:get|go|find)|directions?|show me|take me|help me (?:find|get to))\b/.test(text);
         reply = matched ? "Turn left at the courtyard. The library is the building on the left. Could you repeat the direction?" : "Ask me how to get to the library. I'll help you find it."; break;
       case "confirm-direction":
-        matched = /left/.test(text) && /turn|go|walk|head/.test(text);
+        matched = /\b(?:turn|go|walk|head)(?: to (?:the|my))? left\b/.test(text) && !declinedAction;
         reply = matched ? "That's right! Turn left. Now walk to the library and say hello to the librarian." : "Remember: turn left at the courtyard. Can you confirm that?"; break;
       case "arrive":
         matched = /\b(?:hello|hi|good (?:morning|afternoon)|found|arrived)\b/.test(text);
         reply = matched ? "Hello! You found the library. Well done!" : "Welcome! Say hello when you arrive."; break;
       case "book":
-        matched = /adventure/.test(text) && choosing;
+        matched = /adventure/.test(text) && choosing && !declinedAction;
         reply = matched ? "Of course! Here is The Lost Island, an adventure story. What would you like to know about borrowing it?" : "We have an adventure story called The Lost Island. Would you like to borrow it?"; break;
       case "period":
         matched = /how long|how many days|when.*(?:return|due)|(?:return|due).*(?:when|date)|loan period/.test(text);
         reply = matched ? "You can keep it for seven days. Please return it next Monday. Can you confirm the return day?" : "You can ask how long you can keep the book."; break;
       case "return": case "return-alt": case "event-return":
-        matched = /monday/.test(text) && /return|bring|give|back|due|confirm/.test(text);
+        matched = /\bmonday\b/.test(text) && /\b(?:return|bring|give|back|due|confirm)\b/.test(text) && !declinedAction && !/\b(?:not|except|after|before) (?:on |next )?monday\b/.test(text);
         reply = matched ? "Exactly! Please return it next Monday. Enjoy your reading!" : "The return day is next Monday. Please confirm that you'll bring the book back then."; break;
       case "alternative":
         matched = /another|alternative|different|other book|anything else|instead|what.*available/.test(text);
         reply = matched ? "The adventure book is unavailable, but The Secret Garden Gate, a mystery story, is available. Would you like that instead?" : "The adventure book has been borrowed. Can you ask about another book?"; break;
       case "mystery": case "event-book":
-        matched = /mystery/.test(text) && choosing;
-        reply = matched ? "Certainly! The mystery book is yours for seven days. Please return it next Monday." : "The mystery story is available. Tell me if you'd like to borrow it."; break;
+        matched = /mystery/.test(text) && choosing && !declinedAction;
+        reply = matched ? PROMPTS[goal.id === 'mystery' ? 'return-alt' : 'event-return'] : "The mystery story is available. Tell me if you'd like to borrow it."; break;
       case "price": case "event-price":
         matched = snack && askingPrice;
-        reply = matched ? "A sandwich is 20,000 dong and water is 5,000 dong. Together, that's 25,000 dong. You have 30,000 dong." : "What would you like to know the price of? We have sandwiches, water and juice."; break;
+        reply = matched ? PROMPTS[goal.id === 'price' ? 'order' : 'event-order'] : "What would you like to know the price of? We have sandwiches, water and juice."; break;
       case "order": case "event-order":
-        matched = snack && choosing && !/juice|two sandwiches|2 sandwiches/.test(text);
-        reply = matched ? "One sandwich and one water. That's 25,000 dong, within your 30,000 dong budget. Please confirm your order." : /juice|two sandwiches|2 sandwiches/.test(text) ? "That choice goes over your 30,000 dong budget with a sandwich. Try one sandwich and one water." : "Please tell me which food and drink you'd like."; break;
+        matched = validOrder && choosing;
+        reply = matched ? "One sandwich and one water. That's 25,000 dong, within your 30,000 dong budget. Please confirm your order." : extraItems ? "That choice goes over your 30,000 dong budget with a sandwich. Try one sandwich and one water." : "Please tell me which food and drink you'd like."; break;
       case "confirm-order": case "event-confirm":
-        matched = snack && /25[,. ]?000|twenty[ -]five thousand/.test(text) && confirmation;
+        matched = validOrder && confirmsPicnicTotal(text) && !askingPrice && !/\b(?:wrong|incorrect|isn't|is not|not (?:right|correct|twenty|25))\b/.test(text);
         reply = matched ? "Confirmed! Here are your sandwich and water. Your change is 5,000 dong. Enjoy!" : "Please confirm one sandwich, one water and a total of 25,000 dong."; break;
     }
   }
-  if(matched && goal) {
-    const remaining=QUESTS[progress.active].goals.find(g=>g.id!==goal.id && !progress.goals.includes(g.id));
-    if(remaining && remaining.place===place) reply += " " + (PROMPTS[remaining.id] || "");
+  if (!matched && goal?.place === place && !asksToRepeat && /^(?:help[.!?]*$)|\b(?:can you help|help me|need help|don't understand|what should|explain)\b/.test(text)) {
+    support = true;
+    reply = conversationClue(goal.id, 'en');
   }
   const goals = matched && goal ? [...progress.goals, goal.id] : progress.goals;
   const finished = QUESTS[progress.active].goals.every(g => goals.includes(g.id));
   const messages: Message[] = [...progress.messages, { role: "student", text: input.slice(0, 600), place }, { role: "npc", text: reply, place }];
-  return { progress: { ...progress, goals, messages: messages.slice(-80) }, reply, achieved: matched, finished };
+  return { progress: { ...progress, goals, messages: messages.slice(-80) }, reply, achieved: matched, finished, support };
 }
 
 export function collectReward(progress: Progress): Progress {

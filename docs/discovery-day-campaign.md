@@ -163,3 +163,11 @@ Sau khi làm xong việc, nút **Báo cáo với** dưới nhiệm vụ chính d
 Nếu quay lại ngay bên nhân vật trên bản đồ nhẹ, game dùng vị trí đã lưu để hiện lại thao tác nhận, tiếp tục hoặc trả nhiệm vụ. Có thể chạm nút hoặc nhấn **E** để trò chuyện, nhấn **Esc** để đóng. Ở chế độ này, mục bản đồ trong menu mở sơ đồ toàn trường. Sân 3D có thêm góc nhìn toàn cảnh.
 
 Đã kiểm tra trên Vercel bằng Chrome cảm ứng giả lập ở cả sân 3D và bản đồ nhẹ. Hai lượt chơi độc lập đều tìm thấy thầy Hải bằng tên nhiệm vụ không dấu, nhận việc bằng hai lượt thoại tiếng Anh và mở lại được nhiệm vụ sau khi tải trang. Hai lượt khác đã giao việc của Nam, đến A1, báo cáo và nhận 40 XP. Sau khi trả, Nam xuất hiện trong danh sách đã hoàn thành.
+
+### Hội thoại với Minh, cô Lan và chú Hùng
+
+Ở sân trường, học sinh có thể giới thiệu bằng tên tiếng Việt có dấu, hỏi “What should I call you?” hoặc nhờ Minh chỉ đường. Khi cần nghe lại hay xin gợi ý, học sinh vẫn ở bước hiện tại và lượt này không tính là lần trả lời sai. Sau một câu đúng, nhân vật đưa ra tối đa một câu hỏi tiếp theo.
+
+Ở thư viện, học sinh xác nhận sẽ trả sách vào thứ Hai. Ở căng tin, các em hỏi giá, gọi một bánh sandwich cùng nước và xác nhận tổng 25.000 đồng. Câu từ chối trả sách, đơn bỏ nước và tổng 125.000 đồng đều giữ học sinh ở đúng bước để thử lại. Có thể đọc tổng tiền bằng chữ hoặc nhập bằng số.
+
+Bộ kiểm thử đi hết sáu nhiệm vụ hội thoại bằng lời đáp mẫu, nhận tổng cộng 575 XP và kiểm tra việc nhận thưởng lần hai. Các ca hồi quy bổ sung kiểm tra tên có dấu, lời nhờ giúp, câu phủ định và số tiền gần giống đáp án.

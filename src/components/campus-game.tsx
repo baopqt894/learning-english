@@ -772,17 +772,18 @@ export function CampusGame({ account, onExpired, onLogout }: {
     event.preventDefault();
     if (!talking || !draft.trim() || near !== talking || listening) return;
     const result = evaluateTurn(progress, talking, draft.trim());
-    setTurnFeedback(result.achieved ? "success":"retry");
     setPracticeFirst(false);
     saveProgress(result.progress);
     setDraft("");
-    setHint(!result.achieved && retryCount >= 1 && progress.mode === "guided");
-    setRetryCount(result.achieved ? 0 : retryCount+1);
-    setNotice(
-      result.achieved
-        ? "Conversation goal complete!"
-        : "Try saying it another way, or ask for a hint.",
-    );
+    if (result.support) {
+      setTurnFeedback(null);
+      setNotice("");
+    } else {
+      setTurnFeedback(result.achieved ? "success" : "retry");
+      setHint(!result.achieved && retryCount >= 1 && progress.mode === "guided");
+      setRetryCount(result.achieved ? 0 : retryCount + 1);
+      setNotice(result.achieved ? "Conversation goal complete!" : "Try saying it another way, or ask for a hint.");
+    }
     speak(result.reply, talking, true);
   };
 
