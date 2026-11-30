@@ -76,3 +76,13 @@ test('replaying completed 3D work keeps its story proof even on a legacy save', 
     assert.equal(hasStoryProof(chapter, replayFieldwork(freshProgress(), kind).campaign, {garden:false,duty:false}), false);
   }
 });
+
+test('each campaign clue offers Vietnamese feedback and an English explanation', async () => {
+  const {translate} = await import('../src/lib/student-support.ts');
+  for (const chapter of STORY_CHAPTERS) {
+    for (const clue of chapter.exercises) {
+      assert.notEqual(translate('vi',clue.explanation),clue.explanation);
+      assert.equal(translate('en',clue.explanation),clue.explanation);
+    }
+  }
+});

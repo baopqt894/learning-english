@@ -17,3 +17,12 @@
 .campus-map-story-target { position:absolute; width:14px; height:14px; border:2px solid #efd185; background:#a57b34; border-radius:50%; transform:translate(-50%,-50%); z-index:6; pointer-events:none; box-shadow:0 0 0 3px #efd18545; }
 .story-journal > header { position:sticky; top:-24px; margin-top:-24px; padding-top:24px; padding-bottom:12px; background:#f2efde; z-index:2; }
 @media(max-width:620px) { .story-journal > header { top:-18px; margin-top:-18px; padding-top:18px; } }
+
+.story-ending-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.story-ending-actions button { margin: 0; min-height: 44px; }
+.story-review .story-review-support { color: #705026; }
+.story-journal input { font-size: 16px; }
+@media (max-width: 420px) {
+  .story-ending-actions { flex-direction: column; }
+  .story-ending-actions button { width: 100%; }
+}

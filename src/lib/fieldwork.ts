@@ -85,9 +85,15 @@ export function applyWork(f:Fieldwork,kind:WorkKind,stationId:string,tool:Tool,p
 export function workReady(f:Fieldwork,kind:WorkKind){return kind==='garden'?f.garden.beds.every(b=>b===5):f.duty.swept===7&&f.duty.folds===3&&f.duty.books===2;}
 export function reportWork(progress:Progress,kind:WorkKind,text:string):Progress {
   const f=progress.fieldwork||freshFieldwork();if(!workReady(f,kind)||f[kind].reported)return progress;
-  const s=text.toLowerCase().replace(/[’‘]/g,"'");
-  if(/\bnot\b|haven't|have not|don't|do not/.test(s))return progress;
-  const valid=kind==='garden'?/harvest|collect|have/.test(s)&&/three|3/.test(s)&&/basket/.test(s)&&/vegetable|cabbage|lettuce/.test(s):/clean|swept|tidy/.test(s)&&/blanket/.test(s)&&/fold/.test(s)&&/book/.test(s)&&/shelf|put away/.test(s);
+  const s=text.toLowerCase().normalize('NFKC').replace(/[’‘]/g,"'");
+  if (/\b(?:not|never|no)\b|n['’]t\b/.test(s)) return progress;
+  const valid = kind === 'garden'
+    ? /\b(?:harvested|collected|picked|gathered|have|got)\b/.test(s)
+      && /\b(?:three|3)\s+(?:full\s+)?baskets?\b/.test(s)
+      && /\b(?:vegetables?|cabbages?|lettuces?)\b/.test(s)
+    : /\b(?:clean|cleaned|swept|tidy|tidied)\b/.test(s) && /\bblankets?\b/.test(s)
+      && /\bfolded\b/.test(s) && /\bbooks?\b/.test(s)
+      && /\b(?:shelf|shelves|shelved|put away)\b/.test(s);
   if(!valid)return progress;
   return {...progress,fieldwork:{...f,[kind]:{...f[kind],reported:true}},activities:{...progress.activities,[kind]:{best:100,attempts:(progress.activities?.[kind]?.attempts||0)+1,passed:true}}};
 }

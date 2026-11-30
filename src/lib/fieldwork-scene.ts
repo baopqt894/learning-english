@@ -38,6 +38,8 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
   const plantGeometry=createVegetableGeometry('lettuce');
   const plantMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
   const crops:THREE.Group[][]=[],seeds:THREE.Mesh[][]=[],soils:THREE.Mesh[]=[],furrows:THREE.Group[]=[];
+  const placement = new THREE.Object3D();
+  const pebbleGeometry = new THREE.SphereGeometry(.023,10,8);
   for(let i=0;i<3;i++){
     const {x,z,w,d}=farm.beds[i];
     const plot=new THREE.Group();plot.position.set(x,.13,z);root.add(plot);plot.userData.station=`bed-${i}`;
@@ -45,7 +47,16 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
     const soil=box(w-.25,.13,d-.25,0x8a6947,plot,0,.14,0);soil.material=finishes('clay',0x8a6947).clone();soils.push(soil);
     const rows=new THREE.Group();plot.add(rows);furrows.push(rows);
     for(let r=0;r<7;r++){const ridge=sphere(1,r%2?0x795b3b:0x705335,rows,0,.207,-d/2+.4+r*(d-.8)/6);ridge.scale.set(w/2-.2,.018,.055);}
-    for(let p=0;p<24;p++){const pebble=sphere(.023,0xaf9672,plot,Math.sin(p*7.3)*(w/2-.22),.22,Math.cos(p*4.8)*(d/2-.2));pebble.scale.y=.5;}
+    const pebbles = new THREE.InstancedMesh(pebbleGeometry,mat(0xaf9672),24);
+    pebbles.castShadow = pebbles.receiveShadow = true;
+    placement.scale.set(1,.5,1);
+    for(let p=0;p<pebbles.count;p++){
+      placement.position.set(Math.sin(p*7.3)*(w/2-.22),.22,Math.cos(p*4.8)*(d/2-.2));
+      placement.updateMatrix();
+      pebbles.setMatrixAt(p,placement.matrix);
+    }
+    pebbles.computeBoundingSphere();
+    plot.add(pebbles);
     const plants:THREE.Group[]=[],bedSeeds:THREE.Mesh[]=[];
     for(let n=0;n<28;n++){
       const px=-w/2+.55+(n%4)*(w-1.1)/3,pz=-d/2+.5+Math.floor(n/4)*(d-1)/6;
@@ -60,7 +71,16 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
     box(bed.w-.15,.19,bed.d-.15,0x6e5b3e,root,bed.x,.14,bed.z);
     const soil=box(bed.w-.25,.07,bed.d-.25,0x695b3d,root,bed.x,.25,bed.z);soil.material=finishes('clay',0x695b3d);
     const cols=5,rows=Math.max(3,Math.floor(bed.d/.55)),count=cols*rows;
-    for(let n=0;n<count;n++){const plant=new THREE.Mesh(geometry,plantMaterial);plant.scale.setScalar(index===1?1:.97);plant.position.set(bed.x-bed.w/2+.5+(n%cols)*(bed.w-1)/(cols-1),.3,bed.z-bed.d/2+.4+Math.floor(n/cols)*(bed.d-.8)/(rows-1));plant.castShadow=plant.receiveShadow=true;root.add(plant);}
+    const reservePlants=new THREE.InstancedMesh(geometry,plantMaterial,count);
+    reservePlants.castShadow=reservePlants.receiveShadow=true;
+    placement.scale.setScalar(index===1?1:.97);
+    for(let n=0;n<count;n++){
+      placement.position.set(bed.x-bed.w/2+.5+(n%cols)*(bed.w-1)/(cols-1),.3,bed.z-bed.d/2+.4+Math.floor(n/cols)*(bed.d-.8)/(rows-1));
+      placement.updateMatrix();
+      reservePlants.setMatrixAt(n,placement.matrix);
+    }
+    reservePlants.computeBoundingSphere();
+    root.add(reservePlants);
     sign(['CABBAGE','CARROTS','GREENS'][index%3],bed.x+bed.w/2-.6,.54,bed.z+bed.d/2-.04,.9);
   }
   const tap=farm.tap;
@@ -148,13 +168,14 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
   tools.can.position.set(0,-.41,-.05);
   tools.basket.position.y=-.8*(.32+.31);
   let lastCloth=-1,lastState='';
-  function update(f:Fieldwork,kind:WorkKind|null,tool:Tool,actionProgress:number,working:boolean,time:number,reduced:boolean,dt?:number,pose?:()=>void){
-    craft.update(time,reduced);
+  const sweepPositions = [-1,-1,-1];
+  function update(f:Fieldwork,kind:WorkKind|null,tool:Tool,actionProgress:number,working:boolean,time:number,reduced:boolean,dt?:number,pose?:()=>void,gardenVisible=true){
+    if(gardenVisible)craft.update(time,reduced);
     const task=kind?nextWorkTask(f,kind):null,station=kind?WORK_STATIONS.find(s=>s.id===(task?.station||(kind==='garden'?'garden-board':'duty-board'))):null;
     targetRing.visible=!!station;
     if(station)targetRing.position.set(station.approach.x,.3,station.approach.z);
     const growth=working&&task?.action==='grow'?THREE.MathUtils.smoothstep(actionProgress,0,1):0;
-    for(let i=0;i<3;i++){
+    if(gardenVisible)for(let i=0;i<3;i++){
       const stage=f.garden.beds[i],workHere=working&&task?.station===`bed-${i}`;
       furrows[i].visible=stage>0||(workHere&&task?.action==='till'&&actionProgress>.12);
       const wet=stage>=3&&stage<5?1:workHere&&task?.action==='water'?actionProgress:0;
@@ -162,6 +183,7 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
       for(let n=0;n<crops[i].length;n++){
         seeds[i][n].visible=stage===2||(workHere&&task?.action==='plant'&&n/crops[i].length<actionProgress);
         const plant=crops[i][n];plant.visible=stage>=3&&stage<5;
+        if(!plant.visible)continue;
         const harvest=workHere&&task?.action==='harvest'?THREE.MathUtils.clamp((actionProgress*crops[i].length-n),0,1):0;
         plant.scale.setScalar((stage===4?.92:.16+growth*.76)*(1-harvest));
         plant.rotation.z=reduced?0:Math.sin(time*1.9+n)*.025;
@@ -171,6 +193,8 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
     for(let i=0;i<3;i++){
       const complete=!!(f.duty.swept&(1<<i)),p=working&&task?.station===`dust-${i}`?actionProgress:0;
       dust[i].visible=!complete;
+      if(complete || sweepPositions[i]===p)continue;
+      sweepPositions[i]=p;
       if(p>0)pan.position.set(dust[i].position.x+.2,DORMITORY_FLOOR+.014,dust[i].position.z+.3);
       dust[i].children.forEach((leaf,j)=>{leaf.position.x=Math.sin(j*6.7)*.5*(1-p)+p*.2;leaf.position.z=Math.cos(j*3.2)*.3*(1-p)+p*.3;leaf.scale.setScalar(1-p*.9);});
     }

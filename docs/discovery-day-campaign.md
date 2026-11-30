@@ -66,3 +66,14 @@ Vercel đã triển khai [bản sửa `427ffae`](https://github.com/baopqt894/le
 ## Giới hạn của đợt review
 
 Các lượt Android dùng trình giả lập. Bộ dựng hình bằng phần mềm của giả lập gặp lỗi khi dựng sân trường 3D. Khi bật tăng tốc bằng GPU của máy, Chrome Android dựng được sân trường, dẫn nhân vật đến nhà ở B và mở bài của chương hai. Luồng nhiệm vụ và hai cuộc đua trên Android được kiểm tra trọn vẹn với chế độ 2D dự phòng. Chưa đo FPS trên điện thoại vật lý, thử mic bằng giọng học sinh thật hoặc kiểm tải cả lớp. Hai mươi nhân vật và bộ pet H3.5 vẫn cần tách mesh, gắn xương và đo hiệu năng trước khi đưa vào gameplay.
+
+## Đợt rà soát tiếp theo ngày 30/11
+
+| Điều học sinh gặp | Thay đổi và kết quả kiểm tra local |
+|---|---|
+| Làm xong chương còn khó tìm lại câu đã dùng Hint. | Màn kết có nút ôn ngay. Khi dùng giao diện tiếng Việt, cả 50 lời giải đều có tiếng Việt bên cạnh câu tiếng Anh. Bài ôn ghi rõ từ từng cần gợi ý hoặc phải thử lại khi hồ sơ có lưu thông tin đó. Đã đi qua 10 chương, nộp 10 báo cáo và mở lại danh sách ôn. |
+| Việc trực nhật nằm giữa một chương truyện. | Sau báo cáo, nút đưa học sinh về đúng chương đang làm. Trên màn hình cảm ứng rộng 375 px đã làm quiz, đặt sách lên kệ trong cảnh 3D, thử báo cáo sai rồi nộp đúng, quay về nhật ký và ôn lại chương. Không có tràn ngang trong lượt này. Kiểm tra chấm câu cũng phân biệt “unfolded” với “folded” và 13 giỏ với 3 giỏ. |
+| Nhân vật đi tự động có thể trượt chân khi tốc độ khung hình thay đổi. | Nhịp bước theo quãng đường thực đi. NPC quay dần về phía người trò chuyện. |
+| Khu trồng rau gửi nhiều lệnh vẽ cho những chi tiết nhỏ lặp lại. | Gộp sỏi và cây cùng loại, giảm số mặt của lá nhỏ và dừng cập nhật vườn ngoài tầm nhìn. Đo 5 mẫu trước và 5 mẫu sau tại cùng luống, cùng camera, Chrome 390 × 844. Trung vị lệnh vẽ mỗi khung giảm từ 1.248 xuống 741 (41%), số tam giác từ 4.476.089 xuống 3.764.161 (16%). Đây là số đo khối lượng dựng hình. |
+
+Build production, TypeScript, lint và 155/155 test tự động đều đạt.

@@ -364,6 +364,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     scene.add(sun.target);
     const fitSun = campusSunFitter(sun);
     const residentView = new THREE.Frustum();
+    const bounds = FARM_LAYOUT.bounds;
+    const gardenBounds = new THREE.Box3(
+      new THREE.Vector3(bounds.minX-4, -1, bounds.minZ-4),
+      new THREE.Vector3(bounds.maxX+4, 8, bounds.maxZ+4),
+    );
     const viewProjection = new THREE.Matrix4();
     const residentBounds = new THREE.Sphere(new THREE.Vector3(), 2.5);
     const renderScene = (activeScene = scene) => {
@@ -1083,7 +1088,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           else if (canWalk(pos.x, nextZ)) pos.z = nextZ;
         } else if (route.length) advanceCampusRoute(pos, route, Math.min(frameSeconds, .35) * (runToDestination || keys.has("shift") ? 9 : 6));
       }
-      const moving = pos.x !== lastX || pos.z !== lastZ;
+      const distanceMoved = Math.hypot(pos.x - lastX, pos.z - lastZ);
+      const moving = distanceMoved > 0;
       if (moving) {
         const desiredAngle = Math.atan2(pos.x - lastX, pos.z - lastZ);
         const angle = desiredAngle - player.group.rotation.y;
@@ -1101,7 +1107,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         // Preserve phase across pauses and walls. Route and keyboard movement
         // share the same cadence at the same actual travel speed.
 
-        gait += dt * (running ? 15 : 10);
+        gait += distanceMoved * (running ? 15 / 9 : 10 / 5);
         const stride = Math.sin(gait) * movementBlend;
         player.leftLeg.rotation.x = stride * (running ? 0.75 : 0.48);
         player.rightLeg.rotation.x = -player.leftLeg.rotation.x;
@@ -1191,12 +1197,17 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       else if(studying)motion=studyElapsed<1.3?'Standard Walk':'Sitting Idle';
       else if(districtActive)motion=null; // keep balance, feeding and rescue poses fitted to the station
       else if(photoSession)motion=photoPose;
+      camera.updateWorldMatrix(true, false);
+      residentView.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const gardenVisible = workKind === 'garden' || residentView.intersectsBox(gardenBounds);
       workScene.update(localWork,workKind,callbacks.current.workTool||'hands',actionPercent,holdingWork,time/1000,reducedMotion.matches,dt,()=>{
-        playAnMotion(player,motion,dt,reducedMotion.matches,phase);
+        const strideSeconds = moving && (motion === 'Standard Walk' || motion === 'Running' || motion === 'holding walk')
+          ? distanceMoved / (running ? 9 : 5) : dt;
+        playAnMotion(player,motion,dt,reducedMotion.matches,phase,strideSeconds);
         const playing=player.group.userData.activeMotion??'';
         if(host.dataset.cadetMotion!==playing)host.dataset.cadetMotion=playing;
-      });
-      if(time-lastWorkFrame>90){callbacks.current.onWorkFrame?.({near:nearWork,busy:holdingWork,percent:Math.round(actionPercent*100),message:workMessage});lastWorkFrame=time;}
+      },gardenVisible);
+      if(workKind && time-lastWorkFrame>90){callbacks.current.onWorkFrame?.({near:nearWork,busy:holdingWork,percent:Math.round(actionPercent*100),message:workMessage});lastWorkFrame=time;}
       if(workKind&&!conversationPlace&&!photoSession){
         const aim=focusTarget.set(pos.x,.4,pos.z);
         if(holdingWork&&task?.action==='grow')aim.set(FARM_LAYOUT.center.x,.4,FARM_LAYOUT.center.z);
@@ -1341,6 +1352,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         const from = resident.route[0], to = resident.route[1];
         const conversation = residentSession === resident;
         let walking = false;
+        let facing: number | undefined;
         if (to && !reducedMotion.matches && !conversation) {
           const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
           const leg = length / .72, loop = (person.time += dt) % (2 * leg + 4.2);
@@ -1351,7 +1363,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           rig.group.position.x = THREE.MathUtils.lerp(from[0], to[0], progress);
           rig.group.position.z = THREE.MathUtils.lerp(from[1], to[1], progress);
           walking = step < leg;
-          if (walking) rig.group.rotation.y = Math.atan2(to[0] - from[0], to[1] - from[1]) + (reverse ? Math.PI : 0);
+          if (walking) facing = Math.atan2(to[0] - from[0], to[1] - from[1]) + (reverse ? Math.PI : 0);
         }
         const dx = pos.x - rig.group.position.x, dz = pos.z - rig.group.position.z;
         const distance = dx * dx + dz * dz;
@@ -1368,7 +1380,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         }
         if (!rig.group.visible) continue;
         rig.group.position.y = campusFloorHeight(rig.group.position);
-        if (conversation || (!walking && distance < 4 ** 2)) rig.group.rotation.y = Math.atan2(dx, dz);
+        if (conversation || (!walking && distance < 4 ** 2)) facing = Math.atan2(dx, dz);
+        if (facing !== undefined) {
+          const angle = facing - rig.group.rotation.y;
+          rig.group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (reducedMotion.matches ? 1 : 1 - Math.exp(-dt * 12));
+        }
         updateCharacterDetail(rig, photoSession ? rig.group.position.distanceToSquared(controls.target) : distance, conversation || !!photoSession);
         animateCharacter(rig, time / 1000 + person.time * .19, conversation && residentSpeaking, reducedMotion.matches);
         const stride = walking ? Math.sin(person.time * 8) * .39 : 0;

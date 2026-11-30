@@ -174,7 +174,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [positionTracker] = useState(() => campusPositionTracker(account));
   const { initialPosition } = positionTracker;
   const [playerPosition,setPlayerPosition]=useState({...(initialPosition ?? {x:0,z:6,heading:0}),route:[] as MapPoint[]});
-  const storyReturn=useRef(false);
+  const [returnToStory,setReturnToStory]=useState(false);
   const campaign=progress.campaign||freshCampaign();
   const storyIndex=storyChapterIndex(campaign);
   const storyChapter=STORY_CHAPTERS[storyIndex];
@@ -354,9 +354,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setActivityInitial(id); setActivityOpen(true);
   };
   const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
-  const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);stopClassroomVoice();if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}};
+  const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);stopClassroomVoice();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}};
   const beginFieldwork=(kind:WorkKind)=>{
-    if(!worldRef.current?.fieldworkAvailable()){closeActivities();setNotice('3D practice needs WebGL. Wait for the scene to load, or enable WebGL and reload.');return;}
+    if(!worldRef.current?.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('3D practice needs WebGL. Wait for the scene to load, or enable WebGL and reload.');return;}
     worldRef.current.viewWork(false);
     closeActivities();stopSpeech();setTalking(null);setTab('explore');setPhysicalWork(kind);setStudyTravel(false);setWorkTool('hands');
     setWorkFrame({near:false,busy:false,percent:0,message:''});
@@ -476,11 +476,11 @@ export function CampusGame({ account, onExpired, onLogout }: {
   };
   const closePlacePractice = useCallback(() => {
     setPlacePractice(null);
-    if (placePractice?.work && storyReturn.current) {
-      storyReturn.current = false;
+    if (placePractice?.work && returnToStory) {
+      setReturnToStory(false);
       setStoryOpen(true);
     }
-  }, [placePractice?.work]);
+  }, [placePractice?.work,returnToStory]);
   function completePlacePractice(completedAt: number) {
     if (!placePractice) return;
     const { area, feeding, work, station, mission, resident } = placePractice;
@@ -530,7 +530,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       ? { ...progress, campaign: next, pets, challenges, daily } : progress;
     recordResidentTask(updated, { type: 'station', station: id });
   }
-  useEffect(()=>{if(!physicalWork)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){worldRef.current?.holdWork(false);stopClassroomVoice();setPhysicalWork(null);if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[physicalWork]);
+  useEffect(()=>{if(!physicalWork)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){worldRef.current?.holdWork(false);stopClassroomVoice();setPhysicalWork(null);if(returnToStory){setReturnToStory(false);setStoryOpen(true);}}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[physicalWork,returnToStory]);
 
   const modalOpen =
     tab !== "explore" ||
@@ -680,7 +680,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const openStory=()=>{stopSpeech();setTalking(null);setTab('explore');setStoryOpen(true);};
   const practicalStory=(chapter:StoryChapter)=>{
     setStoryOpen(false);
-    if(chapter.proof==='garden'||chapter.proof==='duty'){storyReturn.current=true;prepareFieldwork(chapter.proof);}
+    if(chapter.proof==='garden'||chapter.proof==='duty'){setReturnToStory(true);prepareFieldwork(chapter.proof);}
     else if(chapter.proof!=='visit'){requestAnimationFrame(()=>worldRef.current?.goToPractice(chapter.proof as 'feed-chickens'|'feed-fish'|'balance'|'rescue-ring'));setNotice('Complete the marked 3D action, then reopen your mission to write the report.');}
     else travelStory(chapter.location);
   };
@@ -1141,7 +1141,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});
         }}
         onView={setCompetitionView} onExit={closeSwim} onFinish={completeDaily}/>}
-      {physicalWork&&<FieldworkHud key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const replay=replayFieldwork(progress,physicalWork);saveProgress(replay);setWorkTool('hands');const t=nextWorkTask(replay.fieldwork,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
+      {physicalWork&&<FieldworkHud returnToMission={returnToStory} key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const replay=replayFieldwork(progress,physicalWork);saveProgress(replay);setWorkTool('hands');const t=nextWorkTask(replay.fieldwork,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
       {travelingMission && levelMissionTravel && !physicalWork && !modalOpen && !swimOpen && !talking && <div className="study-arrival level-mission-arrival" lang="en">
         <p>{travelingMission.title} · {travelingMission.place}</p>
         <button className="activity-button" disabled={!nearStoryLocation(travelingMission.area,playerPosition) || level.level < travelingMission.level}
