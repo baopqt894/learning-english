@@ -1300,15 +1300,18 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           player.rightArm.rotation.z = 1.22;
           player.head.rotation.x = .09;
           if (stage.kind === 'walk' && !reducedMotion.matches) {
-            const stride = Math.sin((time - stage.since) * .014) * .34;
+            const segment = (p - stage.from) / (stage.to - stage.from);
+            const stride = Math.sin(segment * Math.PI * 2) * .34;
             player.leftLeg.rotation.x = stride;
             player.rightLeg.rotation.x = -stride;
-            player.body.position.y = Math.abs(stride) * .16;
+            player.knees[0].rotation.x = Math.max(0, -stride) * .7;
+            player.knees[1].rotation.x = Math.max(0, stride) * .7;
+            player.body.position.y = Math.abs(stride) * .10;
           } else if (stage.kind === 'fall') {
             const drop = THREE.MathUtils.smoothstep(time - stage.since, 0, 650);
             pos.x += (balanceReverse ? -1 : 1) * (reducedMotion.matches ? 0 : 1.15 * drop);
             pos.y = THREE.MathUtils.lerp(pos.y, .22, drop);
-            player.group.rotation.z = reducedMotion.matches ? 0 : -1.36 * drop;
+            player.group.rotation.z = reducedMotion.matches ? 0 : 1.36 * drop;
             player.leftArm.rotation.z = -1.22 + drop * .6;
             player.rightArm.rotation.z = 1.22 - drop * .6;
           } else if (!reducedMotion.matches) {

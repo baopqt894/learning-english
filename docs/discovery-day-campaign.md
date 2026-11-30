@@ -131,3 +131,9 @@ Prompt dùng để tạo nền:
 | Bơi và chạy ở phòng online | Hai phiên Chrome độc lập, một phiên dùng giao diện cảm ứng. Mỗi người trả lời đúng mười câu trong mỗi môn. Cả hai về đích, xem lại và thoát. Có 40 xác nhận trả lời qua WebSocket. Ở lượt đầu thử chạy, phòng còn ở sảnh sau thao tác chạm bắt đầu. Lượt lặp có kiểm tra xác nhận của máy chủ đã hoàn tất cả hai môn. |
 | Kiểm tra mã nguồn | 159/159 bài kiểm tra tự động đạt. Next.js tạo được production build. |
 | Chrome Android giả lập, 411 px, bản đồ nhẹ | Tài khoản mới đã nhận và nộp đủ mười chương, làm tám bước trực nhật, mười bốn bước làm vườn và các trạm cho ăn, thăng bằng, cứu hộ. Tải lại giữ Hint. Máy chủ ghi nhận đủ mười báo cáo. |
+
+### Qua cầu thăng bằng và ôn câu trả lời
+
+Trong chương sân tập, A1 có ba điểm dừng, A2 có bốn và B1 có năm. Học sinh có lần lượt 18, 16 và 14 giây để đọc mỗi câu, tính từ khi nhân vật tới điểm dừng. Nhân vật chậm lại trước khi dừng và gập gối theo bước. Khi ngã hoặc hết giờ, em được thử lại. Sau khi qua hết cầu, mục **Xem lại câu trả lời** hiển thị từng câu tiếng Anh, đáp án và giải thích.
+
+Sảnh thi theo ngôn ngữ học sinh đã chọn. Với giao diện tiếng Việt, em thấy mã phòng, yêu cầu cấp, thời gian cho bài đọc, nghe và điền từ, cùng tiến độ về đích. Nếu trình duyệt chặn sao chép, em vẫn có thể gửi sáu ký tự trên màn hình. Phím Esc đóng hướng dẫn đang mở, rời sảnh hoặc rời bảng kết quả. Trong lúc đang đua, phím này mở hướng dẫn.

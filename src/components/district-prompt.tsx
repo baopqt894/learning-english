@@ -36,9 +36,15 @@ function BalancePrompt({frame,level,tier,onTier,onStart,onAnswer,onCancel}:{
       : stage?.kind === 'fall' ? <p role="status">{t(stage.reason === 'timeout' ? 'Time ran out. Try the crossing again.' : 'You lost your balance. Try again.')}</p>
       : <>
         <p role={stage?.kind === 'failed' || stage?.kind === 'done' ? 'status' : undefined}>
-          {stage?.kind === 'failed' && question ? <>{t(stage.reason === 'timeout' ? 'Time ran out.' : 'You fell off the beam.')} {t('Answer')} · <span lang="en">{question.answer}. {question.explanation}</span></>
+          {stage?.kind === 'failed' ? t(stage.reason === 'timeout' ? 'Time ran out. Try the crossing again.' : 'You lost your balance. Try again.')
             : stage?.kind === 'done' ? t(frame.instruction) : t('Correct answers to cross the beam') + ' · ' + (config.positions.length - 1) + '. ' + t('A wrong answer or timeout makes you fall.')}
         </p>
+        {stage?.kind === 'done' && run && <details className="balance-review">
+          <summary>{t('Review your answers')}</summary>
+          <ol lang="en">{run.questions.map(item=><li key={item.prompt}>
+            <p>{item.prompt}</p><strong>{item.answer}</strong><p>{item.explanation}</p>
+          </li>)}</ol>
+        </details>}
         <label className="balance-tier">{t("Difficulty")}
           <select value={tier} onChange={event=>onTier(event.target.value as EnglishTier)}>
             {ENGLISH_TIERS.map(id=><option key={id} value={id} disabled={level < TIER_LEVEL[id]}>

@@ -92,7 +92,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const [code, setCode] = useState(invitation?.code ?? '');
   const [displayName, setDisplayName] = useState(name || 'Cadet');
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [busy, setBusy] = useState(false);
   const [pendingAnswer, setPendingAnswer] = useState<{ round: string; index: number; choice: number; remaining: number } | null>(null);
   const [connected, setConnected] = useState(true);
@@ -214,7 +214,10 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const level = room?.difficulty ?? difficulty;
   const tier = DIFFICULTIES[level].level;
   const unlocked = cadetRank >= TIER_LEVEL[DIFFICULTIES[difficulty].level];
-  const timingNote = `${questionSeconds({difficulty: level})}s reading · ${questionSeconds({difficulty: level}, 'listen')}s listening · ${questionSeconds({difficulty: level}, 'fill')}s word gaps`;
+  const timingNote = t('{read}s reading · {listen}s listening · {fill}s word gaps')
+    .replace('{read}', String(questionSeconds({difficulty: level})))
+    .replace('{listen}', String(questionSeconds({difficulty: level}, 'listen')))
+    .replace('{fill}', String(questionSeconds({difficulty: level}, 'fill')));
   const definition = COMPETITIONS[mode];
   const me = room?.members.find(m => m.id === session?.playerId);
   const isRacing = room?.phase === 'racing' && !!me && me.finishedAt === null;
@@ -275,7 +278,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
     const seat = { code: packet.room.code, token: packet.token, playerId: packet.playerId, venue };
     setSession(seat);
     setResume(null);
-    setCopied(false);
+    setCopyState('idle');
     try { sessionStorage.setItem(SEAT_KEY, JSON.stringify(seat)); } catch { /* This seat can still play. */ }
     receive(packet, sent);
     if (action === 'join' && invitation?.code === seat.code) onInvitationJoined(invitation.id);
@@ -347,10 +350,11 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         event.preventDefault();
         if (boardOpen) setBoardOpen(false);
         else if (inviteOpen && room?.phase === 'lobby') closeInvites();
-        else if (help || room) setHelp(value => !value);
+        else if (help) setHelp(false);
+        else if (room?.phase === 'racing' && me?.finishedAt === null) setHelp(true);
         else void exit();
       }
-      if (!event.repeat && /^[1-4]$/.test(event.key) && canAnswer && question?.kind!=='fill' && !(event.target instanceof HTMLInputElement)) {
+      if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && /^[1-4]$/.test(event.key) && canAnswer && question?.kind!=='fill' && !(event.target instanceof HTMLInputElement)) {
         event.preventDefault();
         submit(Number(event.key) - 1);
       }
@@ -397,7 +401,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         <div>
           <h2 ref={heading} tabIndex={-1} id="competition-title">{title}</h2>
           <p>{room
-            ? `${t(definition.subtitle)} · ${t(DIFFICULTIES[level].label)} · ${isPractice ? t('Solo practice') : `${t('Room')} ${room.code}${live ? ' · Live' : ''}`}`
+            ? `${t(definition.subtitle)} · ${t(DIFFICULTIES[level].label)} · ${isPractice ? t('Solo practice') : `${t('Room')} ${room.code}${live ? ' · '+t('Live') : ''}`}`
             : t('Choose an event and mode')}</p>
         </div>
         <div className="swim-header-actions">
@@ -415,7 +419,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <li>{t("For online racing, create a room and share the code and venue. Friends join from the same venue and use the host’s difficulty. Everyone presses Ready.")}</li>
             <li>{t("The host can add bots with the + button. Empty seats fill when the race starts.")}</li>
             <li>{t("Tap an answer or use keys 1–4. For listening questions, play the clip and choose an answer. For word gaps, type the missing word and press Check.")}</li>
-            <li>{earnedDistance ? `Each correct answer moves you ${segmentMetres} m. If you miss or time out, you stay in place and the question comes back later. A streak moves you through each segment faster.` : 'Cross the finish line to end your race. Quick correct answers give you a bigger boost. Two correct answers in a row increase your pace. Reach five in a row for double speed. A mistake or timeout resets your pace.'}</li>
+            <li>{earnedDistance ? t('Each correct answer moves you {distance} m. A streak makes each segment faster. A miss or timeout keeps you in place, and you can retry the question later.').replace('{distance}',String(segmentMetres)) : 'Cross the finish line to end your race. Quick correct answers give you a bigger boost. Two correct answers in a row increase your pace. Reach five in a row for double speed. A mistake or timeout resets your pace.'}</li>
           </ol>
           <button className="swim-primary" onClick={() => setHelp(false)}>{t("Got it")}</button>
         </div>
@@ -440,7 +444,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
               {DIFFICULTY_IDS.map(id => {
                 const item = DIFFICULTIES[id], required = TIER_LEVEL[item.level];
                 return <option value={id} key={id} disabled={cadetRank < required}>
-                  {difficultyLabel(id,t)}{cadetRank < required ? ` · Level ${required} required` : ''}
+                  {difficultyLabel(id,t)}{cadetRank < required ? ' · '+t('Level {n} required').replace('{n}',String(required)) : ''}
                 </option>;
               })}
             </select>
@@ -450,7 +454,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <input maxLength={24} value={displayName} onChange={event => setDisplayName(event.target.value)} disabled={busy}/>
           </label>
           <p className="level-note">{format === 'practice' ? t('Your nickname appears on the campus record board when you qualify.') : t('Your nickname is visible to other players in your room.')}</p>
-          {error && <p className="race-inline-error" role="alert">{error}</p>}
+          {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
           <div className="swim-result-actions">
             <button className="swim-primary" disabled={busy || !unlocked || !displayName.trim()} onClick={() => void enter(format === 'practice' ? 'practice' : 'create')}>
               {busy ? t('Connecting…') : format === 'practice' ? t('Start solo practice') : t('Create online room')} <Icon name="arrow" size={16}/>
@@ -458,7 +462,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <button disabled={busy} onClick={() => setBoardOpen(true)}>{t("Campus records")}</button>
           </div>
           {format === 'online' && <>
-          {invitation && code === invitation.code && <p className="level-note">Your friend’s room code is ready. Press Join room to enter.</p>}
+          {invitation && code === invitation.code && <p className="level-note">{t('Your friend’s room code is ready. Press Join room to enter.')}</p>}
           <form className="competition-join" onSubmit={event => { event.preventDefault(); void enter('join'); }}>
             <label>{t("Join a friend’s room")}
               <input aria-label={t("Room code")} maxLength={6} value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABC123" autoComplete="off" disabled={busy} aria-describedby="race-join-note"/>
@@ -474,36 +478,40 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
       ) : inLobby ? (
         <div className="swim-panel competition-lobby">
           <div className="competition-room-code">
-            <div><small>Invite your friends to {definition.venue}</small><strong>{room.code}</strong></div>
-            <button onClick={() => { void navigator.clipboard?.writeText(room.code).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? 'Copied' : 'Copy code'}</button>
+            <div><small>{t('Invite your friends to')} {t(definition.venue)}</small><strong>{room.code}</strong></div>
+            <button onClick={async () => {
+              try { await navigator.clipboard.writeText(room.code); setCopyState('copied'); }
+              catch { setCopyState('manual'); }
+            }}>{t(copyState === 'copied' ? 'Copied' : 'Copy code')}</button>
           </div>
+          {copyState === 'manual' && <p role="status">{t('Share the six characters shown above with your friend.')}</p>}
           <label className="race-level">{t("Room difficulty")}
             <select value={room.difficulty} disabled={!isHost || busy || !connected}
               onChange={event => void act('difficulty', { difficulty: event.target.value })}>
               {DIFFICULTY_IDS.map(id => {
                 const item = DIFFICULTIES[id], required = TIER_LEVEL[item.level];
                 return <option key={id} value={id} disabled={isHost && cadetRank < required}>
-                  {difficultyLabel(id,t)}{isHost && cadetRank < required ? ` · Level ${required} required` : ''}
+                  {difficultyLabel(id,t)}{isHost && cadetRank < required ? ' · '+t('Level {n} required').replace('{n}',String(required)) : ''}
                 </option>;
               })}
             </select>
           </label>
-          <p className="level-note">{DIFFICULTIES[level].topic} · {timingNote}</p>
+          <p className="level-note">{t(DIFFICULTIES[level].topic)} · {timingNote}</p>
           <div className="competition-seats">
             {slots.map((member, index) => member ? (
               <div key={member.id} className="competition-seat">
                 <span aria-hidden="true" className={`cadet-portrait avatar-${member.avatar===1?1:0}`} style={{boxShadow:`0 0 0 2px ${member.colour}`}}/>
-                <strong>{member.name}{member.id === session?.playerId ? ' (you)' : ''}</strong>
-                <small>{member.kind === 'bot' ? 'Bot · Ready' : member.ready ? t('Ready') : t('Not ready')}</small>
-                {isHost && member.kind === 'bot' && <button aria-label={`Remove ${member.name}`} disabled={busy} onClick={() => void act('remove', { playerId: member.id })}><Icon name="close" size={14}/></button>}
+                <strong>{member.name}{member.id === session?.playerId ? ' '+t('(you)') : ''}</strong>
+                <small>{member.kind === 'bot' ? t('Bot')+' · '+t('Ready') : member.ready ? t('Ready') : t('Not ready')}</small>
+                {isHost && member.kind === 'bot' && <button aria-label={t('Remove {name}').replace('{name}',()=>member.name)} disabled={busy} onClick={() => void act('remove', { playerId: member.id })}><Icon name="close" size={14}/></button>}
               </div>
             ) : (
-              <button key={index} disabled={!isHost || busy} className="competition-add-bot" aria-label={`Add bot to seat ${index + 1}`} onClick={() => void act('add-bot')}><Icon name="plus" size={22}/>{isHost ? t('Add bot') : 'Empty seat'}</button>
+              <button key={index} disabled={!isHost || busy} className="competition-add-bot" aria-label={t('Add bot to seat {n}').replace('{n}',String(index + 1))} onClick={() => void act('add-bot')}><Icon name="plus" size={22}/>{isHost ? t('Add bot') : t('Empty seat')}</button>
             ))}
           </div>
           {isHost && <button ref={inviteLaunch} className="competition-invite-friends" onClick={() => setInviteOpen(true)}><Icon name="users" size={17}/> {t("Invite friends")}</button>}
           <p className="swim-help">{t("If the host changes the difficulty, other players must press Ready again.")}</p>
-          {error && <p className="race-inline-error" role="alert">{error}</p>}
+          {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
           <div className="swim-result-actions">
             <button disabled={busy} onClick={() => void act('ready', { ready: !me?.ready, difficulty: room.difficulty })}>{me?.ready ? t('Ready')+' ✓' : t('Ready')}</button>
             {isHost ? <button className="swim-primary" disabled={busy || room.members.some(member => member.kind === 'human' && !member.ready)} onClick={() => void act('start')}>{t("Start race")}</button>
@@ -512,36 +520,36 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         </div>
       ) : finished && me ? (
         <div className="swim-panel swim-results">
-          <h3>{isPractice ? 'Practice complete' : room.phase === 'finished' && ranking[0]?.id === me.id ? 'You won!' : t('Finish line reached!')}</h3>
-          <p>{me.answers.filter(answer => answer.correct).length}/{me.answers.length} correct · Best combo {bestStreak} · {me.finishedAt?.toFixed(3)} s</p>
-          {isPractice ? <p className="practice-record" role="status">{room.record ? recordMessages[room.record] : 'Checking your time…'}</p> : (
+          <h3>{t(isPractice ? 'Practice complete' : room.phase === 'finished' && ranking[0]?.id === me.id ? 'You won!' : 'Finish line reached!')}</h3>
+          <p>{me.answers.filter(answer => answer.correct).length}/{me.answers.length} {t('correct answers')} · {t('Best streak')} {bestStreak} · {me.finishedAt?.toFixed(3)} s</p>
+          {isPractice ? <p className="practice-record" role="status">{t(room.record ? recordMessages[room.record] : 'Checking your time…')}</p> : (
             <ol className="swim-finish-list">{ranking.map(member => <li key={member.id}><span>{member.name}{member.kind === 'bot' ? ' · Bot' : ''}</span><strong>{member.finishedAt === null ? `${member.metres.toFixed(1)} m` : `${member.finishedAt.toFixed(3)} s`}</strong></li>)}</ol>
           )}
           {online && (together
-            ? <p>{threeEach ? 'Team missions complete.' : 'Team finish recorded.'}</p>
+            ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded.')}</p>
             : room.members.some(member => member.id !== me.id && member.kind === 'human' && !member.botAssisted)
-              && room.phase === 'racing' && <p>Stay here until your teammate finishes to earn team credit.</p>)}
+              && room.phase === 'racing' && <p>{t('Stay here until your teammate finishes to earn team credit.')}</p>)}
           <details>
             <summary>{t("Review your answers")}</summary>
             {me.answers.map((answer, i) => {
               const prompt = raceQuestion(room, me, i);
               return <article key={i}><strong>{answer.correct ? t('Correct') : t('Practise')} · {prompt.sentence}</strong>
-                <p>{answer.choice === null ? 'Time ran out.' : answer.choice === -1 ? 'Your entry did not match.' : `Your answer: ${prompt.choices[answer.choice]}.`} {t("Correct:")} {prompt.choices[prompt.answer]}.</p><small>{prompt.explanation}</small>
+                <p>{answer.choice === null ? t('Time ran out.') : answer.choice === -1 ? t('Your entry did not match.') : `${t('Your answer')}: ${prompt.choices[answer.choice]}.`} {t("Correct:")} {prompt.choices[prompt.answer]}.</p><small>{prompt.explanation}</small>
               </article>;
             })}
           </details>
-          {error && <p className="race-inline-error" role="alert">{error}</p>}
+          {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
           {isPractice ? <div className="swim-result-actions">
             <button className="swim-primary" disabled={busy} onClick={() => void exit(true)}>{t("Back to registration")}</button>
             <button disabled={busy} onClick={() => setBoardOpen(true)}>{t("Campus records")}</button>
           </div> : room.phase === 'finished'
-            ? (isHost ? <button className="swim-primary" disabled={busy} onClick={() => void act('lobby')}>{t("Return everyone to lobby")}</button> : <p>Waiting for the host to open the next lobby.</p>)
-            : <p>Other players are still racing. You can review your answers.</p>}
+            ? (isHost ? <button className="swim-primary" disabled={busy} onClick={() => void act('lobby')}>{t("Return everyone to lobby")}</button> : <p>{t('Waiting for the host to open the next lobby.')}</p>)
+            : <p>{t('Other players are still racing. You can review your answers.')}</p>}
           <button className="practice-text-action race-leave-result" disabled={busy} onClick={() => void exit()}>{t('Back to campus')}</button>
         </div>
       ) : isRacing && me ? (
         <>
-          <ol className="swim-standings" aria-label="Live race positions">{ranking.map((member, index) => (
+          <ol className="swim-standings" aria-label={t('Live race positions')}>{ranking.map((member, index) => (
             <li key={member.id} style={{ '--swim-color': member.colour } as React.CSSProperties}>
               <span>{index + 1}</span><strong>{member.id === me.id ? t('You') : member.name}</strong><small>{member.metres.toFixed(1)} / {definition.distance} m</small>
             </li>
@@ -549,13 +557,13 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
           {time < 0 && <div className="swim-countdown">{Math.ceil(-time)}<small>{t("Get ready")}</small></div>}
           {question ? <div className="swim-panel swim-question">
             <div className="swim-question-meta">
-              <span>{question.kind==='listen'?t('Listening'):question.kind==='fill'?t('Word gap'):t('Multiple choice')} · {earnedDistance ? `${correctCount}/${room.round!.order.length} correct` : `${index+1}${room.round?.fixed ? ' / '+room.round.order.length : ''}`}</span>
+              <span>{question.kind==='listen'?t('Listening'):question.kind==='fill'?t('Word gap'):t('Multiple choice')} · {earnedDistance ? `${correctCount}/${room.round!.order.length} ${t('correct answers')}` : `${index+1}${room.round?.fixed ? ' / '+room.round.order.length : ''}`}</span>
               <strong className={pace>1?'race-pace-active':undefined}>
-                {pace>1 ? `${last!.streak} in a row · ×${pace} pace` : last?.streak===1 ? t('1 more to speed up') : t('2 in a row to speed up')}
+                {pace>1 ? `${last!.streak} ${t('in a row')} · ×${pace} ${t('pace')}` : last?.streak===1 ? t('1 more to speed up') : t('2 in a row to speed up')}
               </strong>
             </div>
             <progress max={limit} value={feedback ? limit : sending?.remaining ?? remaining} aria-label={t("Question time remaining")}/>
-            <h3>{question.sentence}</h3>
+            <h3 lang="en">{question.sentence}</h3>
             {question.audio && <audio key={index} onLoadedMetadata={e=>{e.currentTarget.playbackRate=settings.pace==='slow'?.82:1;}} aria-label={t("Play the listening question")} controls autoPlay={!feedback && !help} preload="auto" src={question.audio}/>}
             {question.kind==='fill' ? <form className="race-word-gap" key={index} onSubmit={e=>{
               e.preventDefault();
@@ -564,18 +572,18 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             }}>
               <input name="word" aria-label={t("Missing English word")} placeholder={t("Type the missing word")} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={80} required disabled={!canAnswer}/>
               <button type="submit" disabled={!canAnswer}>{t("Check")}</button>
-            </form> : <div className="swim-choices">{question.choices.map((choice, i) => (
+            </form> : <div className="swim-choices" lang="en">{question.choices.map((choice, i) => (
               <button key={`${question.id}-${i}`} disabled={!canAnswer}
                 className={sending?.choice === i ? 'is-sending' : feedback && !feedback.correct && feedback.choice === i ? 'is-wrong' : ''}
                 onClick={() => submit(i)}><kbd>{i + 1}</kbd>{choice}</button>
             ))}</div>}
             <div className="swim-feedback" aria-live="polite">{feedback
-              ? <strong>{feedback.correct && earnedDistance ? `+${segmentMetres} m · ${feedback.streak} in a row` : feedback.correct ? `Speed boost · ${feedback.streak} in a row` : feedback.choice === null && earnedDistance ? t('Time’s up · retry this question later') : earnedDistance ? t('Stay here · retry this question later') : 'Streak reset · normal pace'}</strong>
-              : <p>{error || (sending ? t('Checking your answer…') : time < 0 ? t('The first question opens when the race starts.') : `${Math.ceil(remaining)} s left`)}</p>}
+              ? <strong>{feedback.correct && earnedDistance ? `+${segmentMetres} m · ${feedback.streak} ${t('in a row')}` : feedback.correct ? `${t('Speed boost')} · ${feedback.streak} ${t('in a row')}` : feedback.choice === null && earnedDistance ? t('Time’s up · retry this question later') : earnedDistance ? t('Stay here · retry this question later') : t('Streak reset · normal pace')}</strong>
+              : <p>{t(error) || (sending ? t('Checking your answer…') : time < 0 ? t('The first question opens when the race starts.') : t('{n} s left').replace('{n}',String(Math.ceil(remaining))))}</p>}
             </div>
           </div> : <div className="swim-panel swim-question" role="status">
-            <h3>{atFinish ? t('Finish line reached!') : 'Final stretch'}</h3>
-            <p>{atFinish ? t('Recording your time…') : 'All questions answered. Your racer will keep moving at the current pace until the finish.'}</p>
+            <h3>{atFinish ? t('Finish line reached!') : t('Final stretch')}</h3>
+            <p>{atFinish ? t('Recording your time…') : t('All questions answered. Your racer will keep moving at the current pace until the finish.')}</p>
           </div>}
         </>
       ) : null}
