@@ -378,7 +378,17 @@ function roomWithFineGrid(point: MapPoint) {
   );
 }
 
-function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoint[] {
+/** A peer can turn around furniture between two network samples. Limit work per update. */
+export function nearbyPeerDetour(from: MapPoint, to: MapPoint) {
+  const room = roomWithFineGrid(from);
+  if (room !== roomWithFineGrid(to)) return [];
+  for (const corner of [{x:to.x,z:from.z}, {x:from.x,z:to.z}]) {
+    if (canWalkSegment(from,corner) && canWalkSegment(corner,to)) return [corner,to];
+  }
+  return findGridPath(from, to, room, 320);
+}
+
+function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom, maxExpansions = Infinity): MapPoint[] {
   if (canWalkSegment(from, to)) return [{ ...to }];
   const step = room ? .125 : 1;
   const inSearchArea = (point: MapPoint) => !room || (
@@ -451,9 +461,11 @@ function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoi
     [1, -1],
     [1, 1],
   ];
-  while (heap.length) {
+  let expanded = 0;
+  while (heap.length && expanded < maxExpansions) {
     const current = pop();
     if (current.g !== scores.get(key(current))) continue;
+    expanded++;
     if (current.x === goal.x && current.z === goal.z) {
       const reversed: MapPoint[] = [to];
       let p: MapPoint = goal;

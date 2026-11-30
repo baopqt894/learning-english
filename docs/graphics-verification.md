@@ -63,3 +63,9 @@ Bốn phòng có nhiều đồ dùng riêng cũng tách phần kiến trúc kh�
 | Phòng tin học | 135.314 |
 
 Ở mỗi điểm đăng nhập, chỉ nội thất của phòng đang đứng được dựng trong bốn phòng này. PC-09 vẫn mở được bài kiểm tra và cho phép trở lại lớp.
+
+### Hai học viên đi qua dãy máy tính
+
+Tại PC-04, hai vị trí hợp lệ cách nhau khoảng 2,6 m nhưng đường chéo giữa chúng cắt qua ghế. Trong lượt tái hiện trên bản `5e7f728`, nhân vật trên màn hình bạn cùng lớp nằm trong vùng cấm đi ở 65 trong 90 khung hình đang di chuyển. Với cùng hai vị trí, lượt thử sau khi sửa ghi nhận 0 trong 90 khung hình đi vào vùng này. Nhân vật vẫn đến đúng tọa độ do người chơi gửi. Khi khoảng cách quá xa hoặc không tìm được đường vòng ngắn, game dùng vị trí mới nhất.
+
+Một lượt riêng dùng hai cửa sổ Chrome trong sân vận động để kiểm tra chuyển từ đi bộ sang chạy rồi thả phím. Máy quan sát hiển thị lần lượt các chuyển động Standard Walk, Running và Idle của An. Các phép thử này kiểm tra chuyển động giữa hai tài khoản. Chúng chưa đo tốc độ khung hình của cả lớp học đông người.
