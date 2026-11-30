@@ -125,3 +125,6 @@
 .race-answer-review audio { display: block; width: 100%; margin: 8px 0; }
 .swim-results .race-review-transcript { margin: 3px 0; }
 .swim-results .race-review-transcript summary { width: fit-content; padding: 8px 0; }
+
+.invited-registration .invited-code { font-family: ui-monospace, monospace; letter-spacing: .12em; }
+.invited-registration h3 { margin-bottom: 10px; }

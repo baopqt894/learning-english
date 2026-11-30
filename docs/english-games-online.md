@@ -27,7 +27,7 @@ Rooms expire after 30 idle minutes. Vercel Functions and self-hosted Node instan
 1. Open the same game server address on every device and sign in to a cadet account.
 2. Use **English competitions → Walk there**, or walk to the venue yourself. Press **E** or tap **Register** at the desk.
 3. Choose **Race with friends**, your event and difficulty, then **Create online room**.
-4. Share the venue and displayed room code. Friends register at that same desk and press **Join room**. The host’s difficulty applies to everyone. Before starting, the host can change **Room difficulty** to any level they have unlocked. Other players then confirm **Ready** again.
+4. Share the venue and displayed room code. Friends register at that same desk and press **Join room**. The host’s difficulty applies to everyone. Before starting, the host can change **Room difficulty** to any level they have unlocked. Other players then confirm **Ready** again. A friend who opens a race invitation walks to the matching desk and sees the host, event and room code. Press **Join room** and then **Ready**. If the host leaves or changes before the friend arrives, the desk offers a route back to registration through **Other events**.
 5. Every human presses **I’m ready**. The host can add bots with **+** or press **Start race** to fill the remaining seats. Answer with keys 1–4 or the on-screen choices.
 
 The **How to play** button stays available at the desk and in the race. The pool has four marked lanes with floats, dive blocks, ladders, rescue rings and a surveillance chair. The four-lane 46 × 9 m track has a 40 m timed straight, distance marks and covered stands. The registration desks, waiting aprons and pathways sit outside the race lanes.

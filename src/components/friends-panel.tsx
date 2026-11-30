@@ -12,7 +12,10 @@ type Lookup = { profile: FriendProfile; relationship: 'none' | 'incoming' | 'out
 type ActionResult = { ok?: boolean; invite?: InvitedRace };
 
 async function friendsFetch<T>(query = '', init?: RequestInit): Promise<T> {
-  const response = await fetch('/api/friends' + query, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...init });
+  const timeout = AbortSignal.timeout(8000);
+  const response = await fetch('/api/friends' + query, {
+    cache: 'no-store', ...init, signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+  });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Friends are unavailable. Try again.');
   return data;
@@ -25,6 +28,7 @@ export function sendFriendsAction<T = ActionResult>(body: Record<string, unknown
 }
 
 function messageFor(error: unknown) {
+  if (error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError')) return 'Could not connect. Try again.';
   return error instanceof Error ? error.message : 'Could not connect. Try again.';
 }
 
@@ -40,7 +44,7 @@ function FriendRow({ profile, detail, children }: { profile: FriendProfile; deta
 }
 
 export function FriendsButton({ onOpen, muted }: { onOpen: () => void; muted: boolean }) {
-  const { t } = useStudent();
+  const { settings, t } = useStudent();
   const [count, setCount] = useState(0);
   useEffect(() => {
     if (muted) return;
@@ -60,8 +64,8 @@ export function FriendsButton({ onOpen, muted }: { onOpen: () => void; muted: bo
     };
   }, [muted]);
 
-  return <button className="hud-button friends-launch" lang="en" onClick={onOpen}
-    aria-label={count ? `Friends (${count} pending)` : t('Friends')} title={t("Friends")}>
+  return <button className="hud-button friends-launch" lang={settings.language} onClick={onOpen}
+    aria-label={count ? t('Friends ({n} pending)').replace('{n}', String(count)) : t('Friends')} title={t("Friends")}>
     <Icon name="users" size={20}/>
     {count > 0 && <span className="friends-badge" aria-hidden="true">{count > 9 ? '9+' : count}</span>}
   </button>;
@@ -70,7 +74,7 @@ export function FriendsButton({ onOpen, muted }: { onOpen: () => void; muted: bo
 export function FriendsPanel({ username, onClose, onRace }: {
   username: string; onClose: () => void; onRace: (race: InvitedRace) => void;
 }) {
-  const { t } = useStudent();
+  const { settings, t } = useStudent();
   const [list, setList] = useState<FriendsList | null>(null);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<Lookup | null>(null);
@@ -144,12 +148,12 @@ export function FriendsPanel({ username, onClose, onRace }: {
   return <div className="modal-backdrop sports-backdrop friends-backdrop" onClick={event => {
     if (event.target === event.currentTarget) onClose();
   }}>
-    <section className="sports-journal friends-ledger" role="dialog" aria-modal="true" aria-labelledby="friends-title" lang="en">
+    <section className="sports-journal friends-ledger" role="dialog" aria-modal="true" aria-labelledby="friends-title" lang={settings.language}>
       <header>
         <div><h2 id="friends-title">{t("Friends")}</h2><p>{t("Your username is")} <strong>@{username}</strong></p></div>
         <button type="button" className="sports-journal-close" aria-label={t("Close")} onClick={onClose}><Icon name="close" size={20}/></button>
       </header>
-      <div className="friends-tabs" role="group" aria-label="Friends sections">
+      <div className="friends-tabs" role="group" aria-label={t("Friends sections")}>
         <button aria-pressed={tab === 'friends'} onClick={() => { setTab('friends'); setRemove(null); }}>{t("Friends")} {list && <small>{list.friends.length}</small>}</button>
         <button aria-pressed={tab === 'inbox'} onClick={() => { setTab('inbox'); setRemove(null); }}>{t("Inbox")} {inboxCount > 0 && <small>{inboxCount}</small>}</button>
       </div>
@@ -162,8 +166,8 @@ export function FriendsPanel({ username, onClose, onRace }: {
           });
         }}>
           <label>{t("Find by username")}
-            <input maxLength={24} value={query} onChange={event => { setQuery(event.target.value); setFound(null); setError(''); }}
-              placeholder="e.g. minh_08" autoCapitalize="none" autoComplete="off" spellCheck={false}
+            <input maxLength={25} value={query} onChange={event => { setQuery(event.target.value); setFound(null); setError(''); }}
+              placeholder={t("e.g. minh_08")} autoCapitalize="none" autoComplete="off" spellCheck={false}
               disabled={busy}/>
           </label>
           <button className="friends-primary" disabled={busy || query.trim().length < 3}>{t("Search")}</button>
@@ -177,25 +181,25 @@ export function FriendsPanel({ username, onClose, onRace }: {
           </FriendRow>
         </ul>}
       </>}
-      {error && <p className="friends-error" role="alert">{error}{!list && <button onClick={() => void run(async () => setList(await friendsFetch<FriendsList>()))}>{t("Try again")}</button>}</p>}
-      {message && <p className="friends-message" role="status">{message}</p>}
+      {error && <p className="friends-error" role="alert">{t(error)}{!list && <button onClick={() => void run(async () => setList(await friendsFetch<FriendsList>()))}>{t("Try again")}</button>}</p>}
+      {message && <p className="friends-message" role="status">{t(message)}</p>}
       {!list && !error && <p role="status" className="friends-empty">{t("Loading your friends…")}</p>}
       {list && (tab === 'friends' ? (
         list.friends.length ? <ul className="friend-list" aria-label={t("Friends list")}>
           {list.friends.map(friend => <FriendRow profile={friend} key={friend.username}>
             {remove === friend.username ? <>
-              <button className="friends-danger" disabled={busy} onClick={() => mutate('remove', friend.username, 'Friend removed.')}>Confirm removal</button>
+              <button className="friends-danger" disabled={busy} onClick={() => mutate('remove', friend.username, 'Friend removed.')}>{t('Confirm removal')}</button>
               <button disabled={busy} onClick={() => setRemove(null)}>{t("Keep friend")}</button>
-            </> : <button aria-label={`Remove @${friend.username} from friends`} onClick={() => setRemove(friend.username)}>{t("Remove")}</button>}
+            </> : <button aria-label={t('Remove @{username} from friends').replace('{username}', () => friend.username)} onClick={() => setRemove(friend.username)}>{t("Remove")}</button>}
           </FriendRow>)}
-        </ul> : <p className="friends-empty">Find a classmate by username to add your first friend.</p>
+        </ul> : <p className="friends-empty">{t('Find a classmate by username to add your first friend.')}</p>
       ) : (
         <>
           {list.invitations.length > 0 && <section className="friends-group">
             <h3>{t("Race invitations")}</h3>
             <ul className="friend-list">{list.invitations.map(invite => {
               const race = COMPETITIONS[invite.mode];
-              return <FriendRow key={invite.id} profile={invite.from} detail={`${race.title} at ${race.venue}`}>
+              return <FriendRow key={invite.id} profile={invite.from} detail={t(race.title) + ' · ' + t(race.venue)}>
                 <button className="friends-primary" disabled={busy} onClick={() => openRace(invite.id)}>{t("Walk there")}</button>
                 <button disabled={busy} onClick={() => dismiss(invite.id)}>{t("Dismiss")}</button>
               </FriendRow>;
@@ -204,17 +208,17 @@ export function FriendsPanel({ username, onClose, onRace }: {
           {list.incoming.length > 0 && <section className="friends-group">
             <h3>{t("Friend requests")}</h3>
             <ul className="friend-list">{list.incoming.map(friend => <FriendRow profile={friend} key={friend.username}>
-              <button className="friends-primary" disabled={busy} onClick={() => mutate('accept', friend.username, `You and ${friend.nickname} are now friends.`)}>{t("Accept")}</button>
+              <button className="friends-primary" disabled={busy} onClick={() => mutate('accept', friend.username, t('You and {name} are now friends.').replace('{name}', () => friend.nickname))}>{t("Accept")}</button>
               <button disabled={busy} onClick={() => mutate('decline', friend.username)}>{t("Decline")}</button>
             </FriendRow>)}</ul>
           </section>}
           {list.outgoing.length > 0 && <section className="friends-group">
             <h3>{t("Sent requests")}</h3>
-            <ul className="friend-list">{list.outgoing.map(friend => <FriendRow profile={friend} key={friend.username} detail="Waiting for reply">
+            <ul className="friend-list">{list.outgoing.map(friend => <FriendRow profile={friend} key={friend.username} detail={t("Waiting for reply")}>
               <button disabled={busy} onClick={() => mutate('cancel', friend.username)}>{t("Cancel")}</button>
             </FriendRow>)}</ul>
           </section>}
-          {!inboxCount && list.outgoing.length === 0 && <p className="friends-empty">You have no pending requests or race invitations.</p>}
+          {!inboxCount && list.outgoing.length === 0 && <p className="friends-empty">{t('You have no pending requests or race invitations.')}</p>}
         </>
       ))}
     </section>
@@ -250,13 +254,13 @@ export function RaceFriendInvites({ code, onClose }: { code: string; onClose: ()
 
   return <div className="swim-panel competition-lobby race-friend-invites">
     <div className="race-friends-heading"><h3 ref={heading} tabIndex={-1}>{t("Invite friends")}</h3><button onClick={onClose}>{t("Back to lobby")}</button></div>
-    {error && <p className="race-inline-error" role="alert">{error}</p>}
+    {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
     {!list && !error && <p role="status">{t("Loading your friends…")}</p>}
     {list && (list.length ? <ul className="friend-list" aria-label={t("Friends to invite")}>
       {list.map(friend => <FriendRow key={friend.username} profile={friend}>
         {sent.includes(friend.username) ? <span className="friend-status" role="status"><Icon name="check" size={15}/> {t("Invited")}</span>
-          : <button disabled={!!busy} onClick={() => void invite(friend.username)}>{busy === friend.username ? 'Sending…' : 'Invite'}</button>}
+          : <button disabled={!!busy} onClick={() => void invite(friend.username)}>{t(busy === friend.username ? 'Sending…' : 'Invite')}</button>}
       </FriendRow>)}
-    </ul> : <p>Add a classmate in Friends on the campus HUD. You can also share the room code from the lobby.</p>)}
+    </ul> : <p>{t('Add a classmate in Friends on the campus HUD. You can also share the room code from the lobby.')}</p>)}
   </div>;
 }

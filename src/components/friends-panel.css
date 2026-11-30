@@ -99,8 +99,8 @@
 .race-friend-invites .friend-identity small { color: #cbd8c3; }
 .race-friend-invites .friend-actions button, .race-friends-heading button { border-color: #658572; }
 @media (max-width: 620px) {
-  .hud-actions { position: relative; }
-  .hud-actions .friends-launch { position: absolute; top: calc(100% + 6px); right: 0; }
+  .hud-actions { gap: 4px; }
+  .campus-hud:has(.photo-launch) .player-badge { max-width: calc(100vw - var(--left) - var(--right) - 194px); }
 }
 @media (max-width: 450px) {
   .friend-actions { flex-wrap: wrap; justify-content: end; }

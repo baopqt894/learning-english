@@ -1156,6 +1156,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       {swimOpen&&<CompetitionArena name={progress.name} avatar={progress.avatar} venue={competitionVenue} cadetRank={level.level} syncProgress={flush} quizHistory={quizHistory}
         registrationSelection={deskSelection}
         invitation={!deskSelection && invitedRace && COMPETITIONS[invitedRace.mode].station === competitionVenue ? invitedRace : null}
+        onBrowseEvents={()=>setInvitedRace(null)}
         onInvitationJoined={id=>{
           setInvitedRace(previous=>previous?.id===id?null:previous);
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});

@@ -1634,7 +1634,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         {mapWorkStation ? <button className="map-mode-marker" onClick={() => actionRef.current.goToWork(mapWorkStation.id)}>
           {t(mapWorkStation.name)}
         </button>
-          : !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
+          : enabled && !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
       </div>}
       {!charactersReady && <div className="world-fallback">
         <span role="status">{t('Preparing your campus…')}</span>

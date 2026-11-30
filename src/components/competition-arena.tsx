@@ -66,7 +66,7 @@ function difficultyLabel(id: RaceDifficulty, t: (value:string)=>string) {
   return id === 'basic' || id === 'elementary' ? t(item.label) : `${t(item.label)} (${item.level})`;
 }
 
-export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, registrationSelection, onInvitationJoined, onView, onExit, onFinish }: {
+export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, registrationSelection, onInvitationJoined, onBrowseEvents, onView, onExit, onFinish }: {
   name: string;
   avatar: number;
   venue: SportsVenueId;
@@ -76,6 +76,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   invitation: InvitedRace | null;
   registrationSelection: RaceRegistrationSelection | null;
   onInvitationJoined: (id: string) => void;
+  onBrowseEvents: () => void;
   onView: (view: CompetitionView | null) => void;
   onExit: () => void;
   onFinish: (event: DailyEvent, at: number, challenge?: string) => void;
@@ -286,7 +287,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
     const sent = Date.now();
     lastRevision.current = -1;
     calibrated.current = false;
-    const packet = await post<NewSeat>({ action, mode: selected, difficulty, venue, code, name: displayName, avatar, previous });
+    const packet = await post<NewSeat>({ action, mode: selected, difficulty, venue, code, name: displayName, avatar, previous,
+      ...(action === 'join' && invitation && { invitedHostId: invitation.hostId }),
+    });
     const seat = { code: packet.room.code, token: packet.token, playerId: packet.playerId, venue };
     setSession(seat);
     setResume(null);
@@ -311,6 +314,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
       setSession(seat);
       setResume(null);
       receive(packet, sent);
+      if (invitation?.code === seat.code) onInvitationJoined(invitation.id);
       heading.current?.focus();
     });
   }
@@ -414,7 +418,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
           <h2 ref={heading} tabIndex={-1} id="competition-title">{title}</h2>
           <p>{room
             ? `${t(definition.subtitle)} · ${t(DIFFICULTIES[level].label)} · ${isPractice ? t('Solo practice') : `${t('Room')} ${room.code}${live ? ' · '+t('Live') : ''}`}`
-            : t('Choose an event and mode')}</p>
+            : t(invitation ? 'Race invitation' : 'Choose an event and mode')}</p>
         </div>
         <div className="swim-header-actions">
           <button onClick={() => { setBoardOpen(false); setHelp(!help); }} aria-expanded={help}>{t("How to play")}</button>
@@ -444,6 +448,20 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         </div>
       ) : boardOpen ? (
         <CompetitionRecordBoard key={`${mode}-${level}`} mode={mode} difficulty={level} avatar={avatar} nickname={name} onBack={() => setBoardOpen(false)}/>
+      ) : !room && invitation ? (
+        <div className="swim-panel competition-desk invited-registration">
+          <h3>{t(COMPETITIONS[invitation.mode].title)}</h3>
+          <p>{t('Host')} · <strong>{invitation.hostName}</strong></p>
+          <p>{t('Room code')} · <strong className="invited-code">{invitation.code}</strong></p>
+          <p>{t('Join your friend, then press Ready in the lobby.')}</p>
+          {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
+          <div className="swim-result-actions">
+            <button className="swim-primary" disabled={busy} onClick={() => resume?.code === invitation.code ? resumeSeat(resume) : void enter('join')}>
+              {t(resume?.code === invitation.code ? 'Resume previous race' : 'Join room')} <Icon name="arrow" size={16}/>
+            </button>
+            <button disabled={busy} onClick={() => { onBrowseEvents(); setCode(''); setError(''); }}>{t('Other events')}</button>
+          </div>
+        </div>
       ) : !room ? (
         <div className="swim-panel competition-desk">
           <fieldset className="race-event-picker">
@@ -481,7 +499,6 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <button disabled={busy} onClick={() => setBoardOpen(true)}>{t("Campus records")}</button>
           </div>
           {format === 'online' && <>
-          {invitation && code === invitation.code && <p className="level-note">{t('Your friend’s room code is ready. Press Join room to enter.')}</p>}
           <form className="competition-join" onSubmit={event => { event.preventDefault(); void enter('join'); }}>
             <label>{t("Join a friend’s room")}
               <input aria-label={t("Room code")} maxLength={6} value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABC123" autoComplete="off" disabled={busy} aria-describedby="race-join-note"/>

@@ -116,6 +116,8 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
   const r=getRoom(input.code,now);advance(r,now);const v=r.view;
   if(action==='join'){
    if(v.format!=='online')throw new RoomError('This code is not an online room.',404);
+   if (input.invitedHostId !== undefined && (!v.hostId || input.invitedHostId !== v.hostId))
+    throw new RoomError('The host has left this room. Ask for a new invitation or choose another event.',409);
    if(input.venue!==undefined&&COMPETITIONS[v.mode].station!==input.venue)throw new RoomError(`Join this room at the ${COMPETITIONS[v.mode].venue} registration desk.`,409);
    if(v.phase!=='lobby')throw new RoomError('This race has started. Join after the host returns to the lobby.',409);
    if(accountId&&[...r.accountSeats.values()].includes(accountId))throw new RoomError('This account already has a seat. Open the room from the original tab.',409);

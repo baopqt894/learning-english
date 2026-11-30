@@ -60,6 +60,16 @@ test('leaving after the finish preserves human team credit and frees the seat fo
  assert.equal(lobby.hostId, guest.playerId);
 });
 
+test('a friend invitation joins only its host, while a new host can still accept ordinary code joins', () => {
+ const a = create(), code = a.room.code;
+ const peer = roomAction({action: 'join', code, invitedHostId: a.playerId}, now + 1);
+ assert.equal(peer.room.hostId, a.playerId);
+ roomAction({action: 'leave', code, token: a.token}, now + 2);
+ assert.throws(() => roomAction({action: 'join', code, invitedHostId: a.playerId}, now + 3), /host has left/);
+ const joined = roomAction({action: 'join', code}, now + 4);
+ assert.equal(joined.room.hostId, peer.playerId);
+});
+
 test('a new human can host an abandoned waiting room instead of leaving it permanently without a host',()=>{
  const a=create();roomAction({action:'leave',code:a.room.code,token:a.token},now+1);
  const b=roomAction({action:'join',code:a.room.code,name:'New host'},now+2);assert.equal(b.room.hostId,b.playerId);
