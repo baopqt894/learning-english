@@ -41,6 +41,7 @@ import { nearReadingTable, READING_PAVILION } from '@/lib/reading-pavilion';
 import { campusSunFitter } from "@/lib/campus-sun";
 import { watchCampusPeers } from '@/lib/campus-peer-feed';
 import type { CampusPeer, CampusTravelGait } from '@/lib/campus-presence';
+import { createRaceBackdrop } from '@/lib/race-backdrop';
 import { createCampusPeerScene } from '@/lib/campus-peer-scene';
 import { createCompanionFollower } from '@/lib/companion-scene';
 import type { CompanionSpecies } from '@/lib/campus-companion';
@@ -506,6 +507,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const followTarget = new THREE.Vector3();
     const districts=createCampusDistricts(scene);
     const competitionScene=createCompetitionScene(scene);
+    const backdrop=createRaceBackdrop(renderer,scene,hemisphere,sun,[competitionScene.actors,districts.poolSurface]);
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
     let wasSwimming=false, lastRaceFrame="";
     const swimCamera={position:new THREE.Vector3(),target:new THREE.Vector3(),zoom:1};
     const swimProjection=new THREE.Vector3(),swimShift=new THREE.Vector3(),swimRight=new THREE.Vector3(),swimUp=new THREE.Vector3();
@@ -844,6 +847,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         camera.updateProjectionMatrix();
       },
       setQuality: (high) => {
+        lastRaceFrame = "";
         renderer.setPixelRatio(
           Math.min(window.devicePixelRatio, high ? 1.25 : 1),
         );
@@ -1007,7 +1011,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       renderer.setSize(width, height);
       worldLabels.resize(width, height);
       worldLabels.paint(camera, player.group.position);
-      renderScene(overviewMode && !photoSession && campusOverview ? campusOverview.scene : scene);
+      if (!wasSwimming) renderScene(overviewMode && !photoSession && campusOverview ? campusOverview.scene : scene);
     };
     const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     scene.traverse(object => {
@@ -1077,6 +1081,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         destination.visible=false;
       }
       if(!swimming&&wasSwimming){
+        backdrop.leave();
         player.group.visible=true;camera.position.copy(swimCamera.position);controls.target.copy(swimCamera.target);camera.zoom=swimCamera.zoom;renderer.shadowMap.autoUpdate=true;lastRaceFrame="";competitionScene.update(null,Date.now(),true,dt);camera.lookAt(controls.target);camera.updateProjectionMatrix();
       }
       wasSwimming=swimming;
@@ -1084,10 +1089,10 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         peers.hide();
         player.group.visible=false;
         const view=callbacks.current.competitionView,definition=COMPETITIONS[view?.mode??'swimming'];
-        competitionScene.update(view??null,Date.now()+(view?.clockOffset??0),reducedMotion.matches,dt);
         districts.updateWater(reducedMotion.matches ? 0 : time/1000);
         const raceFrame=`${definition.id}/${view?.room?.phase==='lobby'}`;
-        if(raceFrame!==lastRaceFrame){
+        const changed = raceFrame !== lastRaceFrame;
+        if(changed){
           lastRaceFrame=raceFrame;
           renderer.shadowMap.needsUpdate=true;
           const frame:{x:number;z:number;w:number;d:number}={x:definition.x,z:definition.z,w:definition.w,d:definition.d};
@@ -1109,7 +1114,18 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           camera.position.add(swimShift);controls.target.add(swimShift);camera.lookAt(controls.target);
           host.dataset.competition=view?.mode??'none';
         }
-        renderFrame(time);
+        const characterPixels = 2.5 * renderer.domElement.height * camera.zoom / (camera.top-camera.bottom);
+        competitionScene.update(view??null,Date.now()+(view?.clockOffset??0),reducedMotion.matches,dt,characterPixels);
+        // Three four-byte surfaces keep the cache at or below 24 MB even on large tablets.
+        const compactView = host.clientWidth <= 900 || coarsePointer;
+        if (view?.room && view.room.phase !== 'lobby' && compactView &&
+            renderer.domElement.width * renderer.domElement.height <= 2_000_000) {
+          backdrop.prepare(camera,()=>renderScene(),changed);
+          renderFrame(time,backdrop.scene);
+        } else {
+          backdrop.leave();
+          renderFrame(time);
+        }
         return;
       }
       if (overviewMode && campusOverview && !photoSession) {
@@ -1583,6 +1599,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       worldLabels.dispose();
       controls.dispose();
       workScene.dispose();
+      backdrop.dispose();
       competitionScene.dispose();
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);

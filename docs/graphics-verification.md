@@ -69,3 +69,17 @@ Bốn phòng có nhiều đồ dùng riêng cũng tách phần kiến trúc kh�
 Tại PC-04, hai vị trí hợp lệ cách nhau khoảng 2,6 m nhưng đường chéo giữa chúng cắt qua ghế. Trong lượt tái hiện trên bản `5e7f728`, nhân vật trên màn hình bạn cùng lớp nằm trong vùng cấm đi ở 65 trong 90 khung hình đang di chuyển. Với cùng hai vị trí, lượt thử sau khi sửa ghi nhận 0 trong 90 khung hình đi vào vùng này. Nhân vật vẫn đến đúng tọa độ do người chơi gửi. Khi khoảng cách quá xa hoặc không tìm được đường vòng ngắn, game dùng vị trí mới nhất.
 
 Một lượt riêng dùng hai cửa sổ Chrome trong sân vận động để kiểm tra chuyển từ đi bộ sang chạy rồi thả phím. Máy quan sát hiển thị lần lượt các chuyển động Standard Walk, Running và Idle của An. Các phép thử này kiểm tra chuyển động giữa hai tài khoản. Chúng chưa đo tốc độ khung hình của cả lớp học đông người.
+
+### Cảnh thi bơi và chạy trên điện thoại
+
+Khi camera thi đấu đứng yên, game giữ màu và độ sâu của khán đài, cây và thành bể. Mỗi khung hình vẫn cập nhật vận động viên, mặt nước và vệt bơi. Đổi kích thước, đổi góc máy hoặc khôi phục WebGL sẽ dựng lại cảnh nền. Rời cuộc đua trả các đối tượng về khuôn viên và giải phóng bộ đệm.
+
+Hai lượt đo 8 giây trên cùng Chrome Android giả lập, rộng 411 CSS pixel, thi bơi một mình từ bàn đăng ký:
+
+| Chỉ số trung vị | Trước | Sau |
+| --- | ---: | ---: |
+| Lượt vẽ mỗi khung hình | 182 | 8 |
+| Tam giác mỗi khung hình | 281.549 | 13.015 |
+| Khoảng cách giữa hai khung hình | 349,9 ms | 133,3 ms |
+
+Lượt sau cũng kiểm tra trả lời đúng để tiến một đoạn, rời cuộc đua và thao tác lại ở bàn đăng ký. Đây là số đo khi đã vào cuộc đua trên máy giả lập, chưa đại diện cho thời gian tải, điện thoại thật hoặc phòng đông người.

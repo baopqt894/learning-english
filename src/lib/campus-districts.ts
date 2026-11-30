@@ -164,7 +164,7 @@ export function createCampusDistricts(scene:THREE.Scene){
   surface(pool.deckW,pool.deckD,0xd4d9c8,pool.x,pool.z,'pavers');
   const basin = { x: 56, z: -40, w: 18, d: 12 };
   box(basin.w,.06,basin.d,0x6eb8ce,basin.x,.02,basin.z);
-  water(basin.w,basin.d,basin.x,basin.z,true);
+  const poolSurface=water(basin.w,basin.d,basin.x,basin.z,true);
   for(const side of [-1,1]){
     const z=basin.z+side*(basin.d/2+.14),x=basin.x+side*(basin.w/2+.14);
     box(basin.w+.55,.24,.32,0xf0efe1,basin.x,.17,z);
@@ -235,7 +235,7 @@ export function createCampusDistricts(scene:THREE.Scene){
   const speciesFor: Record<string,PetId> = { chicken:'chickens',pig:'pigs',goat:'goats',duck:'ducks' };
   let stateBySpecies: Partial<Record<PetId,ReturnType<typeof petStatus>>> = {};
   let lastCare: PetCare | undefined, lastHealthCheck = -Infinity;
-  return {picks,updateWater(time:number){waterTime.value=time;},update(time:number,reduced:boolean,active:DistrictStationId|null,percent:number,care:PetCare|undefined,viewer:{x:number;z:number}){
+  return {picks,poolSurface,updateWater(time:number){waterTime.value=time;},update(time:number,reduced:boolean,active:DistrictStationId|null,percent:number,care:PetCare|undefined,viewer:{x:number;z:number}){
     families.update(time,reduced,viewer);
     care??={};
     const t=reduced?0:time;waterTime.value=t;aerator.rotation.x=t*1.8;

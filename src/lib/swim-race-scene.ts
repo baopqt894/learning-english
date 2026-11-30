@@ -3,7 +3,7 @@ import {SWIMMING_POOL} from './campus-districts-layout.ts';
 import {SWIM_RACERS,SWIM_DISTANCE} from './swim-race.ts';
 
 /** Articulated swimmers in the real campus pool; no second scene or fake race track. */
-export function createSwimRaceScene(scene:THREE.Scene){
+export function createSwimRaceScene(scene:THREE.Object3D){
  const root=new THREE.Group();root.name='English swimming race';root.visible=false;scene.add(root);
  const pool=SWIMMING_POOL,skin=new THREE.Color(0xe8b18b),black=new THREE.Color(0x254846),white=new THREE.Color(0xf2ecd4);
  const rippleGeometry=new THREE.RingGeometry(.3,.32,20);

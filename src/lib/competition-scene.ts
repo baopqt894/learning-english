@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createCampusCharacter,animateCharacter,setRunningGrip} from './campus-character.ts';
+import {createCampusCharacter,animateCharacter,setCharacterDetail,setRunningGrip} from './campus-character.ts';
 import {playAnMotion} from './an-game-motion.ts';
 import {createSwimRaceScene} from './swim-race-scene.ts';
 import {ATHLETICS_TRACK,COMPETITIONS,RACE_COLOURS,type CompetitionId} from './competition-catalog.ts';
@@ -11,6 +11,7 @@ export function createCompetitionScene(scene:THREE.Scene){
  const root=new THREE.Group();scene.add(root);
  let pool: ReturnType<typeof createSwimRaceScene> | null = null;
  buildSportsVenues(root);
+ const actors=new THREE.Group();root.add(actors);
  const white=new THREE.MeshStandardMaterial({color:0xf0e3c2,roughness:.9}),wood=new THREE.MeshStandardMaterial({color:0x6a7e54,roughness:.9});
  const box=(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,parent:THREE.Object3D=root)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=h>.2;parent.add(m);return m;};
  const hurdles=new THREE.Group();root.add(hurdles);hurdles.visible=false;
@@ -18,7 +19,8 @@ export function createCompetitionScene(scene:THREE.Scene){
  // Place barriers between the 4 m stopping points so waiting runners land on the track.
  const hurdleOffsets = [6,14,22,30];
  for(const offset of hurdleOffsets)for(let i=0;i<4;i++){const x=ATHLETICS_TRACK.start+offset,z=trackLane(i);for(const s of [-1,1])box(.06,.65,.06,x,.42,z+s*.7,wood,hurdles);box(.09,.09,1.5,x,.77,z,white,hurdles);}
- const makeSeat=(i:number,avatar:number)=>{const rig=createCampusCharacter(avatar===1?'linh':'cadet');rig.group.scale.setScalar(1.1);root.add(rig.group);rig.group.visible=false;
+ const geometryPool=new Map<THREE.BufferGeometry,THREE.BufferGeometry>();
+ const makeSeat=(i:number,avatar:number)=>{const rig=createCampusCharacter(avatar===1?'linh':'cadet',false,geometryPool);rig.group.scale.setScalar(1.1);actors.add(rig.group);rig.group.visible=false;
   const tag=venueSign('',0,2.65,0,2.4,.38,rig.group);tag.name='Competition seat label';
   const sack=new THREE.Mesh(new THREE.CylinderGeometry(.32,.27,.83,20),new THREE.MeshStandardMaterial({color:0xa18a60,roughness:1}));sack.position.y=.53;rig.group.add(sack);sack.visible=false;
   const baton=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.42,12),new THREE.MeshStandardMaterial({color:RACE_COLOURS[i],roughness:.6}));baton.rotation.z=Math.PI/2;baton.position.set(0,-.25,.11);rig.elbows[1].add(baton);baton.visible=false;
@@ -31,7 +33,8 @@ export function createCompetitionScene(scene:THREE.Scene){
  let roundId: string|undefined;
  let active = false;
  return {
-  update(view:{mode:CompetitionId;room:CompetitionRoom|null}|null,time:number,reduced:boolean,delta:number){
+  actors,
+  update(view:{mode:CompetitionId;room:CompetitionRoom|null}|null,time:number,reduced:boolean,delta:number,characterPixels=Infinity){
    if(!view&&!active)return;
    active=!!view;
    const mode=view?.mode??'swimming',definition=COMPETITIONS[mode],room=view?.room??null,lobby=!room||room.phase==='lobby';
@@ -47,7 +50,7 @@ export function createCompetitionScene(scene:THREE.Scene){
    }
    roundId=nextRound;
    const swimming = !!view && mode === 'swimming' && !lobby;
-   if (swimming && !pool) pool = createSwimRaceScene(scene);
+   if (swimming && !pool) pool = createSwimRaceScene(actors);
    characterLanes.fill(false);
    hurdles.visible=!!view&&mode==='hurdles'&&!lobby;
    seats.forEach((variants,i)=>{
@@ -57,6 +60,7 @@ export function createCompetitionScene(scene:THREE.Scene){
     let seat=variants.get(member.avatar);
     if(!seat){seat=makeSeat(i,member.avatar);variants.set(member.avatar,seat);}
     const {rig,sack,baton,tag}=seat;
+    setCharacterDetail(rig,characterPixels<48?'far':'near');
     rig.group.visible=true;
     const label=`${member!.name} · ${member!.kind==='bot'?'BOT':'PLAYER'}`;
     if(seat.label!==label){seat.label=label;const texture=(tag.material as THREE.MeshBasicMaterial).map!,canvas=texture.image as HTMLCanvasElement,ctx=canvas.getContext('2d')!;ctx.fillStyle='#234536';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle=member!.colour;ctx.font='600 42px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,canvas.width/2,canvas.height/2,canvas.width-20);texture.needsUpdate=true;}
@@ -95,6 +99,6 @@ export function createCompetitionScene(scene:THREE.Scene){
    });
    pool?.update(swimming,positions,delta,reduced,room?.members.length??0,nextRound,characterLanes,lanePaces);
   },
-  dispose(){pool?.dispose();const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if('map'in m){const texture=m.map as THREE.Texture|null;if(texture&&!texture.userData.sharedCharacterAtlas)texture.dispose();}m.dispose();});root.removeFromParent();}
+  dispose(){pool?.dispose();const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){if(o instanceof THREE.SkinnedMesh)o.skeleton.dispose();geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});geometries.forEach(g=>g.dispose());geometryPool.clear();materials.forEach(m=>{if('map'in m){const texture=m.map as THREE.Texture|null;if(texture&&!texture.userData.sharedCharacterAtlas)texture.dispose();}m.dispose();});root.removeFromParent();}
  };
 }
