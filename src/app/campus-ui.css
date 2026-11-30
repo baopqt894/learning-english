@@ -266,7 +266,7 @@
 .travel-notice:empty { display: none; }
 
 /* Game menus */
-.campus-shell .modal-backdrop { display: grid; place-items: center; background: #0d201ec9; padding: var(--gutter); }
+.campus-shell .modal-backdrop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: #0d201ec9; padding: var(--gutter); }
 .campus-shell :is(.pause-menu,.quest-journal,.teacher-page,.learning-review,.help-modal,.reward-modal,.reset-modal,.art-gallery,.campus-atlas) {
   position: relative;
   margin: 0;
@@ -550,7 +550,6 @@
 .campus-shell .earned-badge { color: var(--accent); background: var(--deep); border-color: var(--line); }
 .campus-shell .reward-modal h2 { margin-right: 0; }
 .campus-shell .campus-atlas { width: min(100%, 1000px); }
-.campus-shell .atlas-backdrop { grid-template-columns: minmax(0, 1fr); }
 .campus-shell .campus-atlas { justify-self: center; }
 .campus-shell .atlas-compass { inset: 12px auto auto 12px; }
 .campus-shell .campus-map-large .campus-map-pin > span { visibility: hidden; }
