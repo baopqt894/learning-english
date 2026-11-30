@@ -11,6 +11,8 @@ import { createReadingRoom } from './reading-room';
 import { createDiningRoom } from './dining-room';
 import { createDormitoryRoom } from './dormitory-room';
 import { DORMITORY_B } from './dormitory-layout';
+import { CLASSROOM_A1 } from './classroom-a1-layout';
+import { createClassroomA1 } from './classroom-a1';
 import { CLASSROOM_A2 } from './classroom-a2-layout';
 import { createClassroomA2 } from './classroom-a2';
 import { workshopFixtures, doorwayHalfWidth } from './workshop-wing';
@@ -458,6 +460,14 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
         shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
         return;
       }
+      if (b === CLASSROOM_A1) {
+        const { structure, interior } = createClassroomA1(finish);
+        interior.visible = false;
+        scene.add(structure, interior);
+        roomShells.push({ building: b, shell, interior });
+        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
+        return;
+      }
       const dormitory = b === DORMITORY_B ? createDormitoryRoom(finish) : null;
       const interior=dormitory?.interior ?? (b.kind==="dining" ? createDiningRoom(b) : b.kind==="pavilion" ? createReadingRoom() : createLearningStudio(b) ?? createWorkshopInterior(b.kind) ?? new THREE.Group());
       interior.visible=false;scene.add(interior);
@@ -513,7 +523,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
       if (b.kind === "classroom") {
         box(4, 1.2, 0.06, 0x365c4a, b.x, 1.45, b.z - b.d / 2 + 0.16);
         sign(
-          b.x<0?"GREEN TEAM · MISSION BRIEFING":"WELCOME TO CLASS",
+          "WELCOME TO CLASS",
           3.8,
           0.4,
           b.x,
@@ -642,7 +652,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
   }
   ROOM_FURNITURE.forEach((f) => {
     if (f.kind === "classroom" && Math.abs(f.x - CLASSROOM_A2.x) < CLASSROOM_A2.w / 2) return;
-    if (f.kind === "stage" || f.kind === "dining" || f.kind === "language") return;
+    if (f.kind === "stage" || f.kind === "dining" || f.kind === "language" || (f.kind === "classroom" && Math.abs(f.x - CLASSROOM_A1.x) < CLASSROOM_A1.w / 2)) return;
     box(f.w, 0.12, f.d, 0xc59c66, f.x, 0.97, f.z);
     for (const side of [-1, 1]) {
       box(0.08, 0.65, 0.08, 0x686f5a, f.x + side * (f.w / 2 - 0.2), 0.59, f.z);

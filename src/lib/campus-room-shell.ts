@@ -2,6 +2,7 @@ import { doorwayHalfWidth } from './workshop-wing.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addCampusRoofs } from './campus-roofs.ts';
+import { A1_FLOOR, A1_REAR_HEIGHT, CLASSROOM_A1 } from './classroom-a1-layout.ts';
 import { A2_FLOOR, A2_REAR_HEIGHT, CLASSROOM_A2 } from './classroom-a2-layout.ts';
 
 type Room={x:number;z:number;w:number;d:number;h:number;roof:number;name:string;kind?:string};
@@ -45,6 +46,10 @@ export function createRoomShell(b:Room){
     }
   }
   box(halfDoor*2,Math.max(.2,top-3.15),.22,b.x,(top+3.15)/2,front,stucco);
+  if (b === CLASSROOM_A1) {
+    const cutawayTop = A1_FLOOR + A1_REAR_HEIGHT;
+    box(b.w, top - cutawayTop, .2, b.x, (top + cutawayTop) / 2, b.z - b.d / 2, stucco);
+  }
   if (b === CLASSROOM_A2) {
     const cutawayTop = A2_FLOOR + A2_REAR_HEIGHT;
     box(b.w, top - cutawayTop, .2, b.x, (top + cutawayTop) / 2, b.z - b.d / 2, stucco);

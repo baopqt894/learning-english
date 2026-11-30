@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MAP_BOUNDS,MAP_OBSTACLES,canWalkCampus,findCampusPath,canWalkSegment,campusAreaName} from '../src/lib/campus-map.ts';
+import {MAP_BOUNDS,MAP_OBSTACLES,STUDY_APPROACH,STUDY_POSITION,canWalkCampus,findCampusPath,canWalkSegment,campusAreaName} from '../src/lib/campus-map.ts';
 import {DISTRICT_STATIONS,NEW_DISTRICT_ZONES,FISH_POND,SWIMMING_POOL,LIVESTOCK_PENS,BALANCE_END} from '../src/lib/campus-districts-layout.ts';
 import {sculptCadetHead,sculptCadetHair,sculptLoft} from '../src/lib/cadet-sculpt.ts';
 import {DORMITORY_B,DORMITORY_CLEAR,DORMITORY_LAYOUT,DORMITORY_CHAIRS,DORMITORY_DUTY,dormitoryPoint} from '../src/lib/dormitory-layout.ts';
+import { A1_CHAIRS, A1_DESKS, A1_FIXTURES, A1_WALL, CLASSROOM_A1, a1World } from '../src/lib/classroom-a1-layout.ts';
 test('broad-phase collision matches every solid footprint, including cell boundaries',()=>{
   const reference=(x,z)=>x>MAP_BOUNDS.minX&&x<MAP_BOUNDS.maxX&&z>MAP_BOUNDS.minZ&&z<MAP_BOUNDS.maxZ&&!MAP_OBSTACLES.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4);
   for(let i=0;i<6000;i++){const x=MAP_BOUNDS.minX+(i*1.718)%(MAP_BOUNDS.maxX-MAP_BOUNDS.minX),z=MAP_BOUNDS.minZ+(i*2.419)%(MAP_BOUNDS.maxZ-MAP_BOUNDS.minZ);assert.equal(canWalkCampus(x,z),reference(x,z),`${x},${z}`);}
@@ -31,6 +32,31 @@ test('rooms and districts gain usable floor area without enlarging ordinary desk
  assert.ok(EXPANSION_BUILDINGS.includes(DORMITORY_B));
  assert.ok(ROOM_FURNITURE.filter(f=>f.kind==='classroom').length>=16);assert.ok(ROOM_FURNITURE.every(f=>f.kind==='stage'||f.w<=(f.kind==='dining'?3.5:2.6)));
  assert.ok(SWIMMING_POOL.w*SWIMMING_POOL.d>=480);assert.ok((FARM_LAYOUT.bounds.maxX-FARM_LAYOUT.bounds.minX)*(FARM_LAYOUT.bounds.maxZ-FARM_LAYOUT.bounds.minZ)>470);
+});
+
+test('A1 seats 32 and all four desk banks connect to the door without crossing furniture', () => {
+  assert.equal(A1_DESKS.length, 16);
+  assert.equal(A1_CHAIRS.length, 32);
+  assert.equal(new Set(A1_DESKS.map(desk => desk.x)).size, 4);
+  assert.equal(new Set(A1_DESKS.map(desk => desk.z)).size, 4);
+  const porch = a1World({ x: 0, z: 5.75 });
+  assert.ok(canWalkSegment(porch, a1World({ x: 0, z: -3.5 })));
+  const halfWidth = (CLASSROOM_A1.w - A1_WALL) / 2;
+  const halfDepth = (CLASSROOM_A1.d - A1_WALL) / 2;
+  for (const item of [...A1_DESKS.map(a1World), ...A1_FIXTURES]) {
+    assert.ok(Math.abs(item.x - CLASSROOM_A1.x) + item.w / 2 <= halfWidth + .001);
+    assert.ok(Math.abs(item.z - CLASSROOM_A1.z) + item.d / 2 <= halfDepth + .001);
+    assert.equal(canWalkCampus(item.x, item.z), false);
+  }
+  const approaches = A1_DESKS.flatMap(desk => [-1.49, 1.49].map(offset =>
+    a1World({ x: desk.x + offset, z: desk.z + .69 }),
+  ));
+  for (const approach of [...approaches, STUDY_APPROACH]) {
+    const route = findCampusPath(porch, approach);
+    assert.deepEqual(route.at(-1), approach);
+    assert.ok(route.every((point, index) => canWalkSegment(route[index - 1] ?? porch, point)));
+  }
+  assert.ok(A1_CHAIRS.map(a1World).some(chair => chair.x === STUDY_POSITION.x && chair.z === STUDY_POSITION.z));
 });
 
 test('dormitory B fits the approved floor plan and all beds, study seats and duty stations are reachable',()=>{

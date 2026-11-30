@@ -20,6 +20,7 @@ import { DISTRICT_STATIONS, BALANCE_START, BALANCE_END, BALANCE_BEAM, DISTRICT_T
 import { FARM_LAYOUT } from "@/lib/campus-spaces";
 import { createFieldworkScene } from "@/lib/fieldwork-scene";
 import { DORMITORY_B } from "@/lib/dormitory-layout";
+import { CLASSROOM_A1 } from "@/lib/classroom-a1-layout";
 import { CLASSROOM_A2 } from "@/lib/classroom-a2-layout";
 import { applyWork, freshFieldwork, nextWorkTask, WORK_STATIONS, type Fieldwork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
 import { ResidentPrompt } from "./resident-prompt";
@@ -42,7 +43,7 @@ import { createCampusWorldLabels } from "@/lib/campus-world-labels";
 import { PLACES, type Place } from "@/lib/game";
 import { PHOTO_LIGHTS, photoCrop, type PhotoAdjustment, type PhotoCapture, type PhotoFormat, type PhotoLight } from "@/lib/campus-photo";
 import {
-  EXPANSION_BUILDINGS, MAP_BOUNDS, STUDY_POSITION,
+  EXPANSION_BUILDINGS, MAP_BOUNDS, STUDY_APPROACH, STUDY_POSITION,
   EXPLORATION_ZONES,
   canWalkCampus, canWalkSegment,
   campusAreaName,
@@ -1141,7 +1142,13 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       wasStudying=studying;
       if(studying){
         studyElapsed+=dt;const walk=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,0,1.3),sit=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,1.3,2);
-        pos.set(THREE.MathUtils.lerp(studyStand.x,STUDY_POSITION.x,walk),.31,THREE.MathUtils.lerp(studyStand.z,STUDY_POSITION.z,walk));player.group.rotation.y=Math.PI;
+        const entering = Math.min(walk * 2, 1), seating = Math.max(walk * 2 - 1, 0);
+        pos.set(
+          THREE.MathUtils.lerp(THREE.MathUtils.lerp(studyStand.x, STUDY_APPROACH.x, entering), STUDY_POSITION.x, seating),
+          .31,
+          THREE.MathUtils.lerp(studyStand.z, STUDY_APPROACH.z, entering),
+        );
+        player.group.rotation.y=Math.PI;
         player.leftLeg.rotation.x=-1.15*sit;player.rightLeg.rotation.x=-1.15*sit;player.knees.forEach(k=>k.rotation.x=1.6*sit);
         if(walk<1&&!reducedMotion.matches){player.leftLeg.rotation.x=Math.sin(studyElapsed*10)*.35;player.rightLeg.rotation.x=-player.leftLeg.rotation.x;}
         player.body.position.y=-.25*sit;player.body.rotation.x=.08*sit;player.head.rotation.x=.2*sit;
@@ -1280,6 +1287,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       selection.position.set(pos.x, pos.y+.02, pos.z);
       const interior = environment.updateRooms(pos, overviewMode);
       const inDormitory = interior === DORMITORY_B.name;
+      const inClassroomA1 = interior === CLASSROOM_A1.name;
       const inClassroomA2 = interior === CLASSROOM_A2.name;
       workScene.showDormitory(inDormitory);
       if (
@@ -1288,7 +1296,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       ) {
         followPlayer = true;
         followTarget.set(pos.x, 0, pos.z);
-        const room = inDormitory ? DORMITORY_B : inClassroomA2 ? CLASSROOM_A2 : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
+        const room = inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
         if (room) {
           followTarget.x = THREE.MathUtils.lerp(pos.x, room.x, .6);
           followTarget.z = THREE.MathUtils.lerp(pos.z, room.z, .75);
@@ -1421,7 +1429,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       }
       storyMarker.visible=!!callbacks.current.storyTarget&&!photoSession&&!workKind&&!conversationPlace;
       if(callbacks.current.storyTarget){const target=callbacks.current.storyTarget;storyMarker.position.set(target.x,campusFloorHeight(target)+.03,target.z);storyMarker.scale.setScalar(reducedMotion.matches?1:1+Math.sin(time*.002)*.05);}
-      worldLabels.show(!inDormitory && !inClassroomA2 && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
+      worldLabels.show(!inDormitory && !inClassroomA1 && !inClassroomA2 && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
       selection.visible = !conversationPlace && !photoSession;
       destination.visible = !photoSession && route.length > 0;
       worldLabels.paint(camera, pos);

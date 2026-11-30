@@ -10,6 +10,7 @@ import { PITCH_APPROACH, SPORTS_OBSTACLES, STADIUM, STADIUM_FLOORS, TRACK_OUTER_
 import { CAMPUS_EXTENT, DISTRICT_OBSTACLES, NEW_DISTRICT_ZONES, DISTRICT_AREAS } from './campus-districts-layout.ts';
 import { FARM_LAYOUT, FARM_OBSTACLES, SITE_STATIC_OBSTACLES, ADDITIONAL_STATIC_OBSTACLES, FIXED_SITE_OBSTACLES } from './campus-spaces.ts';
 import { DORMITORY_B, DORMITORY_OBSTACLES, DORMITORY_WALL } from './dormitory-layout.ts';
+import { A1_DESKS, A1_FIXTURES, A1_STUDY_CHAIR, A1_STUDY_DESK, CLASSROOM_A1, a1World } from './classroom-a1-layout.ts';
 import { A2_FIXTURES, A2_TABLES, CLASSROOM_A2, a2World } from './classroom-a2-layout.ts';
 export type MapPoint = { x: number; z: number };
 export const MAP_BOUNDS = CAMPUS_EXTENT;
@@ -47,16 +48,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
     kind: "housing",
   },
   DORMITORY_B,
-  {
-    x: -9,
-    z: -25,
-    w: 15,
-    d: 10,
-    h: 3.6,
-    name: "PHÒNG HỌC A1",
-    roof: 0xa5553e,
-    kind: "classroom",
-  },
+  CLASSROOM_A1,
   CLASSROOM_A2,
   {
     ...computerLab,
@@ -111,8 +103,7 @@ export const EXPLORATION_ZONES = [
     id: "classrooms",
     name: "Phòng học A1",
     english: "Classroom A1",
-    x: -9,
-    z: -22,
+    ...a1World({ x: 0, z: 3 }),
     icon: "book",
     color: "#c18d72",
   },
@@ -198,6 +189,7 @@ type Furniture = MapPoint & {
 export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
   isOpenRoom,
 ).flatMap<Furniture>((b) => {
+  if (b === CLASSROOM_A1) return A1_DESKS.map(({ x, z, w, d }) => a1World({ x, z, w, d, kind: b.kind }));
   if (b === CLASSROOM_A2) return A2_TABLES.map(({ x, z, w, d }) => a2World({ x, z, w, d, kind: b.kind }));
   if (WORKSHOPS.some(workshop => workshop.kind === b.kind)) return [];
   if (b.kind === 'housing' || b.kind === 'pavilion') return [];
@@ -222,9 +214,10 @@ export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
     kind: b.kind,
   }));
 });
-export const STUDY_DESK=ROOM_FURNITURE.filter(f=>f.kind==='classroom'&&f.x<0).at(-2)!;
-export const STUDY_POSITION={x:STUDY_DESK.x+.65,z:STUDY_DESK.z+.7};
-export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b===CLASSROOM_A2?A2_FIXTURES:b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
+export const STUDY_DESK = a1World(A1_STUDY_DESK);
+export const STUDY_POSITION = a1World({ x: A1_STUDY_CHAIR.x, z: A1_STUDY_CHAIR.z });
+export const STUDY_APPROACH = a1World({ x: -.38, z: A1_STUDY_CHAIR.z });
+export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b===CLASSROOM_A2?A2_FIXTURES:b===CLASSROOM_A1?A1_FIXTURES:b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
 export const ROOM_EXHIBITS=EXPANSION_BUILDINGS.filter(b=>b.kind==='hall').flatMap(b=>['BOOKS & FIELD GUIDE','GARDEN HARVEST','OUR CAMPUS MAP','SAFE TEAMWORK'].map((label,i)=>({x:b.x+(i%2?1:-1)*(b.w/2-1.8),z:b.z-1.8+Math.floor(i/2)*3.5,w:2.8,d:1.2,label,kind:i})));
 export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[1].x+1.8,z:CORE_BUILDINGS[1].z+CORE_BUILDINGS[1].d/2+.25,w:1.15,d:.35},{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
 export const MAP_OBSTACLES = [
@@ -352,9 +345,9 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A2;
+type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A1 | typeof CLASSROOM_A2;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, CLASSROOM_A2].find(room =>
+  return [DORMITORY_B, CLASSROOM_A1, CLASSROOM_A2].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }

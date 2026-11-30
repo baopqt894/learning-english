@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STUDY_DESK, STUDY_POSITION } from './campus-map';
+import { A1_DESKTOP } from './classroom-a1-layout';
 import { FARM_LAYOUT } from './campus-spaces';
 import { DORMITORY_BLANKET, DORMITORY_DUTY, DORMITORY_FLOOR } from './dormitory-layout';
 import { createCampusSurfaces, worldAlignedUV } from './campus-surfaces';
@@ -125,8 +126,8 @@ export function createFieldworkScene(scene:THREE.Scene,player:CampusCharacter){
   box(.28,.34,.13,0xb99b6d,tools.seeds,0,-.08,0);box(.16,.13,.015,0x5d8153,tools.seeds,0,-.08,.08);
   makeBasket(tools.basket).scale.setScalar(.8);
   const craft=createFarmCraft(root);
-  const openBook=new THREE.Group();openBook.position.set(STUDY_POSITION.x,1.1,STUDY_DESK.z+.1);root.add(openBook);
-  for(const side of [-1,1]){const half=box(.3,.035,.42,0xf0e5c9,openBook,side*.15,0,0);half.rotation.z=side*-.08;for(let line=0;line<5;line++)box(.22,.003,.007,0x9d9d83,half,0,.022,-.13+line*.055);}
+  const openBook=new THREE.Group();openBook.position.set(STUDY_POSITION.x,A1_DESKTOP+.024,STUDY_DESK.z+.04);root.add(openBook);
+  for(const side of [-1,1]){const half=box(.225,.028,.32,0xf0e5c9,openBook,side*.1125,0,0);half.rotation.z=side*-.08;for(let line=0;line<5;line++)box(.17,.003,.007,0x9d9d83,half,0,.017,-.115+line*.049);}
   const carriedBooks=new THREE.Group();scene.add(carriedBooks);addBooks(carriedBooks);
   const harvestTransfer=new THREE.Mesh(plantGeometry,plantMaterial);harvestTransfer.scale.setScalar(.55);harvestTransfer.castShadow=true;scene.add(harvestTransfer);
   const basketProduce=new THREE.Mesh(plantGeometry,plantMaterial);basketProduce.position.set(0,.32,0);basketProduce.scale.setScalar(.45);tools.basket.add(basketProduce);
