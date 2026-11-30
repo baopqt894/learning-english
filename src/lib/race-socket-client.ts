@@ -3,6 +3,18 @@ type Packet = {room:CompetitionRoom;receivedAt?:number};
 export type SendRoomAnswer = (body: Record<string,unknown>) => Promise<Packet>;
 export class SocketUnavailable extends Error {}
 
+export class QuestionNotOpen extends Error {
+  readonly retryAfterMs:number;
+  constructor(message:string, delay:number) { super(message); this.retryAfterMs=delay; }
+}
+
+export function raceRequestError(packet:{error?:string;retryAfterMs?:number}) {
+  const delay = packet.retryAfterMs;
+  const message = packet.error || 'Please try again.';
+  return typeof delay === 'number' && Number.isInteger(delay) && delay > 0 && delay <= 3000
+    ? new QuestionNotOpen(message,delay) : new Error(message);
+}
+
 export function followRaceSocket(
   seat: {code:string;token:string}, signal:AbortSignal,
   receive:(packet:Packet)=>void, ready:(send:SendRoomAnswer|null)=>void,
@@ -28,7 +40,7 @@ export function followRaceSocket(
         const packet=JSON.parse(e.data);
         if (packet.requestId && packet.requestId===pending?.id && pending) {
           window.clearTimeout(pending.timer);
-          if (packet.error) pending.reject(new Error(packet.error));
+          if (packet.error) pending.reject(raceRequestError(packet));
           else pending.resolve(packet);
           pending=undefined;
         } else if (packet.room) {

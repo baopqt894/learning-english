@@ -3,6 +3,22 @@ import {createCompetitionEngine} from '../src/lib/competition-server.ts';
 import {raceQuestion,openedAt,raceTeamProgress} from '../src/lib/competition-engine.ts';
 const reply=(q,correct=true)=>q.kind==='fill'?{text:correct?q.choices[q.answer]:'incorrect'}:{choice:correct?q.answer:(q.answer+1)%q.choices.length};
 const { roomAction, roomSnapshot } = createCompetitionEngine();
+test('an early tap gets the remaining delay and the same answer is marked once after opening',()=>{
+ const {roomAction:act}=createCompetitionEngine(), now=1_800_000_000_000;
+ const seat=act({action:'create',mode:'swimming',name:'Lan'},now);
+ const auth={code:seat.room.code,token:seat.token};
+ const room=act({action:'start',...auth},now).room;
+ const input={action:'answer',...auth,roundId:room.round.id,questionIndex:0,...reply(raceQuestion(room,room.members[0]))};
+ const early=now+2900;
+ let delay;
+ assert.throws(()=>act(input,early),error=>{
+   delay=error.retryAfterMs;
+   return error.status===409&&delay>=100&&delay<=101;
+ });
+ const marked=act(input,early+delay).room.members[0];
+ assert.equal(marked.answers.length,1);assert.ok(marked.answers[0].correct);
+ assert.throws(()=>act(input,early+delay+1),error=>error.status===409&&error.retryAfterMs===undefined);
+});
 let now=1_800_000_000_000;const create=(mode='sprint')=>roomAction({action:'create',mode,name:'Host'},now+=100_000);
 test('two real players share a lobby, only host edits seats, readiness gates start and bots fill empty seats',()=>{
  const a=create(),code=a.room.code,b=roomAction({action:'join',code,name:'Friend'},now+1),auth={code,token:a.token};

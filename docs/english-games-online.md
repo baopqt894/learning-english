@@ -85,3 +85,7 @@ Final release checks: 54 tests pass, with ESLint, TypeScript and production buil
 ## Venue registration and account release checks
 
 The layout audit passed 1,722 ordered routes and confirmed three reachable registration desks. Production browser checks covered registration, solo swimming, a shared record board, the daily race streak and pool quiz, and an Advanced track race with two signed-in players and two bots. Mobile viewport checks used 390 and 360 CSS pixels. A separate MongoDB test database verified old-save import, logout, sign-in from a different browser context, record lookup, private race seats and rejection of concurrent progress overwrites. All 60 unit tests passed.
+
+### Tapping as the next question opens
+
+A student's phone estimates the race clock. If the answer button is already active but the server is still showing the previous result, the server returns the time remaining before it will accept the answer. The game keeps the student's choice or typed word and sends it once more after that delay. The retry is tied to the same seat, round and question. The server checks the opening time and question index again before awarding distance.

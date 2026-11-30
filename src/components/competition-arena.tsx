@@ -8,7 +8,7 @@ import { TIER_LEVEL } from '@/lib/cadet-tiers';
 import type { QuizHistory } from '@/lib/browser-quiz-history';
 import { COMPETITIONS, competitionQuestions, DIFFICULTIES, DIFFICULTY_IDS, MIXED_RACE_SETS, RACE_QUESTION_COUNT, RECORD_MIN_CORRECT, venueCompetitions, type CompetitionId, type RaceDifficulty, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import { raceTime, raceDistance, raceQuestion, raceTeamProgress, openedAt, standings, racePaceMultiplier, questionsComplete, questionSeconds, type CompetitionRoom, type CompetitionMember } from '@/lib/competition-engine';
-import { followRaceSocket, SocketUnavailable, type SendRoomAnswer } from '@/lib/race-socket-client';
+import { followRaceSocket, QuestionNotOpen, raceRequestError, SocketUnavailable, type SendRoomAnswer } from '@/lib/race-socket-client';
 import type { FeedMessage } from '@/lib/competition-feed';
 import type { DailyEvent } from '@/lib/daily-missions';
 import { SPORTS_VENUES, type SportsVenueId } from '@/lib/sports-layout';
@@ -34,7 +34,7 @@ function savedSeat(venue: SportsVenueId): Session | null {
 
 async function getPacket<T extends Packet>(response: Response): Promise<T> {
   const packet = await response.json();
-  if (!response.ok) throw new Error(packet.error || 'Please try again.');
+  if (!response.ok) throw raceRequestError(packet);
   return packet;
 }
 
@@ -110,6 +110,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const offsetRef = useRef(0);
   const calibrated = useRef(false);
   const socketAnswer = useRef<SendRoomAnswer|null>(null);
+  const seatSignal = useRef<AbortSignal|null>(null);
   const actionPending = useRef(false);
   const [writtenReview] = useState(createRaceWrittenReview);
   const creditedRound = useRef<string | null>(null);
@@ -148,6 +149,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
     let timer: ReturnType<typeof setTimeout>;
     let stop = false, nextStream = 0, nextSocket = 0;
     const abort = new AbortController();
+    seatSignal.current = abort.signal;
     const expireSeat = () => {
       stop = true;
       try { sessionStorage.removeItem(SEAT_KEY); } catch { /* Storage may be disabled. */ }
@@ -263,21 +265,34 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   }, []);
   const act = useCallback((action: string, extra: Record<string, unknown> = {}) => perform(async () => {
     if (!session) return;
-    const sent = Date.now();
-    function accept(packet: Packet) {
-      const {roundId, questionIndex, text} = extra;
-      if (action === 'answer' && typeof text === 'string' && typeof roundId === 'string' &&
-          packet.room.round?.id === roundId && typeof questionIndex === 'number' && session) {
-        const answer = packet.room.members.find(member => member.id === session.playerId)?.answers[questionIndex];
-        if (answer && answer.choice !== null) writtenReview.remember(roundId, session.playerId, questionIndex, text);
+    const signal = seatSignal.current;
+    let sent = Date.now();
+    const send = async (): Promise<Packet> => {
+      sent = Date.now();
+      if (action==='answer' && socketAnswer.current) {
+        try { return await socketAnswer.current(extra); }
+        catch (reason) { if (!(reason instanceof SocketUnavailable)) throw reason; }
+        sent = Date.now();
       }
-      receive(packet, sent);
+      return post({ action, code: session.code, token: session.token, ...extra });
+    };
+    let packet: Packet;
+    try { packet = await send(); }
+    catch (reason) {
+      if (action !== 'answer' || !(reason instanceof QuestionNotOpen)) throw reason;
+      // UI clocks are estimates. Keep this exact attempt until the server opens its question.
+      await new Promise(resolve => setTimeout(resolve,reason.retryAfterMs));
+      if (signal?.aborted) return;
+      packet = await send();
     }
-    if (action==='answer' && socketAnswer.current) {
-      try { accept(await socketAnswer.current(extra)); return; }
-      catch (reason) { if (!(reason instanceof SocketUnavailable)) throw reason; }
+    if (signal?.aborted) return;
+    const {roundId, questionIndex, text} = extra;
+    if (action === 'answer' && typeof text === 'string' && typeof roundId === 'string' &&
+        packet.room.round?.id === roundId && typeof questionIndex === 'number') {
+      const answer = packet.room.members.find(member => member.id === session.playerId)?.answers[questionIndex];
+      if (answer && answer.choice !== null) writtenReview.remember(roundId, session.playerId, questionIndex, text);
     }
-    accept(await post({ action, code: session.code, token: session.token, ...extra }));
+    receive(packet, sent);
   }), [session, receive, perform, writtenReview]);
 
   const enter = (action: 'practice' | 'create' | 'join') => perform(async () => {

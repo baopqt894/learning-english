@@ -6,7 +6,11 @@ import {raceProfile,raceRecords,type RecordStore} from './competition-records.ts
 export type Room={profile?:string;accountSeats:Map<string,string>;write?:Promise<void>;retryAt?:number;previousQuestions?:string[];view:CompetitionRoom;tokens:Map<string,string>;seen:Map<string,number>;updated:number};
 export const ROOM_IDLE_MS=30*60_000;
 const HEARTBEAT_MS=3000;
-export class RoomError extends Error{status:number;constructor(message:string,status=400){super(message);this.status=status;}}
+export class RoomError extends Error{
+ readonly status:number;
+ readonly retryAfterMs?:number;
+ constructor(message:string,status=400,retryAfterMs?:number){super(message);this.status=status;this.retryAfterMs=retryAfterMs;}
+}
 const id=()=>randomBytes(12).toString('hex');
 export const seatHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 const name=(value:unknown)=>typeof value==='string'?value.normalize('NFKC').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,24)||'Cadet':'Cadet';
@@ -160,7 +164,8 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
    startRound(v,now,r.previousQuestions);
   }else if(action==='answer'){
    if(v.phase!=='racing'||!v.round||input.roundId!==v.round.id||input.questionIndex!==m.answers.length||questionsComplete(v,m)||m.finishedAt!==null)throw new RoomError('That question has changed. Read the current question.',409);
-   const t=raceTime(v,now);if(t<openedAt(m,v)||t<0)throw new RoomError('Wait for the question to open.',409);
+   const t=raceTime(v,now), opens=openedAt(m,v);
+   if(t<opens)throw new RoomError('Wait for the question to open.',409,Math.ceil((opens-t)*1000));
    const q=raceQuestion(v,m);
    let choice=Number(input.choice);
    if(q.kind==='fill'){
