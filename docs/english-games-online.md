@@ -46,7 +46,7 @@ The shared board reads MongoDB collection `race_records`. The fastest time for a
 
 ## Daily missions
 
-**Daily missions** in the HUD offers one course finish (pool and track alternate), a three-answer race streak, and a cleared contextual quiz. Two team missions award 25 XP for finishing the same online race with another human and 35 XP if each of you also gets at least three correct answers. Stay in the room until your teammate crosses the finish line. The missions refresh at midnight in Vietnam. XP is saved to the player’s account once per completed mission each day.
+**Daily missions** in the HUD offers one course finish (pool and track alternate), a three-answer race streak, and a cleared contextual quiz. Two team missions award 25 XP for finishing the same online race with another human and 35 XP if each of you also gets three consecutive correct answers in that race. Select a team assignment to walk to today’s venue with online mode selected. Choose the campus quiz assignment to walk to a computer. Stay in the room until your teammate crosses the finish line. The missions refresh at midnight in Vietnam. XP is saved to the player’s account once per completed mission each day.
 
 ## Accounts and saved progress
 

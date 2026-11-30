@@ -128,8 +128,17 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
   if(action==='leave'){
    if (v.format==='practice') { rooms.delete(v.code); return {room:structuredClone(v)}; }
    r.tokens.delete(m.id);r.seen.delete(m.id);r.accountSeats.delete(m.id);
-   if(v.phase==='lobby')v.members=v.members.filter(x=>x.id!==m.id);else{m.kind='bot';m.connected=false;m.takeoverAt=Math.max(0,raceTime(v,now));}
-   if(v.hostId===m.id)v.hostId=v.members.find(x=>x.kind==='human')?.id??'';
+   if (v.phase === 'lobby') {
+    v.members = v.members.filter(member => member.id !== m.id);
+   } else {
+    m.connected = false;
+    // A finisher stays in this round's results even after releasing the seat.
+    if (m.finishedAt === null) {
+     m.kind = 'bot';
+     m.takeoverAt = Math.max(0, raceTime(v, now));
+    }
+   }
+   if (v.hostId === m.id) v.hostId = v.members.find(member => member.kind === 'human' && r.tokens.has(member.id))?.id ?? '';
   }else if(action==='difficulty'){
    hostOnly();
    if(v.phase!=='lobby'||v.format!=='online')throw new RoomError('Change difficulty in the lobby before the race starts.',409);
@@ -161,6 +170,7 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
    hostOnly();if(v.format!=='online'||v.phase!=='finished')throw new RoomError('Wait for the race to finish.',409);v.phase='lobby';
    const seen = Math.max(1, ...v.members.filter(member => member.kind === 'human').map(member => member.answers.length + 1));
    r.previousQuestions = v.round?.order.slice(0, seen);
+   v.members = v.members.filter(member => member.kind === 'bot' || r.tokens.has(member.id));
    v.round=null;v.members.forEach(x=>{x.answers=[];x.finishedAt=null;x.ready=x.kind==='bot'||x.id===v.hostId;delete x.takeoverAt;delete x.botAssisted;});
   }else throw new RoomError('Unknown room action.');
   bump(r,now);advance(r,now);return {room:structuredClone({...v,serverNow:now})};

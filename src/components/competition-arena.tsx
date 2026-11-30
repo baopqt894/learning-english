@@ -6,7 +6,7 @@ import { useStudent } from './student-support';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { TIER_LEVEL } from '@/lib/cadet-tiers';
 import type { QuizHistory } from '@/lib/browser-quiz-history';
-import { COMPETITIONS, competitionQuestions, DIFFICULTIES, DIFFICULTY_IDS, MIXED_RACE_SETS, RACE_QUESTION_COUNT, RECORD_MIN_CORRECT, venueCompetitions, type CompetitionId, type RaceDifficulty, type SoloPracticeSelection } from '@/lib/competition-catalog';
+import { COMPETITIONS, competitionQuestions, DIFFICULTIES, DIFFICULTY_IDS, MIXED_RACE_SETS, RACE_QUESTION_COUNT, RECORD_MIN_CORRECT, venueCompetitions, type CompetitionId, type RaceDifficulty, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import { raceTime, raceDistance, raceQuestion, raceTeamProgress, openedAt, standings, racePaceMultiplier, questionsComplete, questionSeconds, type CompetitionRoom, type CompetitionMember } from '@/lib/competition-engine';
 import { followRaceSocket, SocketUnavailable, type SendRoomAnswer } from '@/lib/race-socket-client';
 import type { FeedMessage } from '@/lib/competition-feed';
@@ -23,7 +23,6 @@ export type CompetitionView = { mode: CompetitionId; room: CompetitionRoom; play
 type Session = { code: string; token: string; playerId: string; venue: SportsVenueId };
 type Packet = { room: CompetitionRoom; receivedAt?: number };
 type NewSeat = Packet & Pick<Session, 'token' | 'playerId'>;
-type Format = 'practice' | 'online';
 const SEAT_KEY = 'campus-competition-seat';
 
 function savedSeat(venue: SportsVenueId): Session | null {
@@ -67,7 +66,7 @@ function difficultyLabel(id: RaceDifficulty, t: (value:string)=>string) {
   return id === 'basic' || id === 'elementary' ? t(item.label) : `${t(item.label)} (${item.level})`;
 }
 
-export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, practiceSelection, onInvitationJoined, onView, onExit, onFinish }: {
+export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, registrationSelection, onInvitationJoined, onView, onExit, onFinish }: {
   name: string;
   avatar: number;
   venue: SportsVenueId;
@@ -75,7 +74,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   syncProgress: () => Promise<boolean>;
   quizHistory: QuizHistory;
   invitation: InvitedRace | null;
-  practiceSelection: SoloPracticeSelection | null;
+  registrationSelection: RaceRegistrationSelection | null;
   onInvitationJoined: (id: string) => void;
   onView: (view: CompetitionView | null) => void;
   onExit: () => void;
@@ -84,9 +83,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const { t, settings } = useStudent();
   const venueInfo = SPORTS_VENUES[venue];
   const events = venueCompetitions(venue);
-  const [selected, setSelected] = useState(invitation?.mode ?? practiceSelection?.mode ?? events[0]);
-  const [difficulty, setDifficulty] = useState<RaceDifficulty>(practiceSelection?.difficulty ?? 'beginner');
-  const [format, setFormat] = useState<Format>(invitation ? 'online' : 'practice');
+  const [selected, setSelected] = useState(invitation?.mode ?? registrationSelection?.mode ?? events[0]);
+  const [difficulty, setDifficulty] = useState<RaceDifficulty>(registrationSelection?.difficulty ?? 'beginner');
+  const [format, setFormat] = useState<RaceRegistrationSelection['format']>(invitation ? 'online' : registrationSelection?.format ?? 'practice');
   const [boardOpen, setBoardOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [room, setRoom] = useState<CompetitionRoom | null>(null);
@@ -546,7 +545,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <ol className="swim-finish-list">{ranking.map(member => <li key={member.id}><span>{member.name}{member.kind === 'bot' ? ' · Bot' : ''}</span><strong>{member.finishedAt === null ? `${member.metres.toFixed(1)} m` : `${member.finishedAt.toFixed(3)} s`}</strong></li>)}</ol>
           )}
           {online && (together
-            ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded.')}</p>
+            ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded. For Team English, each partner needs a streak of 3 in the same race.')}</p>
             : room.members.some(member => member.id !== me.id && member.kind === 'human' && !member.botAssisted)
               && room.phase === 'racing' && <p>{t('Stay here until your teammate finishes to earn team credit.')}</p>)}
           {room.round && <RaceAnswerReview key={room.round.id} room={room} member={me} words={writtenReview.words(room.round.id, me.id)}/>}

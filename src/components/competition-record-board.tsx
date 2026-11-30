@@ -2,7 +2,7 @@
 import { useStudent } from './student-support';
 
 import { useEffect, useState } from 'react';
-import { COMPETITIONS, COMPETITION_IDS, DIFFICULTIES, DIFFICULTY_IDS, RACE_QUESTION_COUNT, type CompetitionId, type RaceDifficulty, type SoloPracticeSelection } from '@/lib/competition-catalog';
+import { COMPETITIONS, COMPETITION_IDS, DIFFICULTIES, DIFFICULTY_IDS, RACE_QUESTION_COUNT, type CompetitionId, type RaceDifficulty, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import type { RaceBoard } from '@/lib/competition-records';
 
 import { Icon } from './icon';
@@ -14,7 +14,7 @@ type BoardState = 'loading' | 'error' | RaceBoard;
 export function CompetitionRecordBoard({ mode, difficulty, avatar, nickname, practice, onBack }: {
   mode: CompetitionId;
   difficulty: RaceDifficulty;
-  avatar:number; nickname:string; practice?: { cadetRank: number; onSelect: (selection: SoloPracticeSelection) => void };
+  avatar:number; nickname:string; practice?: { cadetRank: number; onSelect: (selection: RaceRegistrationSelection) => void };
   onBack?: () => void;
 }) {
   const { t } = useStudent();
@@ -38,7 +38,7 @@ export function CompetitionRecordBoard({ mode, difficulty, avatar, nickname, pra
     </div>
     <RecordedTimes key={`${event}-${level}`} mode={event} difficulty={level} avatar={avatar} nickname={nickname}/>
     <p className="rank-rule">{t('Solo practice')} · {t('Answer all {n} questions correctly to post a time.').replace('{n}', String(RACE_QUESTION_COUNT))}</p>
-    {practice && <button className="rank-go" disabled={locked} onClick={() => practice.onSelect({mode: event, difficulty: level})}>
+    {practice && <button className="rank-go" disabled={locked} onClick={() => practice.onSelect({mode: event, difficulty: level, format: 'practice'})}>
       {locked ? t('Level {n} required').replace('{n}', String(required)) : t('Walk to registration')} <Icon name="arrow" size={16}/>
     </button>}
     {onBack && <button onClick={onBack}>{t("Back")}</button>}

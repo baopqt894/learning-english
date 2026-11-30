@@ -64,7 +64,7 @@ import {CompetitionArena,type CompetitionView} from "./competition-arena";
 import { SportsJournal } from './sports-journal';
 import { FriendsButton, FriendsPanel, sendFriendsAction } from './friends-panel';
 import type { InvitedRace } from '@/lib/friends';
-import { COMPETITIONS, type SoloPracticeSelection } from '@/lib/competition-catalog';
+import { COMPETITIONS, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import { cadetLevel, completeChallenge } from '@/lib/challenge-xp';
 import { CHARACTER_PROFILES } from '@/lib/campus-character-profiles';
 import { CAMPUS_RESIDENTS, residentMeetingPoint } from '@/lib/campus-residents';
@@ -180,7 +180,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [quizHistory] = useState(() => createQuizHistory(account.id));
   const stationPass = progress.stationPass ?? null;
   const [competitionVenue,setCompetitionVenue]=useState<SportsVenueId>('pool');
-  const [practiceSelection, setPracticeSelection] = useState<SoloPracticeSelection | null>(null);
+  const [registrationSelection, setRegistrationSelection] = useState<RaceRegistrationSelection | null>(null);
   const [sportsJournal,setSportsJournal]=useState<'venues'|'daily'|null>(null);
   const [mobileHudOpen, setMobileHudOpen] = useState(false);
   const mobileHudTrigger = useRef<HTMLButtonElement>(null);
@@ -190,7 +190,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const registration=nearbySportsVenue(playerPosition.x,playerPosition.z);
   const deskTrigger=useRef<HTMLButtonElement>(null);
   const closeSwim=useCallback(()=>{
-    setSwimOpen(false);setCompetitionView(null);setPracticeSelection(null);
+    setSwimOpen(false);setCompetitionView(null);setRegistrationSelection(null);
     requestAnimationFrame(()=>deskTrigger.current?.focus());
   },[]);
   useEffect(()=>{
@@ -656,8 +656,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
       recordResidentTask(progress, { type: 'visit', zone: 'classrooms' });
     }
   }, [positionTracker, progress, recordResidentTask]);
-  const walkToRegistration = (venue:SportsVenueId, selection:SoloPracticeSelection | null = null) => {
-    setPracticeSelection(selection);
+  const walkToRegistration = (venue:SportsVenueId, selection:RaceRegistrationSelection | null = null) => {
+    setRegistrationSelection(selection);
     setSportsJournal(null);
     setMobileHudOpen(false);
     setAtlasOpen(false);
@@ -682,7 +682,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setHint(false);
     capture.cancel();
     stopSpeech();
-    requestAnimationFrame(()=>worldRef.current?.goToZone(zoneId));
+    requestAnimationFrame(()=>runWhenReady(world => world.goToZone(zoneId)));
     setNotice(
       zoneId === 'language' ? t('Walk to a headset, then listen and repeat.') : zoneId === 'computer' ? t("Walk to a computer, then use it to take an English test.") : WORKSHOPS.some(b => b.kind === zoneId) ? t("Follow the path inside and start the lesson.") : zoneId === "garden" ? t("Walk through the pavilion door, then read at the table.") : t('Walk to')+' '+t(zone.english)+(['livestock','training','fish-pond'].includes(zone.id)?' · '+t('Use the marked practice stations.'):''),
     );
@@ -911,7 +911,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
 
   const npcLine = talking ? conversationMessages.findLast(m => m.role === "npc")?.text || openingLine : '';
   const lineMeaning = dialogueMeaning(npcLine);
-  const deskPractice = practiceSelection && COMPETITIONS[practiceSelection.mode].station === competitionVenue ? practiceSelection : null;
+  const deskSelection = registrationSelection && COMPETITIONS[registrationSelection.mode].station === competitionVenue ? registrationSelection : null;
   const questTitle = quest.title.split(" · ")[1] || quest.title;
 
   return (
@@ -1147,15 +1147,15 @@ export function CampusGame({ account, onExpired, onLogout }: {
           } else openStationQuiz(station);
         }}
         onComplete={()=>completePlacePractice(Date.now())}/>}
-      {sportsJournal&&<SportsJournal kind={sportsJournal} day={day} progress={progress.daily} onClose={()=>setSportsJournal(null)} onWalk={walkToRegistration}/>}
+      {sportsJournal&&<SportsJournal kind={sportsJournal} day={day} progress={progress.daily} onClose={()=>setSportsJournal(null)} onWalk={walkToRegistration} onQuiz={()=>{setSportsJournal(null);goToZone('computer');}}/>}
       {friendsOpen&&<FriendsPanel username={account.username} onClose={()=>setFriendsOpen(false)} onRace={race=>{
         setInvitedRace(race);
         setFriendsOpen(false);
         walkToRegistration(COMPETITIONS[race.mode].station);
       }}/>}
       {swimOpen&&<CompetitionArena name={progress.name} avatar={progress.avatar} venue={competitionVenue} cadetRank={level.level} syncProgress={flush} quizHistory={quizHistory}
-        practiceSelection={deskPractice}
-        invitation={!deskPractice && invitedRace && COMPETITIONS[invitedRace.mode].station === competitionVenue ? invitedRace : null}
+        registrationSelection={deskSelection}
+        invitation={!deskSelection && invitedRace && COMPETITIONS[invitedRace.mode].station === competitionVenue ? invitedRace : null}
         onInvitationJoined={id=>{
           setInvitedRace(previous=>previous?.id===id?null:previous);
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});

@@ -3,8 +3,8 @@ import type { SportsVenueId } from './sports-layout.ts';
 const DAY = 86_400_000;
 const VIETNAM_OFFSET = 7 * 3_600_000;
 export const campusDay = (time: number) => Math.floor((time + VIETNAM_OFFSET) / DAY);
-export const campusDayLabel = (day: number) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(day * DAY);
+export const campusDayLabel = (day: number, language: 'en' | 'vi' = 'en') =>
+  new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(day * DAY);
 
 export type DailyMissionId = 'course' | 'streak' | 'practice' | 'team-finish' | 'team-english';
 export type DailyProgress = { day: number; completed: DailyMissionId[]; pastXP: number };
@@ -14,10 +14,10 @@ export function dailyMissions(day: number) {
   const venue = day % 2 === 0 ? 'pool' : 'track';
   return [
     { id: 'course', title: venue === 'pool' ? 'Make a splash' : 'Take to the track', description: venue === 'pool' ? 'Finish a swim. Practice and online races both count.' : 'Finish a sprint or hurdle race in either mode.', xp: 20, venue },
-    { id: 'streak', title: 'On a roll', description: 'Get 3 English answers right in a row in one race.', xp: 25, venue: null },
+    { id: 'streak', title: 'On a roll', description: 'Get 3 English answers right in a row, then finish the race.', xp: 25, venue: null },
     { id: 'practice', title: 'Words around campus', description: 'Pass an English quiz or complete the balance challenge.', xp: 15, venue: null },
-    { id: 'team-finish', title: 'Finish together', description: 'You and a friend must both finish the same online race.', xp: 25, venue: null, team: true },
-    { id: 'team-english', title: 'Team English', description: 'Finish an online race with a friend. Get at least 3 answers right each.', xp: 35, venue: null, team: true },
+    { id: 'team-finish', title: 'Finish together', description: 'Share a room code or invite a friend. Stay until you and another player finish the same race.', xp: 25, venue: null, team: true },
+    { id: 'team-english', title: 'Team English', description: 'Finish the same online race. You and another player must each get 3 answers right in a row.', xp: 35, venue: null, team: true },
   ] as const;
 }
 

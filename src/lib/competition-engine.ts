@@ -106,7 +106,9 @@ export function raceTeamProgress(room: CompetitionRoom | null, playerId?: string
  const self = humans.find(member => member.id === playerId);
  const teammates = humans.filter(member => member.id !== playerId);
  if (!self || !teammates.length) return none;
- const qualified = (member: CompetitionMember) => member.answers.filter(answer => answer.correct).length >= 3;
+ const qualified = (member: CompetitionMember) => room.round?.swimPacing === 3
+   ? member.answers.some(answer => answer.streak >= 3)
+   : member.answers.filter(answer => answer.correct).length >= 3;
  return { together: true, threeEach: qualified(self) && teammates.some(qualified) };
 }
 

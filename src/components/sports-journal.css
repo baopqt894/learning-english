@@ -20,6 +20,18 @@
   padding-bottom: 17px;
   border-bottom: 1px solid #bfbda5;
 }
+.sports-mission-journal {
+  padding-top: 0;
+  scroll-padding-top: 100px;
+  overscroll-behavior: contain;
+}
+.sports-mission-journal header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 14px 10px;
+  background: #f5edda;
+}
 .campus-shell .sports-backdrop .sports-journal h2 {
   margin: 0;
   color: #17392e;

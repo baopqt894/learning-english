@@ -4,7 +4,7 @@ import { useStudent } from './student-support';
 import { useEffect, useState } from 'react';
 import type { LearningBoard } from '@/lib/learning-standings';
 import { CompetitionRecordBoard } from './competition-record-board';
-import type { SoloPracticeSelection } from '@/lib/competition-catalog';
+import type { RaceRegistrationSelection } from '@/lib/competition-catalog';
 import { PersonalStanding, RankingAvatar } from './ranking-identity';
 import { Icon } from './icon';
 import './campus-rankings.css';
@@ -47,7 +47,7 @@ function ChallengeStandings({ flush, avatar, nickname }: { flush: () => Promise<
   </>;
 }
 
-export function CampusLeaderboards({ flush, avatar, nickname, cadetRank, onPractice, onClose }: { flush: () => Promise<boolean>; avatar: number; nickname: string; cadetRank: number; onPractice: (selection: SoloPracticeSelection) => void; onClose: () => void }) {
+export function CampusLeaderboards({ flush, avatar, nickname, cadetRank, onPractice, onClose }: { flush: () => Promise<boolean>; avatar: number; nickname: string; cadetRank: number; onPractice: (selection: RaceRegistrationSelection) => void; onClose: () => void }) {
   const { settings, t } = useStudent();
   const [tab, setTab] = useState<'learning' | 'race'>('learning');
   return <div className="modal-backdrop"><section className="campus-rankings" role="dialog" aria-modal="true" aria-labelledby="rank-title" lang={settings.language}>

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createCompetitionEngine} from '../src/lib/competition-server.ts';
-import {raceQuestion,openedAt} from '../src/lib/competition-engine.ts';
+import {raceQuestion,openedAt,raceTeamProgress} from '../src/lib/competition-engine.ts';
 const reply=(q,correct=true)=>q.kind==='fill'?{text:correct?q.choices[q.answer]:'incorrect'}:{choice:correct?q.answer:(q.answer+1)%q.choices.length};
 const { roomAction, roomSnapshot } = createCompetitionEngine();
 let now=1_800_000_000_000;const create=(mode='sprint')=>roomAction({action:'create',mode,name:'Host'},now+=100_000);
@@ -32,6 +32,34 @@ test('leaving and disconnected racers are replaced by bots without changing comp
  r=roomAction({action:'leave',code:a.room.code,token:b.token},now+5000).room;assert.equal(r.members.find(m=>m.id===b.playerId).kind,'bot');
  const v=roomSnapshot(a.room.code,a.token,now+20000);for(const m of v.members)for(let i=1;i<m.answers.length;i++)assert.ok(m.answers[i].at>m.answers[i-1].at);
 });
+test('leaving after the finish preserves human team credit and frees the seat for the next lobby', () => {
+ const host = create(), code = host.room.code;
+ const guest = roomAction({action: 'join', code}, now + 1);
+ roomAction({action: 'ready', code, token: guest.token, ready: true}, now + 2);
+ let room = roomAction({action: 'start', code, token: host.token}, now + 3).room;
+ let tick = now + 3100;
+ function answer(seat) {
+  const member = room.members.find(m => m.id === seat.playerId);
+  room = roomAction({action: 'answer', code, token: seat.token, roundId: room.round.id,
+   questionIndex: member.answers.length, ...reply(raceQuestion(room, member))}, tick).room;
+ }
+ for (let i = 0; i < 10; i++) {
+  answer(host);
+  if (i < 9) answer(guest);
+  tick += 2000;
+ }
+ room = roomAction({action: 'leave', code, token: host.token}, tick).room;
+ assert.equal(room.hostId, guest.playerId);
+ assert.equal(room.members.find(m => m.id === host.playerId).kind, 'human');
+ assert.throws(() => roomSnapshot(code, host.token, tick), /seat/);
+ answer(guest);
+ room = roomSnapshot(code, guest.token, tick + 3000);
+ assert.deepEqual(raceTeamProgress(room, guest.playerId), {together: true, threeEach: true});
+ const lobby = roomAction({action: 'lobby', code, token: guest.token}, tick + 120000).room;
+ assert.equal(lobby.members.some(m => m.id === host.playerId), false);
+ assert.equal(lobby.hostId, guest.playerId);
+});
+
 test('a new human can host an abandoned waiting room instead of leaving it permanently without a host',()=>{
  const a=create();roomAction({action:'leave',code:a.room.code,token:a.token},now+1);
  const b=roomAction({action:'join',code:a.room.code,name:'New host'},now+2);assert.equal(b.room.hostId,b.playerId);
