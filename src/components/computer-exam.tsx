@@ -8,8 +8,8 @@ import { useStudent } from './student-support';
 import { Icon } from './icon';
 import './place-practice.css';
 
-export function ComputerExam({station, equipment, onOperate, tier, items, best, onFinish, onClose}:{
-  station:string; equipment?:EquipmentName; onOperate?:(value:string)=>void; tier:EnglishTier; items:(ExamItem & {instruction?:string})[]; best?:number; onFinish:(correct:number)=>void; onClose:()=>void;
+export function ComputerExam({station, equipment, onOperate, tier, items, best, initialAnswers, onSave, onRestart, onFinish, onClose}:{
+  station:string; equipment?:EquipmentName; onOperate?:(value:string)=>void; tier:EnglishTier; items:(ExamItem & {instruction?:string})[]; best?:number; initialAnswers?:string[]; onSave?:(answers:string[])=>void; onRestart?:()=>void; onFinish:(correct:number,answers:string[])=>void; onClose:()=>void;
 }) {
   const {t,settings} = useStudent();
   const instrument=useRef<AudioContext|null>(null);
@@ -42,7 +42,7 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
       });
     }).catch(()=>{});
   }
-  const [answers,setAnswers] = useState<string[]>([]);
+  const [answers,setAnswers] = useState<string[]>(initialAnswers??[]);
   const [draft,setDraft] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const submitted = useRef(-1);
@@ -59,9 +59,12 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
       if (!draft.trim() || submitted.current===step) return;
       submitted.current=step;
       const answer=draft.trim();
-      setAnswers([...answers,answer]); setDraft('');
-      if(step+1===items.length) onFinish(score+Number(examAnswerMatches(item,answer)));
+      const updated=[...answers,answer];
+      setAnswers(updated); setDraft('');
+      if(step+1===items.length) onFinish(score+Number(examAnswerMatches(item,answer)),updated);
+      else onSave?.(updated);
     }}>
+      {!equipment && step===0 && <p>{t('Each time you choose Next, your answer is saved.')}</p>}
       {step===0 && best!==undefined && <p>{t('Personal best')} · {best}/{items.length}{equipment?'':' ('+tier+')'}</p>}
       {item.instruction && <div className="equipment-order"><span>{t('Work order')} {Math.floor(step/2)+1}/2</span>
         <p lang="en">{item.instruction}</p><button type="button" onClick={()=>{
@@ -83,7 +86,12 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
         <p lang="en"><strong>{q.prompt}</strong></p><p>{t('Your answer')} · {answers[i]}</p>
         {!examAnswerMatches(q,answers[i]) && <p>{t('Correct answer')} · <strong lang="en">{q.answer}</strong></p>}
         <p lang="en">{q.explanation}</p></li>)}</ol></details>
-      <button className="practice-primary" onClick={onClose}>{t('Back to classroom')}</button>
+      <div className="exam-result-actions">
+        <button className="practice-primary" onClick={onClose}>{t('Back to classroom')}</button>
+        {onRestart && <button type="button" onClick={()=>{
+          submitted.current=-1; setAnswers([]); setDraft(''); onRestart();
+        }}>{t('Start another test')}</button>}
+      </div>
     </>}
   </section></div>;
 }

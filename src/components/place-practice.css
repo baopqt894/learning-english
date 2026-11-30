@@ -97,3 +97,6 @@
 .companion-current progress{accent-color:#42765a;width:7em;max-width:100%}
 .companion-road{padding:0;margin:14px 0 0;list-style:none}.companion-road li{border-radius:8px;font-size:.85rem}
 .companion-road [aria-current=step]{outline:2px solid #58755a}
+
+.exam-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.exam-result-actions .practice-primary { margin-top: 0; }

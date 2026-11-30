@@ -7,7 +7,7 @@ import { adoptCompanion, companionGrowth } from '@/lib/campus-companion';
 import { SongChallenge, CompanionPanel } from './campus-club';
 import { equipmentRound } from '@/lib/equipment-lessons';
 import { ComputerExam } from './computer-exam';
-import { computerExamRound, type ExamItem } from '@/lib/computer-exam';
+import { attemptItems, computerAttempt, computerExamRound, type ExamItem } from '@/lib/computer-exam';
 import { ListeningLab } from './listening-lab';
 import { song } from '@/lib/music-room-song';
 import { listeningBank, listeningRound, restoreListeningDraft, roundScore, type ListeningDraft, type LabRecord, type ListeningLine } from '@/lib/listening-lab';
@@ -175,7 +175,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [songOpen,setSongOpen]=useState(false);
   const [companionOpen,setCompanionOpen]=useState(false);
   const [equipmentSetting,setEquipmentSetting]=useState('');
-  const [exam,setExam] = useState<{station:string;equipment?:EquipmentName;tier:EnglishTier;items:ExamItem[]}|null>(null);
+  const [exam,setExam] = useState<{station:string;equipment?:EquipmentName;tier:EnglishTier;items:ExamItem[];initialAnswers?:string[]}|null>(null);
   const [levelMissionTravel, setLevelMissionTravel] = useState<LevelMissionId | null>(null);
   const [quizHistory] = useState(() => createQuizHistory(account.id));
   const stationPass = progress.stationPass ?? null;
@@ -455,10 +455,20 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const position = worldRef.current?.currentPosition();
     const station = position && nearbyExamStation(position);
     if (!station || exam) return;
+    const attempt = progress.computerAttempt;
+    const items = attempt && attemptItems(attempt);
+    if (attempt && items) {
+      setExam({station:station.id,tier:attempt.tier,items,initialAnswers:attempt.answers});
+    } else startComputerExam(station.id);
+  }
+  function startComputerExam(station:string) {
     const key = 'computer-exam/' + tier;
-    const items = computerExamRound(tier, quizHistory.previous(key));
+    const last = progress.computerAttempt;
+    const previous = last?.tier === tier ? last.questions.map(q=>q.prompt) : [];
+    const items = computerExamRound(tier, [...quizHistory.previous(key), ...previous]);
     quizHistory.record(key, items.map(q=>q.prompt));
-    setExam({station:station.id,tier,items});
+    setExam({station,tier,items});
+    saveProgress({...progress,computerAttempt:computerAttempt(tier,items,[])});
   }
   function openEquipment() {
     const position=worldRef.current?.currentPosition();
@@ -470,7 +480,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setEquipmentSetting('');
     setExam({station:station.name,equipment:station.name,tier,items});
   }
-  function finishComputerExam(correct:number) {
+  function finishComputerExam(correct:number, answers:string[]) {
     if (!exam) return;
     if (exam.equipment) {
       const name=exam.equipment;
@@ -480,7 +490,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       return;
     }
     const best = Math.max(progress.computerExams?.[exam.tier]?.best ?? 0, correct);
-    saveReward({...progress, computerExams:{...progress.computerExams,[exam.tier]:{last:correct,best}},
+    saveReward({...progress, computerAttempt:computerAttempt(exam.tier,exam.items,answers), computerExams:{...progress.computerExams,[exam.tier]:{last:correct,best}},
       daily:classroomDaily(progress.daily,campusDay(Date.now()),correct,exam.items.length)});
   }
   function openPlacePractice(request: PracticeRequest) {
@@ -1134,7 +1144,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
         songBest:Math.max(progress.songBest??0,score), challenges:passedClassroomQuiz(score,song.questions.length)?completeChallenge(progress.challenges,'song/twinkle'):progress.challenges,
         daily:classroomDaily(progress.daily,campusDay(Date.now()),score,song.questions.length)})}/>}
       {lab && <ListeningLab station={lab.station} items={lab.items} initialDraft={lab.draft} onSave={listeningDraft=>saveProgress({...progress,listeningDraft})} previous={progress.listeningLab?.[lab.items[0].tier]} onFinish={finishListeningLab} onExit={()=>setLab(null)}/>}
-      {exam && <ComputerExam station={exam.station} equipment={exam.equipment} onOperate={setEquipmentSetting} tier={exam.tier} items={exam.items} best={exam.equipment ? progress.equipmentScores?.[exam.equipment]?.best : progress.computerExams?.[exam.tier]?.best} onFinish={finishComputerExam} onClose={()=>setExam(null)}/>}
+      {exam && <ComputerExam initialAnswers={exam.initialAnswers}
+        onSave={exam.equipment ? undefined : answers=>saveProgress({...progress,computerAttempt:computerAttempt(exam.tier,exam.items,answers)})}
+        onRestart={exam.equipment ? undefined : ()=>startComputerExam(exam.station)} station={exam.station} equipment={exam.equipment} onOperate={setEquipmentSetting} tier={exam.tier} items={exam.items} best={exam.equipment ? progress.equipmentScores?.[exam.equipment]?.best : progress.computerExams?.[exam.tier]?.best} onFinish={finishComputerExam} onClose={()=>setExam(null)}/>}
       {placePractice&&<PlacePractice key={`${placePractice.area}-${placePractice.feeding??placePractice.work??placePractice.station??placePractice.resident??''}`}
         area={placePractice.area} feeding={placePractice.feeding} care={progress.pets??{}}
         mission={placePractice.mission} resident={placePractice.resident} tier={placePractice.tier} questions={placePractice.questions}

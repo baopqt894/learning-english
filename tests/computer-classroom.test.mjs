@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {computerLab, computerDesks, computerStorage, computerWorld, examStations, nearbyExamStation} from '../src/lib/learning-room-layout.ts';
 import {EXPLORATION_ZONES, canWalkCampus, canWalkSegment, findCampusPath} from '../src/lib/campus-map.ts';
-import {computerExamRound, examAnswerMatches, restoreExamRecords} from '../src/lib/computer-exam.ts';
+import {attemptItems, computerAttempt, restoreComputerAttempt, computerExamRound, examAnswerMatches, restoreExamRecords} from '../src/lib/computer-exam.ts';
 import {freshProgress,restoreProgress} from '../src/lib/game.ts';
 
 test('all 32 desktop stations in the four-by-four grid are reachable from the classroom door', () => {
@@ -64,4 +64,25 @@ test('completed scores round-trip through account saves; invalid scores are disc
   assert.deepEqual(restoreProgress(JSON.stringify({...freshProgress(),computerExams:record})).computerExams,record);
   assert.equal(restoreExamRecords({A2:{best:9,last:1},B1:{best:1,last:2}}),undefined);
   assert.equal(restoreProgress(JSON.stringify(freshProgress())).computerExams,undefined);
+});
+
+test('an interrupted exam restores the same options and submitted answers; completed reviews survive reload',()=>{
+  for (const tier of ['A1','A2','B1']) {
+    const items=computerExamRound(tier,[]);
+    const answers=items.map(q=>q.options?.at(-1) ?? 'my answer');
+    for (const count of [0,2,6]) {
+      const attempt=computerAttempt(tier,items,answers.slice(0,count));
+      const saved=restoreProgress(JSON.stringify({...freshProgress(),computerAttempt:attempt}));
+      assert.deepEqual(saved.computerAttempt,attempt);
+      assert.deepEqual(attemptItems(saved.computerAttempt),items);
+    }
+    const attempt=computerAttempt(tier,items,answers);
+    const index=items.findIndex(q=>q.options);
+    const changed=structuredClone(attempt);
+    changed.questions[index].options[0]='unknown';
+    assert.equal(restoreComputerAttempt(changed),undefined);
+    assert.equal(restoreComputerAttempt({...attempt,answers: [...answers,'extra']}),undefined);
+    assert.equal(restoreComputerAttempt({...attempt,questions:[...attempt.questions.slice(1), null]}),undefined);
+    assert.equal(restoreComputerAttempt({...attempt,tier:'invalid'}),undefined);
+  }
 });
