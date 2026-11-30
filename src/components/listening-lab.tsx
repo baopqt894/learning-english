@@ -56,12 +56,12 @@ function RepeatLine({item,reply,onAnswer,next,last}:{item:ListeningLine;reply?:L
   return <>
     <div className="listening-deck" data-playing={playing}>
       <div className="listening-deck-title"><Icon name="headphones" size={25}/><div>
-        <small>{t('Step 1 · Listen')}</small><h3 aria-live="polite">{t(playing?'Playing the recording':time>0 && time<duration?'Audio paused':ready?'Recording complete':'Listen to the sentence')}</h3>
+        <small>{t('Step 1 · Listen')}</small><h3 aria-live="polite">{t(playing?'Playing the recording':time>0 && time<duration?'Audio paused':reply && time===0?'Ready to replay':ready?'Recording complete':'Listen to the sentence')}</h3>
       </div></div>
       <audio ref={audio} src={missionAudioPath(item.id)} preload="auto" onLoadedMetadata={e=>setDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0)}
         onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlaying={()=>{setError(false);setPlaying(true);}}
         onPause={()=>setPlaying(false)} onEnded={()=>{setPlaying(false);setReady(true);}} onError={()=>{setPlaying(false);setError(true);}}/>
-      <div className="listening-timeline"><progress value={time} max={duration||1} aria-label={t('Recording progress')}/><span>{clock(time)} / {clock(duration)}</span></div>
+      <div className="listening-timeline"><progress value={time} max={duration||1} aria-label={t('Recording progress')}/><span>{duration>0 ? clock(time)+' / '+clock(duration) : '—'}</span></div>
       <div className="listening-controls"><button type="button" className="practice-audio-button" disabled={mic} onClick={()=>play()}><Icon name="sound" size={17}/>{t(playing?'Pause audio':time>0 && time<duration?'Resume audio':ready?'Listen again':'Listen')}</button>
       {time>0 && (playing || time<duration) && <button className="practice-text-action" type="button" disabled={mic} onClick={()=>play(true)}>{t('Restart recording')}</button>}</div>
     </div>
@@ -91,7 +91,7 @@ export function ListeningLab({station,items,initialDraft,onSave,previous,onFinis
   const [review,setReview]=useState(false);
   const current=items[replies.length];
   return <div className="practice-backdrop language-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="listening-title" className="practice-modal language-session">
-    <header><div><h2 id="listening-title">{t('Headset practice')}</h2><div className="practice-header-progress">{station} · {tier}
+    <header><div><h2 id="listening-title">{t('Headset practice')}</h2><div className="practice-header-progress">{t('Headset desk')} {station} · {t('English level')} {tier}
       {!review && !result && current && <><span>{t('Sentence')} {replies.length+1}/{items.length}</span><progress value={replies.length} max={items.length}/></>}
     </div></div><button aria-label={t('Close')} onClick={onExit}><Icon name="close"/></button></header>
     {review && previous ? <><button onClick={()=>setReview(false)}>{t('Back to practice')}</button><Review record={previous}/></>
