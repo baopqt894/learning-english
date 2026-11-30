@@ -85,3 +85,27 @@ test('only the lobby host changes difficulty and guests confirm readiness at the
   assert.equal(started.round.order.length, 10);
   assert.throws(() => setLevel(host, 'beginner'), /before the race/);
 });
+
+test('written race review resumes only for the same round and learner in this tab', async () => {
+  const {createRaceWrittenReview} = await import('../src/lib/race-written-review.ts');
+  const storage = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable:true, value:{
+    getItem:key=>storage.get(key), setItem:(key,value)=>storage.set(key,value),
+  }});
+  try {
+    const review = createRaceWrittenReview();
+    review.remember('round-1','learner-1',4,'libary');
+    review.remember('round-1','learner-1',10,'library');
+    assert.deepEqual(createRaceWrittenReview().words('round-1','learner-1'),{4:'libary',10:'library'});
+    assert.deepEqual(createRaceWrittenReview().words('round-2','learner-1'),{});
+    assert.deepEqual(createRaceWrittenReview().words('round-1','learner-2'),{});
+    Object.defineProperty(globalThis,'sessionStorage',{configurable:true,get(){throw new Error('Storage unavailable');}});
+    const memory = createRaceWrittenReview();
+    memory.remember('round-2','learner-1',0,'gate');
+    assert.deepEqual(memory.words('round-2','learner-1'),{0:'gate'});
+  } finally {
+    if (original) Object.defineProperty(globalThis,'sessionStorage',original);
+    else delete globalThis.sessionStorage;
+  }
+});

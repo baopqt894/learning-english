@@ -200,3 +200,9 @@ Khi làm xong, học sinh ôn nhanh với NPC ở điểm cuối và nhận XP. 
 Trên máy dùng cảm ứng làm con trỏ chính hoặc trình duyệt bật tiết kiệm dữ liệu, sân 3D dùng bộ texture nhẹ của cùng 17 nhân vật. Ba ảnh màu, bề mặt và pháp tuyến chiếm tổng cộng 745.174 byte. Bộ gốc dùng trên máy tính là 8.886.074 byte. Các con số này chỉ tính texture, chưa gồm hình khối hay các khu trong trường.
 
 Nếu em chọn **Vào chơi bằng bản đồ nhẹ** khi sân đang tải, game dừng tải nhân vật để dành đường truyền cho bài học. Em vẫn có thể chạm nhiệm vụ để đi đến nơi và bắt đầu làm bài.
+
+### Ôn tiếng Anh sau cuộc đua
+
+Khi đã về đích, chọn **Xem lại câu trả lời**. Nếu có lượt sai hoặc hết giờ, mục **Lượt cần ôn** hiện trước. Chọn **Tất cả lượt** để xem cả câu trả lời đúng và lần thử lại theo thứ tự. Với bài điền từ, em có thể so sánh từ mình gõ với đáp án. Từ đã gõ được giữ riêng trong tab hiện tại cho cuộc đua đó.
+
+Với bài nghe, phát lại đoạn ghi âm rồi chọn **Đọc lời thoại** để đối chiếu. Khi đóng mục ôn hoặc mở một đoạn khác, âm thanh đang phát sẽ dừng.

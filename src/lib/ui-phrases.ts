@@ -526,6 +526,8 @@ export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Invite friends", "Mời bạn"],
   ["Start race", "Bắt đầu đua"],
   ["Waiting for the host to start…", "Chờ chủ phòng bắt đầu…"],
+  ["Missed attempts", "Lượt cần ôn"],
+  ["All attempts", "Tất cả lượt"],
   ["Review your answers", "Xem lại câu trả lời"],
   ["Correct:", "Đáp án:"],
   ["Back to registration", "Về bàn đăng ký"],

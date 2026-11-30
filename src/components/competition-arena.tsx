@@ -1,4 +1,6 @@
 'use client';
+import { RaceAnswerReview } from './race-answer-review';
+import { createRaceWrittenReview } from '@/lib/race-written-review';
 import { useStudent } from './student-support';
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -108,6 +110,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const calibrated = useRef(false);
   const socketAnswer = useRef<SendRoomAnswer|null>(null);
   const actionPending = useRef(false);
+  const [writtenReview] = useState(createRaceWrittenReview);
   const creditedRound = useRef<string | null>(null);
 
   useEffect(() => {
@@ -260,12 +263,21 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const act = useCallback((action: string, extra: Record<string, unknown> = {}) => perform(async () => {
     if (!session) return;
     const sent = Date.now();
+    function accept(packet: Packet) {
+      const {roundId, questionIndex, text} = extra;
+      if (action === 'answer' && typeof text === 'string' && typeof roundId === 'string' &&
+          packet.room.round?.id === roundId && typeof questionIndex === 'number' && session) {
+        const answer = packet.room.members.find(member => member.id === session.playerId)?.answers[questionIndex];
+        if (answer && answer.choice !== null) writtenReview.remember(roundId, session.playerId, questionIndex, text);
+      }
+      receive(packet, sent);
+    }
     if (action==='answer' && socketAnswer.current) {
-      try { receive(await socketAnswer.current(extra),sent); return; }
+      try { accept(await socketAnswer.current(extra)); return; }
       catch (reason) { if (!(reason instanceof SocketUnavailable)) throw reason; }
     }
-    receive(await post({ action, code: session.code, token: session.token, ...extra }), sent);
-  }), [session, receive, perform]);
+    accept(await post({ action, code: session.code, token: session.token, ...extra }));
+  }), [session, receive, perform, writtenReview]);
 
   const enter = (action: 'practice' | 'create' | 'join') => perform(async () => {
     if (action !== 'join' && !unlocked) throw new Error(`Reach Level ${TIER_LEVEL[tier]} to unlock ${tier} racing.`);
@@ -529,15 +541,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded.')}</p>
             : room.members.some(member => member.id !== me.id && member.kind === 'human' && !member.botAssisted)
               && room.phase === 'racing' && <p>{t('Stay here until your teammate finishes to earn team credit.')}</p>)}
-          <details>
-            <summary>{t("Review your answers")}</summary>
-            {me.answers.map((answer, i) => {
-              const prompt = raceQuestion(room, me, i);
-              return <article key={i}><strong>{answer.correct ? t('Correct') : t('Practise')} · {prompt.sentence}</strong>
-                <p>{answer.choice === null ? t('Time ran out.') : answer.choice === -1 ? t('Your entry did not match.') : `${t('Your answer')}: ${prompt.choices[answer.choice]}.`} {t("Correct:")} {prompt.choices[prompt.answer]}.</p><small>{prompt.explanation}</small>
-              </article>;
-            })}
-          </details>
+          {room.round && <RaceAnswerReview key={room.round.id} room={room} member={me} words={writtenReview.words(room.round.id, me.id)}/>}
           {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
           {isPractice ? <div className="swim-result-actions">
             <button className="swim-primary" disabled={busy} onClick={() => void exit(true)}>{t("Back to registration")}</button>

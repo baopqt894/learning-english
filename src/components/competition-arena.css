@@ -117,3 +117,11 @@
 .race-word-gap button {padding:8px 13px;border-radius:6px;background:#efd48f;color:#17392e;font-weight:700}
 
 .competition-arena .swim-question-meta .race-pace-active { color: #ffe29a; background: #405338; border-radius: 5px; padding: 2px 6px; }
+
+.swim-results .race-review-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0 10px; }
+.race-review-filter button[aria-pressed=true] { background: #395743; border-color: #f0cb82; }
+.swim-results .race-answer-review article { overflow-wrap: anywhere; }
+.race-answer-review .race-review-meta, .race-answer-review article > strong { display: block; margin-bottom: 5px; }
+.race-answer-review audio { display: block; width: 100%; margin: 8px 0; }
+.swim-results .race-review-transcript { margin: 3px 0; }
+.swim-results .race-review-transcript summary { width: fit-content; padding: 8px 0; }
