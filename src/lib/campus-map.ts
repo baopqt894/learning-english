@@ -302,6 +302,41 @@ export function canWalkSegment(a: MapPoint, b: MapPoint) {
   return true;
 }
 
+/** Distance per frame follows elapsed time; a resumed tab never catches up its entire absence. */
+export function campusTravelSeconds(elapsed: number) {
+  return Math.min(.35, Math.max(0, elapsed));
+}
+
+export function moveCampusAvatar(position: MapPoint, dx: number, dz: number, elapsed: number, running: boolean) {
+  const magnitude = Math.hypot(dx, dz);
+  const distance = campusTravelSeconds(elapsed) * (running ? 9 : 5);
+  if (!magnitude || !distance) return;
+  const moveX = dx / magnitude * distance, moveZ = dz / magnitude * distance;
+  const target = {x: position.x + moveX, z: position.z + moveZ};
+  if (canWalkSegment(position, target)) {
+    position.x = target.x;
+    position.z = target.z;
+    return;
+  }
+  // Resolve contact in short steps so diagonal input can slide along a wall or past a corner.
+  const steps = Math.ceil(distance / .25);
+  const stepX = moveX / steps, stepZ = moveZ / steps;
+  for (let i = 0; i < steps; i++) {
+    target.x = position.x + stepX;
+    target.z = position.z + stepZ;
+    if (!canWalkSegment(position, target)) {
+      target.z = position.z;
+      if (!stepX || !canWalkSegment(position, target)) {
+        target.x = position.x;
+        target.z += stepZ;
+        if (!stepZ || !canWalkSegment(position, target)) break;
+      }
+    }
+    position.x = target.x;
+    position.z = target.z;
+  }
+}
+
 /** Follow the planned segments exactly, including tight turns along walls. */
 export function advanceCampusRoute(position: MapPoint, route: MapPoint[], budget: number) {
   while (route.length && budget > 0) {

@@ -11,6 +11,7 @@ import {
   canWalkSegment,
   findCampusPath,
   advanceCampusRoute,
+  moveCampusAvatar,
   campusAreaName,
 } from "../src/lib/campus-map.ts";
 
@@ -104,4 +105,28 @@ test("the registration approaches use their own English practice area", () => {
   assert.equal(campusAreaName(SPORTS_VENUES.pool.approach), 'Hồ bơi');
   assert.equal(campusAreaName(SPORTS_VENUES.field.approach), 'Sân trò chơi tiếng Anh');
   assert.equal(campusAreaName({ x: 0, z: -36 }), 'Sân tập');
+});
+
+test('keyboard travel keeps walk and run speeds at 5, 12 and 60 FPS including diagonal input', () => {
+  for (const fps of [5,12,60]) for (const running of [false,true]) {
+    const p = {x:8,z:74};
+    for (let i=0; i<fps; i++) moveCampusAvatar(p,1,1,1/fps,running);
+    assert.ok(Math.abs(Math.hypot(p.x-8,p.z-74) - (running ? 9 : 5)) < 1e-8);
+  }
+  const paused = {x:8,z:74};
+  moveCampusAvatar(paused,1,0,90,true);
+  assert.ok(Math.abs(paused.x - 8 - .35*9) < 1e-8);
+});
+
+test('a long keyboard frame cannot cross a narrow wall and diagonal movement slides beside it', () => {
+  const start = {x:-21.83,z:-93};
+  const across = {x:start.x + 2,z:start.z};
+  assert.ok(canWalkCampus(start.x,start.z) && canWalkCampus(across.x,across.z));
+  assert.equal(canWalkSegment(start,across),false);
+  const p = {...start};
+  moveCampusAvatar(p,1,0,.35,true);
+  assert.deepEqual(p,start);
+  moveCampusAvatar(p,1,1,.2,true);
+  assert.equal(p.x,start.x);
+  assert.ok(p.z > start.z + 1 && canWalkCampus(p.x,p.z));
 });

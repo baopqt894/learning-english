@@ -50,7 +50,7 @@ import { PHOTO_LIGHTS, photoCrop, type PhotoAdjustment, type PhotoCapture, type 
 import {
   EXPANSION_BUILDINGS, MAP_BOUNDS, STUDY_APPROACH, STUDY_POSITION,
   EXPLORATION_ZONES,
-  canWalkCampus, canWalkSegment,
+  campusTravelSeconds, canWalkSegment, moveCampusAvatar,
   campusAreaName,
   campusFloorHeight,
   findCampusPath,
@@ -614,7 +614,6 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const cameraRight = new THREE.Vector3();
     const pointer = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
-    const canWalk = canWalkCampus;
     const resumeFollowing = () => {
       followPlayer = true;
       if (overviewMode) {
@@ -1179,6 +1178,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       } else controls.update();
       const pos = player.group.position;
       const lastX = pos.x, lastZ = pos.z;
+      const running = keys.has("shift") || (runToDestination && route.length > 0);
       if (callbacks.current.enabled && !photoSession && !holdingWork && !districtActive && !residentSession) {
         const horizontal = Number(keys.has("d") || keys.has("arrowright")) -
           Number(keys.has("a") || keys.has("arrowleft"));
@@ -1191,12 +1191,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           cameraRight.crossVectors(cameraForward, camera.up).normalize();
           const dx = horizontal * cameraRight.x + vertical * cameraForward.x;
           const dz = horizontal * cameraRight.z + vertical * cameraForward.z;
-          const step = dt * (keys.has("shift") ? 9 : 5) / Math.hypot(dx, dz);
-          const nextX = pos.x + dx * step, nextZ = pos.z + dz * step;
-          if (canWalk(nextX, nextZ)) { pos.x = nextX; pos.z = nextZ; }
-          else if (canWalk(nextX, pos.z)) pos.x = nextX;
-          else if (canWalk(pos.x, nextZ)) pos.z = nextZ;
-        } else if (route.length) advanceCampusRoute(pos, route, Math.min(frameSeconds, .35) * (runToDestination || keys.has("shift") ? 9 : 6));
+          moveCampusAvatar(pos, dx, dz, frameSeconds, keys.has("shift"));
+        } else if (route.length) advanceCampusRoute(pos, route, campusTravelSeconds(frameSeconds) * (running ? 9 : 6));
       }
       const distanceMoved = Math.hypot(pos.x - lastX, pos.z - lastZ);
       const moving = distanceMoved > 0;
@@ -1209,7 +1205,6 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       pos.y = campusFloorHeight(pos);
       follower.update(callbacks.current.companion,callbacks.current.companionLevel??1,pos,player.group.rotation.y,dt,time,reducedMotion.matches,!!callbacks.current.activeEquipment || !!callbacks.current.swimOpen);
       movementBlend = THREE.MathUtils.lerp(movementBlend, moving ? 1 : 0, 1 - Math.exp(-dt * 12));
-      const running = keys.has("shift") || (runToDestination && route.length > 0);
       if (moving) lastTravelGait = running ? 'run' : 'walk';
       animateCharacter(player,time/1000,false,reducedMotion.matches);
       runBlend = reducedMotion.matches ? 0 : THREE.MathUtils.damp(runBlend, running ? movementBlend : 0, 12, dt);

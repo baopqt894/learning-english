@@ -10,6 +10,8 @@ Trên HUD, học sinh nhấn nhiệm vụ chính để đi tới địa điểm.
 
 Nếu màn chuẩn bị sân 3D tải chậm, em có thể chọn **Vào chơi bằng bản đồ nhẹ**. Trên bản đồ này, chạm đích đến để di chuyển, chọn dụng cụ rồi giữ nút làm việc như trong sân 3D.
 
+Trong sân 3D, dùng **WASD** hoặc **các phím mũi tên** để đi bộ và giữ thêm **Shift** để chạy. Nhấn phím di chuyển cũng giúp em rời lộ trình tự động để tự chọn hướng.
+
 **Nhận và trả nhiệm vụ.** Chạm vào tên nhiệm vụ trên màn hình để đi đến người giao. Tại nơi hẹn, chọn **Nhận nhiệm vụ**. Sau năm câu điền từ, nhật ký cho biết cần làm thực hành hay đã có thể nộp báo cáo. Nếu đang ở khu khác khi đã đủ điều kiện, chọn **Quay lại nộp báo cáo** để về đúng nơi.
 
 **Tiếp tục thực hành.** Bài chuẩn bị ở nhà ở B và bài chuẩn bị ở vườn rau được lưu riêng. Sau khi làm xong ba câu và chọn bắt đầu thực hành, em có thể thoát game ngay. Lần sau, chạm nhiệm vụ để đến bước còn dang dở. Với nhiệm vụ cho ăn và ném phao, phần thưởng sau bài kiểm tra có hiệu lực năm phút tính từ lúc nhận. Tải lại trang trong thời gian đó, em vẫn có thể đến đúng máng ăn hoặc điểm ném phao và giữ nút để thực hiện.
