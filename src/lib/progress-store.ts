@@ -31,6 +31,8 @@ function writePending(key: string, revision: number, dirty: Progress | null) {
 export function useProgress(account: AccountSession, onExpired: () => void) {
   const [progress, setProgress] = useState(account.save.progress);
   const [sync, setSync] = useState<SyncStatus>('saved');
+  const [retryAt, setRetryAt] = useState(0);
+  const retryDelay = useRef(2000);
   const queue = useRef<Queue>({ revision: account.save.revision, dirty: null, flight: null, conflict: null });
   const cacheKey = `campus-pending-progress-${account.id}`;
 
@@ -39,11 +41,13 @@ export function useProgress(account: AccountSession, onExpired: () => void) {
     if (state.flight) return state.flight;
     if (state.conflict) return false;
     if (!state.dirty) return true;
+    setRetryAt(0);
     setSync('saving');
 
     const run = async () => {
       while (state.dirty) {
         const progress = state.dirty;
+        let retryable = true;
         try {
           const response = await fetch('/api/account', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -55,6 +59,7 @@ export function useProgress(account: AccountSession, onExpired: () => void) {
             onExpired();
             return false;
           }
+          retryable = response.status === 408 || response.status === 429 || response.status >= 500;
           const packet: { save?: SavedProgress; current?: SavedProgress } = await response.json();
           if (response.status === 409 && packet.current) {
             state.conflict = packet.current;
@@ -62,10 +67,15 @@ export function useProgress(account: AccountSession, onExpired: () => void) {
             return false;
           }
           if (!response.ok || !packet.save) throw new Error('Could not save');
+          retryDelay.current = 2000;
           state.revision = packet.save.revision;
           if (state.dirty === progress) state.dirty = null;
           writePending(cacheKey, state.revision, state.dirty);
         } catch {
+          if (retryable) {
+            setRetryAt(Date.now() + retryDelay.current);
+            retryDelay.current = Math.min(retryDelay.current * 2, 60_000);
+          }
           setSync('offline');
           return false;
         }
@@ -78,6 +88,19 @@ export function useProgress(account: AccountSession, onExpired: () => void) {
     try { return await state.flight; }
     finally { state.flight = null; }
   }, [cacheKey, onExpired]);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const retry = () => {
+      if (!document.hidden && navigator.onLine) void flush();
+    };
+    const timer = window.setTimeout(retry, Math.max(0, retryAt - Date.now()));
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [retryAt, flush]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

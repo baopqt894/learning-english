@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {listeningBank,roundScore,wordScore,type LabRecord,type LabReply,type ListeningLine} from '@/lib/listening-lab';
+import {listeningBank,roundScore,wordScore,type ListeningDraft,type LabRecord,type LabReply,type ListeningLine} from '@/lib/listening-lab';
 import {missionAudioPath} from '@/lib/mission-exercises';
 import {SpeechRepeat} from './speech-repeat';
 import {useStudent} from './student-support';
@@ -32,14 +32,19 @@ function Review({record}:{record:LabRecord}){
   </article>;
 }
 
-function RepeatLine({item,next,last}:{item:ListeningLine;next:(reply:LabReply)=>void;last:boolean}){
+function RepeatLine({item,reply,onAnswer,next,last}:{item:ListeningLine;reply?:LabReply;onAnswer:(reply:LabReply)=>void;next:(reply:LabReply)=>void;last:boolean}){
   const {t,settings}=useStudent();
   const audio=useRef<HTMLAudioElement>(null);
-  const [ready,setReady]=useState(false), [playing,setPlaying]=useState(false), [mic,setMic]=useState(false);
+  const [ready,setReady]=useState(!!reply), [playing,setPlaying]=useState(false), [mic,setMic]=useState(false);
   const [time,setTime]=useState(0),[duration,setDuration]=useState(0);
   const clock=(seconds:number)=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
-  const [error,setError]=useState(false), [reply,setReply]=useState<LabReply|null>(null);
-  useEffect(()=>{const player=audio.current;return ()=>player?.pause();},[]);
+  const [error,setError]=useState(false), [editing,setEditing]=useState(false);
+  useEffect(()=>{
+    const player=audio.current;
+    const pauseInBackground=()=>{if(document.hidden) player?.pause();};
+    document.addEventListener('visibilitychange',pauseInBackground);
+    return ()=>{document.removeEventListener('visibilitychange',pauseInBackground);player?.pause();};
+  },[]);
   function play(restart=false){
     const player=audio.current;if(!player || mic)return;
     if(playing && !restart){player.pause();return;}
@@ -64,33 +69,41 @@ function RepeatLine({item,next,last}:{item:ListeningLine;next:(reply:LabReply)=>
     <section className="listening-response"><h3>{t('Step 2 · Repeat in English')}</h3>
     {!ready && <p>{t('Listen to the end to unlock the microphone or keyboard.')}</p>}
     <SpeechRepeat expected={item.line} ready={ready} playback={playing} passed={false} onMicrophone={setMic}
-      onAnswer={(text,mode)=>setReply({id:item.id,text,mode})}/>
+      checkedReply={reply} onUnconfirmedEdit={setEditing} onAnswer={(text,mode)=>onAnswer({id:item.id,text,mode})}/>
     {reply?.mode==='typed' && <p className="practice-heard" role="status">{t('Written response')} · <span lang="en">{reply.text}</span></p>}
     </section>
-    <button type="button" className="practice-primary listening-next" disabled={!reply || mic || playing}
+    <button type="button" className="practice-primary listening-next" disabled={!reply || editing || mic || playing}
       onClick={()=>reply&&next(reply)}>{t(last?'Submit test':'Next')}</button>
   </>;
 }
 
-export function ListeningLab({station,items,previous,onFinish,onExit}:{station:string;items:ListeningLine[];previous?:LabRecord;
+export function ListeningLab({station,items,initialDraft,onSave,previous,onFinish,onExit}:{station:string;items:ListeningLine[];initialDraft?:ListeningDraft;onSave:(draft:ListeningDraft)=>void;previous?:LabRecord;
   onFinish:(record:LabRecord)=>void;onExit:()=>void}){
   const {t}=useStudent(), tier=items[0].tier;
-  const [replies,setReplies]=useState<LabReply[]>([]),[result,setResult]=useState<LabRecord|null>(null);
+  const [draft,setDraft]=useState<ListeningDraft>(()=>initialDraft ?? {tier,ids:items.map(q=>q.id),replies:[]});
+  const {replies}=draft;
+  const [result,setResult]=useState<LabRecord|null>(null);
+  function checkpoint(replies:LabReply[],pending?:LabReply) {
+    const updated={tier,ids:draft.ids,replies,pending};
+    setDraft(updated);
+    onSave(updated);
+  }
   const [review,setReview]=useState(false);
   const current=items[replies.length];
   return <div className="practice-backdrop language-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="listening-title" className="practice-modal language-session">
     <header><div><h2 id="listening-title">{t('Headset practice')}</h2><div className="practice-header-progress">{station} · {tier}
-      {!review && current && <><span>{t('Sentence')} {replies.length+1}/{items.length}</span><progress value={replies.length} max={items.length}/></>}
+      {!review && !result && current && <><span>{t('Sentence')} {replies.length+1}/{items.length}</span><progress value={replies.length} max={items.length}/></>}
     </div></div><button aria-label={t('Close')} onClick={onExit}><Icon name="close"/></button></header>
     {review && previous ? <><button onClick={()=>setReview(false)}>{t('Back to practice')}</button><Review record={previous}/></>
       :result ? <><button className="practice-primary" onClick={onExit}>{t('Back to classroom')}</button><Review record={result}/></>
       :<>{previous && !replies.length && <button className="practice-text-action" onClick={()=>setReview(true)}>{t('Review last attempt')}</button>}
-      <RepeatLine key={current.id} item={current} last={replies.length+1===items.length} next={reply=>{
-        const answers=[...replies,reply]; setReplies(answers);
+      {initialDraft && current.id===initialDraft.ids[initialDraft.replies.length] && <p className="story-muted" role="status">{t('Continue your saved listening practice.')}</p>}
+      <RepeatLine key={current.id} item={current} reply={draft.pending} onAnswer={reply=>checkpoint(replies,reply)} last={replies.length+1===items.length} next={reply=>{
+        const answers=[...replies,reply];
         if(answers.length===items.length){
           const best=answers.every(r=>r.mode==='mic')?Math.max(previous?.best??0,roundScore(answers)):previous?.best;
           const record={tier,replies:answers,best}; setResult(record);onFinish(record);
-        }
+        } else checkpoint(answers);
       }}/></>}
   </section></div>;
 }

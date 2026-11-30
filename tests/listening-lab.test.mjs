@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {freshProgress,restoreProgress} from '../src/lib/game.ts';
 import {existsSync} from 'node:fs';
-import {listeningBank,listeningRound,wordScore,roundScore,restoreLabRecords} from '../src/lib/listening-lab.ts';
+import {listeningBank,listeningRound,wordScore,roundScore,restoreListeningDraft,restoreLabRecords} from '../src/lib/listening-lab.ts';
 import {listeningStations,nearbyListeningStation,languageMeetingPoint} from '../src/lib/learning-room-layout.ts';
 import {canWalkSegment,findCampusPath} from '../src/lib/campus-map.ts';
 test('all headset desks have a route in both directions from the language classroom door',()=>{
@@ -33,4 +34,24 @@ test('each tier rotates four different recordings per visit and can restore a fi
   assert.equal(wordScore("It's sunny today.","it is sunny today"),100);
   assert.equal(wordScore('Open the blue book','open the book'),75);
   assert.equal(wordScore('Open the blue book',''),0);
+});
+
+test('account saves restore the listening checkpoint without scoring an unfinished test',()=>{
+  const items=listeningRound('A2',[]), ids=items.map(q=>q.id);
+  const answered=(i,mode)=>({id:ids[i],text:items[i].line,mode});
+  const draft={tier:'A2',ids,replies:[answered(0,'mic')],pending:answered(1,'typed')};
+  const restore=value=>restoreProgress(JSON.stringify({...freshProgress(),name:'Mai',listeningDraft:value}));
+  const progress=restore(draft);
+  assert.deepEqual(progress.listeningDraft,draft);
+  assert.equal(progress.listeningLab,undefined);
+  assert.equal(restore(undefined).listeningDraft,undefined);
+  for(const invalid of [
+    {...draft,tier:'A1'}, {...draft,ids:[ids[0],ids[0],...ids.slice(2)]},
+    {...draft,replies:[answered(1,'mic')]}, {...draft,pending:answered(3,'typed')},
+    {...draft,pending:{...answered(1,'mic'),text:'   '}},
+    {...draft,replies:ids.map((_,i)=>answered(i,'typed'))},
+  ]) {
+    assert.equal(restoreListeningDraft(invalid),undefined);
+    assert.equal(restore(invalid).name,'Mai');
+  }
 });

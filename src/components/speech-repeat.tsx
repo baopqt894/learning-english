@@ -36,7 +36,9 @@ const errors: Record<string, string> = {
   network: 'The speech service could not connect. Try again or type the sentence.',
 };
 
-export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMicrophone }: {
+export function SpeechRepeat({ expected, ready, playback, passed, checkedReply, onUnconfirmedEdit, onAnswer, onMicrophone }: {
+  checkedReply?: {mode:'mic'|'typed'; text:string};
+  onUnconfirmedEdit?: (dirty:boolean)=>void;
   expected: string; ready: boolean; playback: boolean; passed: boolean;
   onAnswer: (transcript: string, mode: 'mic' | 'typed') => void; onMicrophone: (active: boolean) => void;
 }) {
@@ -44,8 +46,8 @@ export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMi
   const [phase, setPhase] = useState<'idle' | 'starting' | 'listening' | 'checking'>('idle');
   const [message, setMessage] = useState('');
   const [typed, setTyped] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [heard, setHeard] = useState('');
+  const [draft, setDraft] = useState(checkedReply?.mode==='typed' ? checkedReply.text : '');
+  const [heard, setHeard] = useState(checkedReply?.mode==='mic' ? checkedReply.text : '');
   const active = useRef<Recognition | null>(null);
   const deadline = useRef<number | undefined>(undefined);
 
@@ -92,6 +94,8 @@ export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMi
       const transcript = alternatives.find(item => matchesSpokenAnswer(expected, item)) ?? alternatives[0];
       if (!transcript) { finish(recognizer, errors['no-speech'], true); return; }
       finish(recognizer, undefined, true);
+      setTyped(false);
+      onUnconfirmedEdit?.(false);
       setHeard(transcript);
       onAnswer(transcript.slice(0,350), 'mic');
     };
@@ -116,7 +120,7 @@ export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMi
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (ready && draft.trim() && !passed) { setHeard(''); setMessage(''); onAnswer(draft.trim(), 'typed'); }
+    if (ready && draft.trim() && !passed) { onUnconfirmedEdit?.(false); setHeard(''); setMessage(''); onAnswer(draft.trim(), 'typed'); }
   }
 
   if (passed && !heard) return null;
@@ -131,6 +135,8 @@ export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMi
       <button className="practice-text-action" type="button" disabled={!ready}
         aria-expanded={typed} onClick={() => {
           if (active.current) finish(active.current, undefined, true);
+          if (checkedReply && !typed) setDraft(checkedReply.mode==='typed' ? checkedReply.text : '');
+          onUnconfirmedEdit?.(false);
           setTyped(!typed);
         }}>{typed ? t('Hide typing') : t('Type instead')}</button>
     </div>}
@@ -140,7 +146,11 @@ export function SpeechRepeat({ expected, ready, playback, passed, onAnswer, onMi
     {!typed && !passed && phase === 'idle' && !message && !heard && <p className="practice-mic-note">{t("Your browser may use an online service to recognise your voice.")}</p>}
     {typed && !passed && <form className="practice-fill" onSubmit={submit}>
       <label htmlFor="practice-repeat-text">{t("Repeat the message in writing")}</label>
-      <textarea id="practice-repeat-text" value={draft} onChange={event => setDraft(event.target.value)}
+      <textarea id="practice-repeat-text" value={draft} onChange={event => {
+          const text=event.target.value;
+          setDraft(text);
+          onUnconfirmedEdit?.(!!checkedReply && text.trim()!==checkedReply.text);
+        }}
         rows={3} maxLength={350} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"/>
       <button type="submit" className="practice-primary" disabled={!ready || !draft.trim()}>{t("Check answer")}</button>
     </form>}

@@ -71,6 +71,7 @@ export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Recording complete", "Đã nghe hết câu"],
   ["Audio paused", "Đã tạm dừng"],
   ["Recording progress", "Tiến độ phát câu mẫu"],
+  ["Continue your saved listening practice.", "Em đang làm tiếp bài nghe đã lưu."],
   ["Resume audio", "Nghe tiếp"],
   ["Restart recording", "Nghe lại từ đầu"],
   ["Listen to the end to unlock the microphone or keyboard.", "Nghe hết câu để mở micro hoặc nhập câu trả lời."],

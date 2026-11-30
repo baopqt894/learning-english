@@ -145,3 +145,9 @@ Khi đã giải đủ từ và tới đúng khu, nút **Đến chỗ thực hàn
 Học viên dùng bản đồ nhẹ và học viên dùng sân trường 3D nhìn thấy vị trí của nhau. Mở bản đồ để xem tên những bạn ở gần. Trong sân 3D, An có động tác riêng cho đi bộ và chạy. Khi dừng, nhân vật trở về dáng đứng.
 
 Trong phép đo WebGL trên Chrome ở khung nhìn 390 × 844, thêm sáu An và sáu Linh vào cùng khung cảnh cần ghi 1.151.760 byte vào bộ đệm, so với 6.910.560 byte trước khi dùng chung hình học. Cả 12 nhân vật đều xuất hiện. Số liệu đo riêng lúc thêm nhân vật mô phỏng, chưa đo FPS trên điện thoại thật.
+
+### Quay lại giữa bài nghe và khôi phục tiến độ
+
+Sau khi học sinh xác nhận lời đáp bằng mic hoặc nút **Kiểm tra**, game lưu lời đáp cùng thứ tự bốn bản ghi. Học sinh có thể đóng phòng, tải lại hoặc đăng nhập cùng tài khoản trên thiết bị khác rồi đến bàn tai nghe để làm tiếp. Nút **Tiếp** chuyển sang câu kế. Khi sửa câu đã xác nhận, học sinh bấm **Kiểm tra** lần nữa trước khi đi tiếp. Nội dung đang gõ vẫn là bản nháp cho tới khi xác nhận. Game tính điểm và xét nhiệm vụ ngày khi nộp đủ bốn câu.
+
+Nếu yêu cầu lưu gặp lỗi mạng hoặc máy chủ tạm thời, game giữ tiến độ đang chờ trên thiết bị và tự gửi lại. Khi hai thiết bị có thay đổi khác nhau, game dừng đồng bộ để học sinh chọn bản muốn giữ trong menu tài khoản.

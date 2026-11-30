@@ -9,7 +9,7 @@ import { ComputerExam } from './computer-exam';
 import { computerExamRound, type ExamItem } from '@/lib/computer-exam';
 import { ListeningLab } from './listening-lab';
 import { song } from '@/lib/music-room-song';
-import { listeningRound, roundScore, type LabRecord, type ListeningLine } from '@/lib/listening-lab';
+import { listeningBank, listeningRound, restoreListeningDraft, roundScore, type ListeningDraft, type LabRecord, type ListeningLine } from '@/lib/listening-lab';
 import { nearbyListeningStation, nearbyExamStation } from '@/lib/learning-room-layout';
 import { nearbyPark } from '@/lib/recreation-park';
 import { WORKSHOPS, nearbyWorkshop } from '@/lib/workshop-wing';
@@ -186,7 +186,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [swimOpen,setSwimOpen]=useState(false);
   const [competitionView,setCompetitionView]=useState<CompetitionView|null>(null);
   const [placePractice,setPlacePractice]=useState<(PracticeRequest & {tier:EnglishTier;questions:PlaceQuestion[]})|null>(null);
-  const [lab,setLab] = useState<{station:string;items:ListeningLine[]}|null>(null);
+  const [lab,setLab] = useState<{station:string;items:ListeningLine[];draft?:ListeningDraft}|null>(null);
   const [songOpen,setSongOpen]=useState(false);
   const [companionOpen,setCompanionOpen]=useState(false);
   const [equipmentSetting,setEquipmentSetting]=useState('');
@@ -421,13 +421,20 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const position=worldRef.current?.currentPosition();
     const station=position && nearbyListeningStation(position);
     if (!station || lab) return;
+    const draft=restoreListeningDraft(progress.listeningDraft);
+    if (draft) {
+      const items=draft.ids.map(id=>listeningBank.find(q=>q.id===id)!);
+      setLab({station:station.id,items,draft});
+      return;
+    }
     const key='listening-lab/'+tier;
-    const items=listeningRound(tier,quizHistory.previous(key));
+    const last=progress.listeningLab?.[tier]?.replies.map(reply=>reply.id) ?? [];
+    const items=listeningRound(tier,[...quizHistory.previous(key),...last]);
     quizHistory.record(key,items.map(q=>q.id));
     setLab({station:station.id,items});
   }
   function finishListeningLab(record:LabRecord) {
-    saveReward({...progress,listeningLab:{...progress.listeningLab,[record.tier]:record},
+    saveReward({...progress,listeningDraft:undefined,listeningLab:{...progress.listeningLab,[record.tier]:record},
       daily:classroomDaily(progress.daily,campusDay(Date.now()),roundScore(record.replies),100)});
   }
   function openComputerExam() {
@@ -1124,7 +1131,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       {songOpen && <SongChallenge best={progress.songBest} onClose={()=>setSongOpen(false)} onFinish={score=>saveReward({...progress,
         songBest:Math.max(progress.songBest??0,score), challenges:passedClassroomQuiz(score,song.questions.length)?completeChallenge(progress.challenges,'song/twinkle'):progress.challenges,
         daily:classroomDaily(progress.daily,campusDay(Date.now()),score,song.questions.length)})}/>}
-      {lab && <ListeningLab station={lab.station} items={lab.items} previous={progress.listeningLab?.[lab.items[0].tier]} onFinish={finishListeningLab} onExit={()=>setLab(null)}/>}
+      {lab && <ListeningLab station={lab.station} items={lab.items} initialDraft={lab.draft} onSave={listeningDraft=>saveProgress({...progress,listeningDraft})} previous={progress.listeningLab?.[lab.items[0].tier]} onFinish={finishListeningLab} onExit={()=>setLab(null)}/>}
       {exam && <ComputerExam station={exam.station} equipment={exam.equipment} onOperate={setEquipmentSetting} tier={exam.tier} items={exam.items} best={exam.equipment ? progress.equipmentScores?.[exam.equipment]?.best : progress.computerExams?.[exam.tier]?.best} onFinish={finishComputerExam} onClose={()=>setExam(null)}/>}
       {placePractice&&<PlacePractice key={`${placePractice.area}-${placePractice.feeding??placePractice.work??placePractice.station??placePractice.resident??''}`}
         area={placePractice.area} feeding={placePractice.feeding} care={progress.pets??{}}
