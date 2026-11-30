@@ -2,6 +2,7 @@ import { doorwayHalfWidth } from './workshop-wing.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addCampusRoofs } from './campus-roofs.ts';
+import { A2_FLOOR, A2_REAR_HEIGHT, CLASSROOM_A2 } from './classroom-a2-layout.ts';
 
 type Room={x:number;z:number;w:number;d:number;h:number;roof:number;name:string;kind?:string};
 export function roomContainsPlayer(b:Room,point:{x:number;z:number},wasInside=false){
@@ -44,6 +45,10 @@ export function createRoomShell(b:Room){
     }
   }
   box(halfDoor*2,Math.max(.2,top-3.15),.22,b.x,(top+3.15)/2,front,stucco);
+  if (b === CLASSROOM_A2) {
+    const cutawayTop = A2_FLOOR + A2_REAR_HEIGHT;
+    box(b.w, top - cutawayTop, .2, b.x, (top + cutawayTop) / 2, b.z - b.d / 2, stucco);
+  }
   box(b.w+.45,.17,b.d+.45,b.x,top+.06,b.z,trim);
   const run=b.d/2+.4, rise=1.3, eave=top+.16;
   const isGlasshouse = b.kind === 'plant-lab';

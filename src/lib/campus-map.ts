@@ -9,7 +9,8 @@ import { diningLayout } from './dining-layout.ts';
 import { PITCH_APPROACH, SPORTS_OBSTACLES, STADIUM, STADIUM_FLOORS, TRACK_OUTER_RADIUS, nearbySportsVenue, stadiumDistance } from './sports-layout.ts';
 import { CAMPUS_EXTENT, DISTRICT_OBSTACLES, NEW_DISTRICT_ZONES, DISTRICT_AREAS } from './campus-districts-layout.ts';
 import { FARM_LAYOUT, FARM_OBSTACLES, SITE_STATIC_OBSTACLES, ADDITIONAL_STATIC_OBSTACLES, FIXED_SITE_OBSTACLES } from './campus-spaces.ts';
-import { DORMITORY_B, DORMITORY_OBSTACLES, DORMITORY_WALL, dormitoryPoint } from './dormitory-layout.ts';
+import { DORMITORY_B, DORMITORY_OBSTACLES, DORMITORY_WALL } from './dormitory-layout.ts';
+import { A2_FIXTURES, A2_TABLES, CLASSROOM_A2, a2World } from './classroom-a2-layout.ts';
 export type MapPoint = { x: number; z: number };
 export const MAP_BOUNDS = CAMPUS_EXTENT;
 export const CORE_BUILDINGS = [
@@ -56,16 +57,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
     roof: 0xa5553e,
     kind: "classroom",
   },
-  {
-    x: 11,
-    z: -25,
-    w: 15,
-    d: 10,
-    h: 3.6,
-    name: "PHÒNG HỌC A2",
-    roof: 0xa5553e,
-    kind: "classroom",
-  },
+  CLASSROOM_A2,
   {
     ...computerLab,
     h: 3.6,
@@ -206,6 +198,7 @@ type Furniture = MapPoint & {
 export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
   isOpenRoom,
 ).flatMap<Furniture>((b) => {
+  if (b === CLASSROOM_A2) return A2_TABLES.map(({ x, z, w, d }) => a2World({ x, z, w, d, kind: b.kind }));
   if (WORKSHOPS.some(workshop => workshop.kind === b.kind)) return [];
   if (b.kind === 'housing' || b.kind === 'pavilion') return [];
   if (b.kind === 'language' || b.kind === 'computer')return [];
@@ -231,7 +224,7 @@ export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
 });
 export const STUDY_DESK=ROOM_FURNITURE.filter(f=>f.kind==='classroom'&&f.x<0).at(-2)!;
 export const STUDY_POSITION={x:STUDY_DESK.x+.65,z:STUDY_DESK.z+.7};
-export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
+export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b===CLASSROOM_A2?A2_FIXTURES:b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
 export const ROOM_EXHIBITS=EXPANSION_BUILDINGS.filter(b=>b.kind==='hall').flatMap(b=>['BOOKS & FIELD GUIDE','GARDEN HARVEST','OUR CAMPUS MAP','SAFE TEAMWORK'].map((label,i)=>({x:b.x+(i%2?1:-1)*(b.w/2-1.8),z:b.z-1.8+Math.floor(i/2)*3.5,w:2.8,d:1.2,label,kind:i})));
 export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[1].x+1.8,z:CORE_BUILDINGS[1].z+CORE_BUILDINGS[1].d/2+.25,w:1.15,d:.35},{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
 export const MAP_OBSTACLES = [
@@ -343,32 +336,35 @@ export function advanceCampusRoute(position: MapPoint, route: MapPoint[], budget
   }
 }
 
-/** Small A* grid, followed by line-of-sight smoothing, for the whole campus. */
+/** Route across the campus and resolve narrow indoor passages on a finer grid. */
 export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   if (!canWalkCampus(from.x, from.z) || !canWalkCampus(to.x, to.z)) return [];
   if (canWalkSegment(from, to)) return [{ ...to }];
-  const fromDormitory = insideDormitory(from), toDormitory = insideDormitory(to);
-  if (!fromDormitory && !toDormitory) return findGridPath(from, to);
-  if (fromDormitory && toDormitory) return findGridPath(from, to, .125);
-
-  // Join campus routes to the finer indoor grid at the only entrance.
-  const porch = dormitoryPoint(0, DORMITORY_B.d / 2 + .75);
-  const outdoor = fromDormitory ? findGridPath(porch, to) : findGridPath(from, porch);
-  const indoor = fromDormitory ? findGridPath(from, porch, .125) : findGridPath(porch, to, .125);
-  if (!outdoor.length || !indoor.length) return [];
-  return fromDormitory ? [...indoor, ...outdoor] : [...outdoor, ...indoor];
+  const departureRoom = roomWithFineGrid(from), arrivalRoom = roomWithFineGrid(to);
+  if (departureRoom === arrivalRoom) return findGridPath(from, to, departureRoom);
+  const porch = (room: FineGridRoom) => ({ x: room.x, z: room.z + room.d / 2 + .75 });
+  const exit = departureRoom ? porch(departureRoom) : from;
+  const entry = arrivalRoom ? porch(arrivalRoom) : to;
+  const departure = departureRoom ? findGridPath(from, exit, departureRoom) : [];
+  const campus = findGridPath(exit, entry);
+  const arrival = arrivalRoom ? findGridPath(entry, to, arrivalRoom) : [];
+  if (!campus.length || (departureRoom && !departure.length) || (arrivalRoom && !arrival.length)) return [];
+  return [...departure, ...campus, ...arrival];
 }
 
-function insideDormitory(point: MapPoint) {
-  return Math.abs(point.x - DORMITORY_B.x) < DORMITORY_B.w / 2 &&
-    Math.abs(point.z - DORMITORY_B.z) < DORMITORY_B.d / 2;
+type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A2;
+function roomWithFineGrid(point: MapPoint) {
+  return [DORMITORY_B, CLASSROOM_A2].find(room =>
+    Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
+  );
 }
 
-function findGridPath(from: MapPoint, to: MapPoint, step = 1): MapPoint[] {
+function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoint[] {
   if (canWalkSegment(from, to)) return [{ ...to }];
-  const inSearchArea = (point: MapPoint) => step === 1 || (
-    Math.abs(point.x - DORMITORY_B.x) <= DORMITORY_B.w / 2 &&
-    point.z >= DORMITORY_B.z - DORMITORY_B.d / 2 && point.z <= DORMITORY_B.z + DORMITORY_B.d / 2 + 1
+  const step = room ? .125 : 1;
+  const inSearchArea = (point: MapPoint) => !room || (
+    Math.abs(point.x - room.x) <= room.w / 2 &&
+    point.z >= room.z - room.d / 2 && point.z <= room.z + room.d / 2 + 1
   );
   const gridAnchor = (point: MapPoint) => {
     const candidates: MapPoint[] = [];
