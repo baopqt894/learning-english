@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_IDS, activityRounds, activityUnlocked, type ActivityAnswer, type ActivityId } from '@/lib/activities';
 import { LEVEL_MISSIONS, LEVEL_MISSION_IDS, englishTier, type EnglishTier, type LevelMissionId } from '@/lib/cadet-tiers';
 import type { QuizHistory } from '@/lib/browser-quiz-history';
+import { canResumeWork, nextWorkTask, workReady } from '@/lib/fieldwork';
 import type { Progress } from '@/lib/game';
 import { Icon } from './icon';
 import { ResidentMissionIndex } from './resident-mission-index';
@@ -26,6 +27,19 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
  const [voiceNotice,setVoiceNotice]=useState('');
  useEffect(()=>{panelRef.current?.scrollTo(0,0);},[selected,run,answers.length,done]);
  const activity=selected?ACTIVITIES[selected]:null;
+ const work = selected && selected !== 'academy' ? selected : null;
+ const resuming = !!work && canResumeWork(progress.fieldwork, work);
+ const completedWork = !!work && !!progress.fieldwork?.[work].reported;
+ const awaitingReport = !!work && !!progress.fieldwork && workReady(progress.fieldwork, work);
+ const workButton = !work || !resuming ? 'Start English quiz'
+   : completedWork ? 'View completed assignment'
+   : awaitingReport ? 'Go to the report board'
+   : 'Resume field practice';
+ const workGuide = completedWork ? 'Your report was accepted. You can review the assignment or practise again.'
+   : awaitingReport ? 'The practical work is done. Go to the board to write your report in English.'
+   : resuming ? 'Your progress is saved. Continue at your next work spot.'
+   : 'Pass the English quiz, do the practical work, then report in English.';
+ const nextTask = work && resuming && progress.fieldwork ? nextWorkTask(progress.fieldwork, work) : null;
  const question=run?.[answers.length];
  const score=run?Math.round(answers.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length/run.length*100):0;
  function start() {
@@ -50,29 +64,50 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
  }
  function listen(){if(question)speakEnglish(question.instruction,settings,{error:()=>setVoiceNotice('Audio is unavailable. Read the instruction below.')});}
  function back(){onStudy(false);stopClassroomVoice();setSelected(null);setRun(null);setDone(false);}
- return <div className={`modal-backdrop${run&&selected==='academy'?' academy-in-world':''}`}><section ref={panelRef} className={`cadet-activities${selected?'':' cadet-mission-index'}`} role="dialog" aria-modal="true" aria-labelledby="activities-title" lang="en">
-  <header className="activities-heading"><div><h2 id="activities-title">{activity?.title||t('Cadet activities')}</h2><p>{activity?`${activity.location} · ${activity.minutes}`:`Level ${level} · ${englishTier(level)} English`}</p></div><button className="hud-button" aria-label="Close activities" onClick={onClose}><Icon name="close"/></button></header>
+ return <div className={`modal-backdrop${run&&selected==='academy'?' academy-in-world':''}`}><section ref={panelRef} className={`cadet-activities${selected?'':' cadet-mission-index'}`} role="dialog" aria-modal="true" aria-labelledby="activities-title" lang={settings.language}>
+  <header className="activities-heading"><div><h2 id="activities-title">{activity ? t(activity.title) : t('Cadet activities')}</h2><p>{activity?`${t(activity.location)} · ${t(activity.minutes)}`:`Level ${level} · ${englishTier(level)} English`}</p></div><button className="hud-button" aria-label={t("Close activities")} onClick={onClose}><Icon name="close"/></button></header>
   {!saveAvailable&&<p className="activity-warning" role="status">Progress cannot be saved on this browser. Keep this page open.</p>}
   {!selected ? <>
     <LevelMissionIndex level={level} challenges={progress.challenges} onChoose={onLevelMission}/>
     <ResidentMissionIndex progress={progress} onWalk={onWalkToResident}/>
     <details className="mission-disclosure campus-practice-disclosure">
       <summary><span>{t("Campus practice")}</span><Icon name="chevron" size={18}/></summary>
-      <p>Finish garden and dormitory duty to unlock the classroom challenge.</p>
+      <p>{t('Finish garden and dormitory duty to unlock the classroom challenge.')}</p>
       <ol className="activity-list">{ACTIVITY_IDS.map(id=>{
         const a=ACTIVITIES[id], record=progress.activities?.[id], unlocked=activityUnlocked(id,progress.activities);
         return <li key={id}>
-          <Icon name={a.icon} size={22}/><div><h3>{a.title}</h3><p>{a.location} · +{a.xp} XP once</p>
+          <Icon name={a.icon} size={22}/><div><h3>{t(a.title)}</h3><p>{t(a.location)} · +{a.xp} XP {t('once')}</p>
             {record && <small>{t("Best")} {record.best}/100</small>}</div>
           <button className="activity-button" disabled={!unlocked} onClick={()=>setSelected(id)}>
-            {id!=='academy' ? 'Enter 3D practice' : record?.passed ? t('Replay') : unlocked ? 'Explore' : t('Locked')}
+            {id!=='academy' ? t('View assignment') : record?.passed ? t('Replay') : unlocked ? 'Explore' : t('Locked')}
           </button>
         </li>;
       })}</ol>
       <button className="activity-back" onClick={onWalkToBeam}>{t("Walk to balance beam")} <Icon name="arrow" size={16}/></button>
     </details>
   </> :
-  !run?<div className="activity-brief"><button className="activity-back" onClick={back}>← All activities</button><h3>{t("Your assignment")}</h3><p>{activity!.brief}</p><div className="activity-words"><strong>{t("Useful English")}</strong><p>{activity!.pattern}</p><ul>{activity!.words.map(w=><li key={w}>{w}</li>)}</ul></div><p>{selected==='academy'?'Read or listen → answer → learn from feedback.':'Pass a short English quiz → do the work in 3D → report in English.'} {selected==='academy'?'10 questions are drawn from the question bank.':'Work directly in the 3D campus: walk to the objects, equip tools and hold to perform each action. Physical progress is saved after every completed action.'} {selected==='academy'?'Each first answer counts; reach 80/100 to pass.':'Finish the practical actions, then write an English report at the work board.'} {t("There is no time limit.")}</p>{selected==='academy'&&<details className="activity-words" open><summary>Study before the challenge</summary><ul className="activity-study"><li><strong>Meet &amp; ask:</strong> My name is An. / Could you repeat that, please?</li><li><strong>Find &amp; borrow:</strong> Turn left at the courtyard. / Could I borrow this book, please?</li><li><strong>Check details:</strong> I will return it next Monday. / Do you have another book?</li><li><strong>Buy:</strong> Sandwich 20,000 + water 5,000 = 25,000 dong. Change from 30,000 = 5,000.</li><li><strong>Work together:</strong> Prepare soil → sow seeds → water. Sweep with a broom. Ask: Could you help me carry this basket, please?</li><li><strong>Read the schedule:</strong> Study at 14:00 = study at two in the afternoon.</li></ul></details>}<div className="activity-actions"><button className="activity-button" onClick={start} disabled={!activityUnlocked(selected,progress.activities)}>{selected!=='academy'?'Start English quiz':inClassroom?'Start classroom challenge':'Go to classroom'} <Icon name="arrow" size={17}/></button><button className="activity-back" onClick={()=>onTravel(activity!.zone)}>{t("Visit")} {activity!.location}</button></div></div>:
+  !run && activity ? <div className="activity-brief">
+    <button className="activity-back" onClick={back}>← {t('All activities')}</button>
+    <h3>{t(resuming && nextTask ? 'Next work step' : 'Your assignment')}</h3>
+    {nextTask && <p className="activity-next-task" lang="en">{nextTask.instruction}</p>}
+    {!resuming && <p>{t(activity.brief)}</p>}
+    <p>{t(work ? workGuide : 'Each first answer counts; reach 80/100 to pass.')}</p>
+    <div className="activity-actions">
+      <button className="activity-button" onClick={start} disabled={!activityUnlocked(selected,progress.activities)}>
+        {t(work ? workButton : inClassroom ? 'Start classroom challenge' : 'Go to classroom')} <Icon name="arrow" size={17}/>
+      </button>
+      <button className="activity-back" onClick={()=>onTravel(activity.zone)}>{t('Visit')} {t(activity.location)}</button>
+    </div>
+    <details className="activity-words" key={selected}>
+      <summary>{t('Useful English')}</summary>
+      <p lang="en">{activity.pattern}</p>
+      <ul>{activity.words.map(word=><li key={word}>{word}</li>)}</ul>
+    </details>
+    {selected==='academy' && <details className="activity-words">
+      <summary>{t('Study before the challenge')}</summary>
+      <ul className="activity-study" lang="en"><li><strong>Meet &amp; ask:</strong> My name is An. / Could you repeat that, please?</li><li><strong>Find &amp; borrow:</strong> Turn left at the courtyard. / Could I borrow this book, please?</li><li><strong>Check details:</strong> I will return it next Monday. / Do you have another book?</li><li><strong>Buy:</strong> Sandwich 20,000 + water 5,000 = 25,000 dong. Change from 30,000 = 5,000.</li><li><strong>Work together:</strong> Prepare soil → sow seeds → water. Sweep with a broom. Ask: Could you help me carry this basket, please?</li><li><strong>Read the schedule:</strong> Study at 14:00 = study at two in the afternoon.</li></ul>
+    </details>}
+  </div> :
   done?<div className="activity-result" role="status"><Icon name={score>=activity!.pass?'trophy':'book'} size={42}/><h3>{score>=activity!.pass?t('Assignment complete'):'A little more practice'}</h3><p className="activity-score">{score}<span>/100</span></p><p>{score>=activity!.pass?activity!.badge:'You need 80/100. Review the words and try a new attempt.'}</p><p>{earned?`+${earned} XP earned`:'Your best score is saved. Each activity awards XP only once.'}</p><p className="activity-pattern">{activity!.pattern}</p><div className="activity-actions"><button className="activity-button" onClick={start}>{t("Try again")}</button><button className="activity-back" onClick={back}>{t("All activities")}</button></div></div>:
   question&&<div className="activity-play"><div className="activity-meter"><span>{t("Step")} {answers.length+1} {t("of")} {run.length} · {runTier}</span><span>{answers.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length} correct</span></div><progress max={run.length} value={answers.length} aria-label="Activity progress"/>{selected!=='academy'&&<ol className="activity-checklist" aria-label="Assignment steps">{run.map((q,i)=><li key={q.id} aria-current={i===answers.length?'step':undefined} data-complete={i<answers.length}><Icon name={i<answers.length?'check':'target'} size={14}/>{selected==='garden'?['Prepare','Plant','Water','Harvest','Report'][i]:['Sweep','Fold','Organise','Help','Report'][i]}</li>)}</ol>}<div className="activity-instruction"><h3>{question.instruction}</h3><button className="activity-back" onClick={listen}><Icon name="sound" size={17}/> {t("Listen")}</button></div>{voiceNotice&&<p role="status">{voiceNotice}</p>}<fieldset className="activity-choices" disabled={checked}><legend>Choose the best {selected==='academy'?'answer':'action'}</legend>{question.choices.map(c=><label key={c} data-selected={choice===c} data-correct={checked&&c===question.answer}><input type="radio" name="activity-answer" checked={choice===c} onChange={()=>setChoice(c)}/><span>{c}</span>{checked&&c===question.answer&&<Icon name="check" size={18}/>}</label>)}</fieldset>{checked&&<div className="activity-feedback" role="status"><strong>{choice===question.answer?'Well done!':'Let’s learn from this.'}</strong><p>{question.explanation}</p>{question.word&&<small>{question.word}</small>}</div>}<div className="activity-actions">{!checked?<button className="activity-button" disabled={!choice} onClick={()=>setChecked(true)}>{t("Check")} {selected==='academy'?'answer':'action'}</button>:<button className="activity-button" onClick={next}>{answers.length===run.length-1?'See result':'Next step'}<Icon name="arrow" size={17}/></button>}<button className="activity-back" onClick={back}>Leave attempt</button></div><small className="activity-save-note">Completed attempts are saved. Leaving early restarts this attempt.</small></div>}
  </section></div>;

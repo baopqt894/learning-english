@@ -222,3 +222,9 @@ Nếu micro bị từ chối, ô nhập mở để học sinh tiếp tục. Nế
 Nếu học sinh đã đứng cạnh lò nướng, bàn tai nghe hoặc máy tính trong lần chơi trước, em có thể chạm vào thiết bị để mở bài ngay khi vào lại. Game dùng vị trí đã lưu trong lúc tải mô hình và dùng vị trí nhân vật đang đứng khi bản đồ sẵn sàng. Nếu đang ở bàn khác, nút **Đi tới** ghi nhận điểm đến rồi cho nhân vật tự đi khi tải xong. Nút dẫn tới NPC và trạm thực hành trong sổ nhiệm vụ cũng dùng cách này.
 
 Đã thử ở khung nhìn điện thoại 390 px, cố ý giữ 17 yêu cầu tải mô hình. Cả ba bàn đều mở bài từ lần chạm đầu khi tệp vẫn đang chờ. Sau khi đóng bài, học sinh dùng được bàn trở lại. Khi đứng ở bếp súp và chọn lò nướng, nhân vật đi đến đúng lò sau khi cảnh sẵn sàng.
+
+### Từ bài tiếng Anh tới vườn rau hoặc phòng trực nhật
+
+Lần đầu nhận việc từ chú Phúc hoặc Khoa, học sinh trả lời hai lượt hội thoại, làm ba câu tiếng Anh rồi mới ra vị trí thực hành. Bài đã làm dở mở thẳng ở bước kế tiếp. Ví dụ, em đã xới đủ ba luống sẽ thấy câu “Sow the seeds in bed 1.” và nút **Làm tiếp phần thực hành**. Khi đã làm xong các thao tác, nút chuyển thành **Đến bảng nộp báo cáo**. Từ vựng mở riêng để em tra khi cần.
+
+Nếu bản đồ vẫn đang tải, em có thể chờ hoặc chọn **Vào chơi bằng bản đồ nhẹ**. Nhân vật tự đến đúng trạm. Bấm đóng trong lúc chờ sẽ hủy lần di chuyển này và đưa em về chương đang làm nếu em vào từ cốt truyện.

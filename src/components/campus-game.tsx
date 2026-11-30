@@ -204,6 +204,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [studyTravel,setStudyTravel] = useState(false);
   const [classStudy,setClassStudy] = useState(false);
   const [atClassroom,setAtClassroom] = useState(false);
+  const firstWorkStop = useRef<string | null>(null);
   const [workFrame,setWorkFrame] = useState<WorkFrame>({near:false,busy:false,percent:0,message:''});
   const updateWorkFrame=useCallback((f:WorkFrame)=>setWorkFrame(old=>old.near===f.near&&old.busy===f.busy&&old.percent===f.percent&&old.message===f.message&&old.mapMode===f.mapMode?old:f),[]);
   const [activityInitial,setActivityInitial] = useState<ActivityId|undefined>();
@@ -356,6 +357,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   };
   const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
   const leaveWork = useCallback(() => {
+    firstWorkStop.current = null;
     worldRef.current?.holdWork(false);
     worldRef.current?.viewWork(false);
     setPhysicalWork(null);
@@ -366,13 +368,20 @@ export function CampusGame({ account, onExpired, onLogout }: {
     }
   }, [returnToStory]);
   const beginFieldwork=(kind:WorkKind)=>{
-    if(!worldRef.current?.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('The campus is still loading. Try the assignment again in a moment.');return;}
-    worldRef.current.viewWork(false);
+    if(navigation.current && !navigation.current.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('The campus is still loading. Try the assignment again in a moment.');return;}
+    pendingWalk.current = null;
+    worldRef.current?.viewWork(false);
     closeActivities();stopSpeech();setTalking(null);setTab('explore');setPhysicalWork(kind);setStudyTravel(false);setWorkTool('hands');
     setWorkFrame({near:false,busy:false,percent:0,message:''});
     const task=nextWorkTask(progress.fieldwork||freshFieldwork(),kind);
-    requestAnimationFrame(()=>worldRef.current?.goToWork(task?.station||(kind==='garden'?'garden-board':'duty-board')));
+    firstWorkStop.current = task?.station ?? kind + '-board';
   };
+  useEffect(() => {
+    if (!physicalWork || !navigationReady || !navigation.current || !firstWorkStop.current) return;
+    navigation.current.goToWork(firstWorkStop.current);
+    firstWorkStop.current = null;
+  }, [physicalWork, navigationReady]);
+
   function acceptResidentMission(id: ResidentKind) {
     if (progress.challenges?.includes(`resident/${id}`)) return;
     const task = RESIDENT_MISSIONS[id].task;
@@ -389,7 +398,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setStudyTravel(false);
     switch (task.type) {
       case 'work':
-        beginFieldwork(task.work);
+        prepareFieldwork(task.work);
         break;
       case 'station':
         walkToPractice(task.station);
@@ -1177,7 +1186,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});
         }}
         onView={setCompetitionView} onExit={closeSwim} onFinish={completeDaily}/>}
-      {physicalWork&&<FieldworkHud returnToMission={returnToStory} key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const replay=replayFieldwork(progress,physicalWork);saveProgress(replay);setWorkTool('hands');const t=nextWorkTask(replay.fieldwork,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
+      {physicalWork&&<FieldworkHud waiting={!navigationReady} returnToMission={returnToStory} key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const replay=replayFieldwork(progress,physicalWork);saveProgress(replay);setWorkTool('hands');const t=nextWorkTask(replay.fieldwork,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
       {travelingMission && levelMissionTravel && !physicalWork && !modalOpen && !swimOpen && !talking && <div className="study-arrival level-mission-arrival" lang="en">
         <p>{travelingMission.title} · {travelingMission.place}</p>
         <button className="activity-button" disabled={!nearStoryLocation(travelingMission.area,playerPosition) || level.level < travelingMission.level}

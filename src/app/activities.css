@@ -53,3 +53,11 @@
 
 .activity-play .activity-instruction h3,.balance-prompt .balance-question {line-height:1.38;text-wrap:pretty}
 .activity-play .activity-choices label,.balance-prompt .balance-choices button {min-height:44px;text-align:left}
+
+.activity-brief > .activity-next-task {
+  margin: .6rem 0;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
