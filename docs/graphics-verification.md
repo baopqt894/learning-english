@@ -83,3 +83,5 @@ Hai lượt đo 8 giây trên cùng Chrome Android giả lập, rộng 411 CSS p
 | Khoảng cách giữa hai khung hình | 349,9 ms | 133,3 ms |
 
 Lượt sau cũng kiểm tra trả lời đúng để tiến một đoạn, rời cuộc đua và thao tác lại ở bàn đăng ký. Đây là số đo khi đã vào cuộc đua trên máy giả lập, chưa đại diện cho thời gian tải, điện thoại thật hoặc phòng đông người.
+
+Kiểm tra tiếp phát hiện mỗi làn có hoạt ảnh bơi riêng vẫn gửi thêm 9.504 tam giác của hình nhân dự phòng tới GPU. Sau khi chỉ vẽ hình nhân cho các làn thực sự cần đến nó, cùng lượt thi bơi đơn của An ở cửa sổ Chrome rộng 412 px còn 7 lượt vẽ và 3.511 tam giác. Kiểm thử cho hai làn đổi qua lại giữa hai loại mô hình xác nhận mỗi người vẫn giữ đúng màu làn.
