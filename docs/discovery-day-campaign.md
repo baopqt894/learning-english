@@ -161,3 +161,5 @@ Trong **Bản đồ trường → Người giao nhiệm vụ**, học sinh có t
 Sau khi làm xong việc, nút **Báo cáo với** dưới nhiệm vụ chính dẫn về người đã giao. Với nhiệm vụ của Nam, học sinh xác nhận đường tới phòng A1, trở về nói cho Nam biết kết quả và nhận 40 XP. Nhiệm vụ đã trả có thể tìm lại bằng tùy chọn hiển thị nhiệm vụ đã hoàn thành.
 
 Nếu quay lại ngay bên nhân vật trên bản đồ nhẹ, game dùng vị trí đã lưu để hiện lại thao tác nhận, tiếp tục hoặc trả nhiệm vụ. Có thể chạm nút hoặc nhấn **E** để trò chuyện, nhấn **Esc** để đóng. Ở chế độ này, mục bản đồ trong menu mở sơ đồ toàn trường. Sân 3D có thêm góc nhìn toàn cảnh.
+
+Đã kiểm tra trên Vercel bằng Chrome cảm ứng giả lập ở cả sân 3D và bản đồ nhẹ. Hai lượt chơi độc lập đều tìm thấy thầy Hải bằng tên nhiệm vụ không dấu, nhận việc bằng hai lượt thoại tiếng Anh và mở lại được nhiệm vụ sau khi tải trang. Hai lượt khác đã giao việc của Nam, đến A1, báo cáo và nhận 40 XP. Sau khi trả, Nam xuất hiện trong danh sách đã hoàn thành.

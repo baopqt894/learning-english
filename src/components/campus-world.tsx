@@ -1623,7 +1623,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           >
             {objective === id && <span className="quest-dot" aria-hidden="true" />}
             {t(PLACES[id].english)}
-            <small>{PLACES[id].npc}</small>
+            <small>{t(PLACES[id].npc)}</small>
           </button>
         ))}
       </div>

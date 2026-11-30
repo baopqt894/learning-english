@@ -321,7 +321,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     ? (progress.goals.length ? "Continue mission" : "Start mission") : "Talk";
   const currentPlace = talking || near || goal?.place || "courtyard";
   const person = PLACES[currentPlace];
-  const dialogueName = currentPlace === "courtyard" ? "Minh" : currentPlace === "library" ? "Ms. Lan" : "Mr. Hung";
+  const dialogueName = t(person.npc);
   const dialogueRole = currentPlace === "courtyard" ? "Student guide" : currentPlace === "library" ? "School librarian" : "Canteen staff";
   const encounterGoal = goal?.place === talking ? goal : undefined;
 
@@ -426,8 +426,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const id = matchResidentProof(base.residentMissions, proof);
     const updated = id ? { ...base, residentMissions: { ...base.residentMissions, [id]: 'ready' as const } } : base;
     saveReward(updated);
-    if (id) setNotice(t("Report to")+" "+CHARACTER_PROFILES[id].name);
-  }, [saveReward,t]);
+    if (id) setNotice("");
+  }, [saveReward]);
 
   function openListeningLab() {
     const position=worldRef.current?.currentPosition();
@@ -1065,7 +1065,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
             )}
             {near && !registration && (
               <button className="interact-button" onClick={interactWithStoryNpc}>
-                <kbd>E</kbd><Icon name="chat" size={19} /> {t(storyAction)} · {PLACES[near].npc}
+                <kbd>E</kbd><Icon name="chat" size={19} /> {t(storyAction)} · {t(PLACES[near].npc)}
               </button>
             )}
             {has3D && <div className="camera-tools" aria-label={t("Camera")}>
@@ -1077,7 +1077,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           </div>
         )}
                 {talking && (
-                  <section className="encounter" lang={settings.language} aria-label={`Talk to ${dialogueName}`} data-speaking={speaking === talking} inert={modalOpen}>
+                  <section className="encounter" lang={settings.language} aria-label={t('Talk to')+' '+dialogueName} data-speaking={speaking === talking} inert={modalOpen}>
                     <NpcPortrait place={talking}/>
                     <div className="encounter-topline">
                       <span><Icon name="target" size={16} /> {t(person.english)}</span>
@@ -1412,7 +1412,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                         >
                           {m.role === "student"
                             ? progress.name
-                            : PLACES[m.place].npc}
+                            : t(PLACES[m.place].npc)}
                           <small>{PLACES[m.place].name}</small>
                         </span>
                         <p>{m.text}</p>

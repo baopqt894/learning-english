@@ -522,6 +522,8 @@ export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Team", "Đội"],
   ["Campus terrain", "Sơ đồ khuôn viên"],
   ["Talk to", "Trò chuyện với"],
+  ["Ms. Lan", "Cô Lan"],
+  ["Mr. Hùng", "Chú Hùng"],
   ["Welcome desk helper on duty", "Lễ tân sân trường"],
   ["New cadet", "Học viên đi học"],
   ["Library assistant", "Trợ lý thư viện"],
