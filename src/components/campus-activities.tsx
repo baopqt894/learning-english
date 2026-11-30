@@ -92,7 +92,7 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
           <Icon name={a.icon} size={22}/><div><h3>{t(a.title)}</h3><p>{t(a.location)} · +{a.xp} XP {t('once')}</p>
             {record && <small>{t("Best")} {record.best}/100</small>}</div>
           <button className="activity-button" disabled={!unlocked} onClick={()=>setSelected(id)}>
-            {id!=='academy' ? t('View assignment') : record?.passed ? t('Replay') : unlocked ? 'Explore' : t('Locked')}
+            {id!=='academy' ? t('View assignment') : record?.passed ? t('Replay') : unlocked ? t('View assignment') : t('Locked')}
           </button>
         </li>;
       })}</ol>

@@ -77,7 +77,7 @@ import { SPORTS_VENUES, nearbySportsVenue, type SportsVenueId } from '@/lib/spor
 import { FieldworkHud } from "./fieldwork-hud";
 import { canResumeWork, prepareWork, freshFieldwork, nextWorkTask, replayFieldwork, reportWork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
 import { CampusActivities } from './campus-activities';
-import { ACTIVITIES, ACTIVITY_IDS, finishActivity, type ActivityId } from '@/lib/activities';
+import { ACTIVITIES, ACTIVITY_IDS, activityUnlocked, finishActivity, type ActivityId } from '@/lib/activities';
 import { Icon } from "./icon";
 import { NpcPortrait } from "./npc-portrait";
 import type { CampusPeer } from '@/lib/campus-presence';
@@ -1039,6 +1039,11 @@ export function CampusGame({ account, onExpired, onLogout }: {
             {registration && navigationReady && !classStudy && (
               <button ref={deskTrigger} className="interact-button sports-register" onClick={()=>worldRef.current?.openRegistration()}>
                 <kbd>E</kbd><Icon name={SPORTS_VENUES[registration].icon} size={20}/> {t("Register at")} {t(SPORTS_VENUES[registration].name)}
+              </button>
+            )}
+            {atClassroom && !near && !studyTravel && !levelMissionTravel && activityUnlocked('academy',progress.activities) && (
+              <button className="interact-button" onClick={()=>openActivities('academy')}>
+                <Icon name="book" size={19}/>{t("Take the classroom challenge")}
               </button>
             )}
             {areaName === 'Phòng ngoại ngữ' && !levelMissionTravel && (

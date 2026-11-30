@@ -239,4 +239,4 @@ Trên bản production `38dc72f`, bốn tài khoản QA vào cùng phòng qua gi
 
 ### Rời lớp A1 giữa bài
 
-Khi cần tới lớp, chọn **Đến bàn kiểm tra lớp A1** và đi theo đường chỉ dẫn. Khi tới bàn, nút mở thử thách sáng lên. Nếu đóng trang khi nhân vật đang ngồi, lần vào lại sẽ bắt đầu ở chỗ đứng trước khi ngồi, cùng hướng nhìn. Bàn kiểm tra vẫn mở được từ vị trí này.
+Khi cần tới lớp, chọn **Đến bàn kiểm tra lớp A1** và đi theo đường chỉ dẫn. Khi tới bàn, nút mở thử thách sáng lên. Học sinh đã mở khóa thử thách cũng có thể tự đi đến bàn rồi bấm **Làm thử thách tại lớp** ngay trên bản đồ. Nếu đóng trang khi nhân vật đang ngồi, lần vào lại sẽ bắt đầu ở chỗ đứng trước khi ngồi, cùng hướng nhìn. Bàn kiểm tra vẫn mở được từ vị trí này.
