@@ -66,12 +66,18 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
   submitted.current=answers.length;
   stopClassroomVoice();
   const updated=[...answers,{questionId:question.id,answer:choice}];
-  if(updated.length===run.length){const result=Math.round(updated.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length/run.length*100);setEarned(result>=ACTIVITIES[selected].pass&&!progress.activities?.[selected]?.passed?ACTIVITIES[selected].xp:0);onComplete(selected,updated,runTier);setDone(true);}
+  if (updated.length===run.length) {
+    const result=Math.round(updated.filter((reply,i)=>reply.answer===run[i].answer).length/run.length*100);
+    setEarned(result>=ACTIVITIES[selected].pass&&!progress.activities?.[selected]?.passed?ACTIVITIES[selected].xp:0);
+    onComplete(selected,updated,runTier);
+    onStudy(false);
+    setDone(true);
+  }
   setAnswers(updated);setChoice(null);setVoiceNotice('');
  }
  function listen(){if(question)speakEnglish(question.instruction,settings,{error:()=>setVoiceNotice('Audio is unavailable. Read the instruction below.')});}
  function back(){onStudy(false);stopClassroomVoice();setSelected(null);setRun(null);setDone(false);}
- return <div className={`modal-backdrop${run&&selected==='academy'?' academy-in-world':''}`}><section ref={panelRef} className={`cadet-activities${selected?'':' cadet-mission-index'}`} role="dialog" aria-modal="true" aria-labelledby="activities-title" lang={settings.language}>
+ return <div className={`modal-backdrop${run&&!done&&selected==='academy'?' academy-in-world':''}`}><section ref={panelRef} className={`cadet-activities${selected?'':' cadet-mission-index'}`} role="dialog" aria-modal="true" aria-labelledby="activities-title" lang={settings.language}>
   <header className="activities-heading"><div><h2 id="activities-title">{activity ? t(activity.title) : t('Cadet activities')}</h2><p>{activity?`${t(activity.location)} · ${t(activity.minutes)}`:`Level ${level} · ${englishTier(level)} English`}</p></div><button className="hud-button" aria-label={t("Close activities")} onClick={onClose}><Icon name="close"/></button></header>
   {!saveAvailable&&<p className="activity-warning" role="status">Progress cannot be saved on this browser. Keep this page open.</p>}
   {!selected ? <>

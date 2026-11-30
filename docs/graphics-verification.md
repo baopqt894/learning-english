@@ -91,3 +91,7 @@ Kiểm tra tiếp phát hiện mỗi làn có hoạt ảnh bơi riêng vẫn g�
 Ở bàn tai nghe, Chrome rộng 390 px vẽ lại lớp học 46 lần trong ba giây khi bảng bài tập mở. Sau khi game dựng xong tư thế đeo tai nghe rồi dừng vòng vẽ 3D, cùng phép đo ghi nhận 0 lần. Học sinh vẫn nghe và nộp câu trả lời được. Đóng bảng khởi động lại vòng vẽ và các phím di chuyển. Số lần vẽ đo bằng bộ đếm của WebGLRenderer, không phải phép đo pin hay tốc độ phát âm thanh.
 
 Lượt kiểm tra còn đổi giữa giao diện dọc, ngang và cửa sổ rộng, trì hoãn tải GLB nội thất và thử khôi phục ngữ cảnh WebGL khi đang làm bài. Đồ dùng tới muộn làm mới khung hình. Cảnh tiếp tục chạy ở bố cục desktop có khoảng trống lớn bên cạnh bài tập. Trên điện thoại, hoạt động dùng lò nướng vẫn cập nhật hình ảnh máy trong khi học sinh thao tác.
+
+### Ôn bài sau thử thách 10 câu ở lớp A1
+
+Ở cửa sổ Chrome cảm ứng 375 × 812 px, phần xem lại ngay sau khi nộp bài chỉ cao 447 px. Cảnh lớp học vẫn vẽ 180 khung trong ba giây khi đọc lời giải. Sau khi kết thúc tư thế ngồi lúc nộp, phiếu chấm mở rộng lên 788 px và lớp nền ghi nhận 0 lượt vẽ trong cùng ba giây. Đóng phiếu xong, cảnh vẽ trở lại và nhân vật di chuyển được bằng bàn phím.

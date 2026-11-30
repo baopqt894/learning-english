@@ -232,3 +232,7 @@ Nếu bản đồ vẫn đang tải, em có thể chờ hoặc chọn **Vào ch�
 ### Trả bài thử thách 10 câu ở lớp A1
 
 Học sinh chọn một phương án cho mỗi câu và bấm **Tiếp theo**. Câu cuối có nút **Nộp bài**. Sau khi nộp, mục **Xem lại đáp án** cho biết em đã chọn gì, câu nào cần ôn, đáp án và lời giải tiếng Anh. Khi quay lại thử thách trên cùng tài khoản, em có thể mở lại bài vừa chấm. Một lần làm lại sẽ thay bài ôn gần nhất sau khi nộp. Điểm cao nhất vẫn được lưu riêng.
+
+### Kiểm tra phòng đua đủ bốn người
+
+Trên bản production `38dc72f`, bốn tài khoản QA vào cùng phòng qua giao diện đăng ký. Mỗi người trả lời sai một câu rồi hoàn thành 10 câu đúng ở cả bơi và chạy. Máy chủ xác nhận đủ 88 lượt qua WebSocket, không lượt nào gửi lại qua HTTP. Trong lượt đo từ máy kiểm thử, thời gian từ khi gửi đáp án đến khi nhận xác nhận có trung vị 69 ms và phân vị 95 là 110 ms. Riêng thời gian từ lúc máy chủ nhận đến khi xác nhận có trung vị 17 ms. Đây là một phòng đủ bốn người ở mỗi môn, chưa đo nhiều phòng học cùng lúc.
