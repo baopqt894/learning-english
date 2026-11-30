@@ -118,6 +118,7 @@ type Props = {
   onWorkFrame?: (frame: WorkFrame) => void;
   avatar: number;
   enabled: boolean;
+  panelBackdrop?: boolean;
   objective?: Place;
   conversation?: Place | null;
   speaking?: Place | null;
@@ -151,7 +152,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen=false,competitionView=null,onCompetition,storyTarget,onDistrictComplete, activeEquipment, equipmentSetting, wearingHeadset=false, studying = false, fieldwork, workKind = null, workTool = "hands", onWorkCommit, onWorkFrame,
     avatar, initialPosition, onNavigationReady, onPeers,
     cadetRank, quizHistory, residentMissions, completedChallenges, onResidentAccept, onResidentStart, onResidentClaim,
-    enabled,
+    enabled, panelBackdrop = false,
     objective,
     conversation = null,
     speaking = null,
@@ -222,11 +223,12 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const labelsRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<WorldHandle>(emptyActions());
   const fpsRef = useRef<HTMLSpanElement>(null);
+  const wakePanelScene = useRef<(() => void) | undefined>(undefined);
   const callbacks = useRef({
     companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
     onNear,
     onInteract,
-    enabled,
+    enabled, panelBackdrop,
     objective,
     conversation,
     speaking,
@@ -238,7 +240,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
       onNear,
       onInteract,
-      enabled,
+      enabled, panelBackdrop,
       objective,
       conversation,
       speaking,
@@ -246,7 +248,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       onAreaChange,
     };
     mapPractice.current?.sync();
-  }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
+  }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, panelBackdrop, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
+  useEffect(() => { wakePanelScene.current?.(); }, [panelBackdrop, wearingHeadset]);
   useImperativeHandle(
     ref,
     () => ({
@@ -476,7 +479,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
 
     const follower=createCompanionFollower(scene);
     const worldLabels = createCampusWorldLabels(labels);
-    const environment = createCampusEnvironment(scene, avatar);
+    const environment = createCampusEnvironment(scene, avatar, () => {
+      lastRaceFrame = "";
+      renderer.shadowMap.needsUpdate = true;
+      wakePanelScene.current?.();
+    });
     const operateWorkshop=createWorkshopOperation(scene);
     let operating:EquipmentName|undefined;
     const machineView=new THREE.Vector3(4.2,7.1,13).normalize();
@@ -606,6 +613,17 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     let route: MapPoint[] = [];
     let runToDestination = false;
     let nearest: Place | null = null;
+    const compactPanel = window.matchMedia('(max-width: 799px), (pointer: coarse) and (max-height: 600px)');
+    let panelFrames = 0, restingBehindPanel = false;
+    function wakeFromPanel() {
+      panelFrames = 0;
+      if (!restingBehindPanel) return;
+      restingBehindPanel = false;
+      lastTime = lastFpsTime = performance.now();
+      frames = 0;
+      slowFrameWindows = 0;
+      renderer.setAnimationLoop(animate);
+    }
     let lastTime = 0;
     let frames = 0;
     let lastFpsTime = performance.now();
@@ -847,6 +865,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         camera.updateProjectionMatrix();
       },
       setQuality: (high) => {
+        wakeFromPanel();
         lastRaceFrame = "";
         renderer.setPixelRatio(
           Math.min(window.devicePixelRatio, high ? 1.25 : 1),
@@ -999,6 +1018,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const resize = () => {
       const { width, height } = host.getBoundingClientRect();
       if (!width || !height) return;
+      wakeFromPanel();
       lastRaceFrame = "";
       const aspect = width / height;
       const halfHeight = Math.max(12.1, 14 / aspect);
@@ -1057,8 +1077,15 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         frames = 0;
         lastFpsTime = time;
       }
+      // Draw the desk pose and run interaction cleanup before resting the scene behind the sheet.
+      if (callbacks.current.panelBackdrop && compactPanel.matches && !returningFromConversation) {
+        if (++panelFrames >= 2) {
+          restingBehindPanel = true;
+          renderer.setAnimationLoop(null);
+        }
+      } else panelFrames = 0;
     };
-    renderer.setAnimationLoop((time) => {
+    const animate = (time: number) => {
       if (document.hidden) {
         lastTime = time;
         return;
@@ -1584,11 +1611,18 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       peers.draw(camera, pos, interior, time, dt, reducedMotion.matches, !conversationPlace && !photoSession && !residentSession);
       host.dataset.interior = interior;
       renderFrame(time);
-    });
+    };
+    wakePanelScene.current = wakeFromPanel;
+    compactPanel.addEventListener('change', wakeFromPanel);
+    renderer.domElement.addEventListener('webglcontextrestored', wakeFromPanel);
+    renderer.setAnimationLoop(animate);
 
     onNavigationReady(actionRef.current, true);
     return () => {
       onNavigationReady(null);
+      wakePanelScene.current = undefined;
+      compactPanel.removeEventListener('change', wakeFromPanel);
+      renderer.domElement.removeEventListener('webglcontextrestored', wakeFromPanel);
       renderer.setAnimationLoop(null);
       window.removeEventListener('pointerup',releaseActions);window.removeEventListener('pointercancel',releaseActions);window.removeEventListener('blur',releaseActions);document.removeEventListener('visibilitychange',visibilityWork);
       observer.disconnect();

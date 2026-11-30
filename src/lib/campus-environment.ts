@@ -40,7 +40,7 @@ import {
 const BUILDINGS = CORE_BUILDINGS;
 
 /** The playable campus, with batched architecture and articulated characters. */
-export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
+export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPropsReady?: () => void) {
   const palette = new Map<string, THREE.MeshStandardMaterial>();
   const windUniform = { value: 0 };
   const finish = createCampusSurfaces();
@@ -1037,7 +1037,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
     staticMeshes.push(object);
   });
   batchStaticMeshes(scene, staticMeshes);
-  const schoolProps=loadSchoolProps(scene);
+  const schoolProps=loadSchoolProps(scene,onPropsReady);
   return {
     disposeProps: schoolProps.dispose,
     updateRooms(point:{x:number;z:number},overview=false){

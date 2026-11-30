@@ -85,3 +85,9 @@ Hai lượt đo 8 giây trên cùng Chrome Android giả lập, rộng 411 CSS p
 Lượt sau cũng kiểm tra trả lời đúng để tiến một đoạn, rời cuộc đua và thao tác lại ở bàn đăng ký. Đây là số đo khi đã vào cuộc đua trên máy giả lập, chưa đại diện cho thời gian tải, điện thoại thật hoặc phòng đông người.
 
 Kiểm tra tiếp phát hiện mỗi làn có hoạt ảnh bơi riêng vẫn gửi thêm 9.504 tam giác của hình nhân dự phòng tới GPU. Sau khi chỉ vẽ hình nhân cho các làn thực sự cần đến nó, cùng lượt thi bơi đơn của An ở cửa sổ Chrome rộng 412 px còn 7 lượt vẽ và 3.511 tam giác. Kiểm thử cho hai làn đổi qua lại giữa hai loại mô hình xác nhận mỗi người vẫn giữ đúng màu làn.
+
+### Bản đồ phía sau bảng bài tập trên điện thoại
+
+Ở bàn tai nghe, Chrome rộng 390 px vẽ lại lớp học 46 lần trong ba giây khi bảng bài tập mở. Sau khi game dựng xong tư thế đeo tai nghe rồi dừng vòng vẽ 3D, cùng phép đo ghi nhận 0 lần. Học sinh vẫn nghe và nộp câu trả lời được. Đóng bảng khởi động lại vòng vẽ và các phím di chuyển. Số lần vẽ đo bằng bộ đếm của WebGLRenderer, không phải phép đo pin hay tốc độ phát âm thanh.
+
+Lượt kiểm tra còn đổi giữa giao diện dọc, ngang và cửa sổ rộng, trì hoãn tải GLB nội thất và thử khôi phục ngữ cảnh WebGL khi đang làm bài. Đồ dùng tới muộn làm mới khung hình. Cảnh tiếp tục chạy ở bố cục desktop có khoảng trống lớn bên cạnh bài tập. Trên điện thoại, hoạt động dùng lò nướng vẫn cập nhật hình ảnh máy trong khi học sinh thao tác.

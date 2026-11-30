@@ -962,6 +962,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
             speaking={speaking}
             highQuality={highQuality}
             photoMode={photoOpen}
+            panelBackdrop={modalOpen && !talking && !photoOpen && !swimOpen && !classStudy && !physicalWork && !exam?.equipment}
             enabled={!!progress.name && !modalOpen && !talking && !swimOpen}
             onNear={setNear}
             onInteract={target=>{if (target === "equipment") openEquipment(); else if (target === "listening") openListeningLab(); else if (target === "computer") openComputerExam(); else if (target === "reading") openPlacePractice({area:"garden",reading:true}); else if (!physicalWork) interactWithStoryNpc();}}

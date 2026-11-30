@@ -13,7 +13,7 @@ export function placeSchoolProp(parent:THREE.Object3D, type:Prop, x:number,y:num
   parent.add(marker);
 }
 
-export function loadSchoolProps(scene:THREE.Scene) {
+export function loadSchoolProps(scene:THREE.Scene, onReady?: () => void) {
   let disposed = false;
   const waiting: THREE.Object3D[] = [];
   let library: THREE.Group | undefined;
@@ -64,6 +64,7 @@ export function loadSchoolProps(scene:THREE.Scene) {
     library = gltf.scene;
     for (const root of waiting) populate(root);
     waiting.length = 0;
+    onReady?.();
   });
   populate(scene);
   return {populate, dispose() {
