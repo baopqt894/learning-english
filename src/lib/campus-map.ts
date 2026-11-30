@@ -10,6 +10,7 @@ import { PITCH_APPROACH, SPORTS_OBSTACLES, STADIUM, STADIUM_FLOORS, TRACK_OUTER_
 import { CAMPUS_EXTENT, DISTRICT_OBSTACLES, NEW_DISTRICT_ZONES, DISTRICT_AREAS } from './campus-districts-layout.ts';
 import { FARM_LAYOUT, FARM_OBSTACLES, SITE_STATIC_OBSTACLES, ADDITIONAL_STATIC_OBSTACLES, FIXED_SITE_OBSTACLES } from './campus-spaces.ts';
 import { DORMITORY_B, DORMITORY_OBSTACLES, DORMITORY_WALL } from './dormitory-layout.ts';
+import { HALL_OBSTACLES, MULTIPURPOSE_HALL, hallFloorHeight, hallPoint } from './multipurpose-hall-layout.ts';
 import { A1_DESKS, A1_FIXTURES, A1_STUDY_CHAIR, A1_STUDY_DESK, CLASSROOM_A1, a1World } from './classroom-a1-layout.ts';
 import { A2_FIXTURES, A2_TABLES, CLASSROOM_A2, a2World } from './classroom-a2-layout.ts';
 export type MapPoint = { x: number; z: number };
@@ -51,13 +52,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
   CLASSROOM_A1,
   CLASSROOM_A2,
   computerLab,
-  {
-    ...languageLab,
-    h: 3.6,
-    name: "PHÒNG NGOẠI NGỮ",
-    roof: 0x667c56,
-    kind: "language",
-  },
+  languageLab,
   {
     x: -29,
     z: 15,
@@ -68,16 +63,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
     roof: 0xac6744,
     kind: "dining",
   },
-  {
-    x: -29,
-    z: 36,
-    w: 24,
-    d: 16,
-    h: 5,
-    name: "NHÀ ĐA NĂNG",
-    roof: 0x607f77,
-    kind: "hall",
-  },
+  MULTIPURPOSE_HALL,
   READING_PAVILION,
   ...WORKSHOPS,
 ];
@@ -139,8 +125,7 @@ export const EXPLORATION_ZONES = [
     id: "hall",
     name: "Nhà đa năng",
     english: "Multipurpose hall",
-    x: -28,
-    z: 40,
+    ...hallPoint(0, 10.85),
     icon: "school",
     color: "#87ada0",
   },
@@ -178,7 +163,7 @@ export const isOpenRoom = (b: Building) =>
 type Furniture = MapPoint & {
   w: number;
   d: number;
-  kind: Building["kind"] | "stage";
+  kind: Building["kind"];
 };
 export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
   isOpenRoom,
@@ -186,18 +171,8 @@ export const ROOM_FURNITURE = EXPANSION_BUILDINGS.filter(
   if (b === CLASSROOM_A1) return A1_DESKS.map(({ x, z, w, d }) => a1World({ x, z, w, d, kind: b.kind }));
   if (b === CLASSROOM_A2) return A2_TABLES.map(({ x, z, w, d }) => a2World({ x, z, w, d, kind: b.kind }));
   if (WORKSHOPS.some(workshop => workshop.kind === b.kind)) return [];
-  if (b.kind === 'housing' || b.kind === 'pavilion') return [];
-  if (b.kind === 'language' || b.kind === 'computer')return [];
-  if (b.kind === "hall")
-    return [
-      {
-        x: b.x,
-        z: b.z - b.d / 2 + 1.1,
-        w: b.w - 1.2,
-        d: 1.5,
-        kind: "stage" as const,
-      },
-    ];
+  if (b.kind === 'housing' || b.kind === 'pavilion' || b.kind === 'hall') return [];
+  if (b.kind === 'language' || b.kind === 'computer') return [];
   if (b.kind === "dining") return diningLayout(b).tables.map(t=>({...t,kind:"dining" as const}));
   const rows = b.d>=10?4:3;
   return Array.from({ length: rows * 2 }, (_, i) => ({
@@ -212,7 +187,6 @@ export const STUDY_DESK = a1World(A1_STUDY_DESK);
 export const STUDY_POSITION = a1World({ x: A1_STUDY_CHAIR.x, z: A1_STUDY_CHAIR.z });
 export const STUDY_APPROACH = a1World({ x: -.38, z: A1_STUDY_CHAIR.z });
 export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b===CLASSROOM_A2?A2_FIXTURES:b===CLASSROOM_A1?A1_FIXTURES:b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
-export const ROOM_EXHIBITS=EXPANSION_BUILDINGS.filter(b=>b.kind==='hall').flatMap(b=>['BOOKS & FIELD GUIDE','GARDEN HARVEST','OUR CAMPUS MAP','SAFE TEAMWORK'].map((label,i)=>({x:b.x+(i%2?1:-1)*(b.w/2-1.8),z:b.z-1.8+Math.floor(i/2)*3.5,w:2.8,d:1.2,label,kind:i})));
 export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[1].x+1.8,z:CORE_BUILDINGS[1].z+CORE_BUILDINGS[1].d/2+.25,w:1.15,d:.35},{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
 export const MAP_OBSTACLES = [
   ...demonstrationBays,...workshopSupplies,...outdoorFacilities,
@@ -220,14 +194,14 @@ export const MAP_OBSTACLES = [
   ...studyObstacles, ...SPORTS_OBSTACLES, ...workshopDisplays, ...workshopFixtures, ...workshopFittings, ...parkObstacles, ...landscapeObstacles,
   ...WORKSHOPS.filter(b=>b.kind==='plant-lab').flatMap(b=>glasshouseEquipment.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
   ...EXPANSION_BUILDINGS.filter(b=>b.kind==='language').flatMap(b=>languageFurniture.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
-  ...CORE_FRONT_FIXTURES, ...ROOM_EXHIBITS,
+  ...CORE_FRONT_FIXTURES, ...HALL_OBSTACLES,
   ...ROOM_FIXTURES, ...BOOKCASES, ...READING_TABLES, ...READING_SEATS,
   ...DISTRICT_OBSTACLES,
   ...SITE_STATIC_OBSTACLES, ...ADDITIONAL_STATIC_OBSTACLES, ...FIXED_SITE_OBSTACLES,
   ...FARM_OBSTACLES, ...DORMITORY_OBSTACLES,
   ...CORE_BUILDINGS,
   ...EXPANSION_BUILDINGS.filter((b) => !isOpenRoom(b)),
-  ...EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap((b) => [
+  ...EXPANSION_BUILDINGS.filter(b => isOpenRoom(b) && b.kind !== "hall").flatMap((b) => [
     { x: b.x - b.w / 2, z: b.z, w: b === DORMITORY_B ? DORMITORY_WALL : .2, d: b.d },
     { x: b.x + b.w / 2, z: b.z, w: b === DORMITORY_B ? DORMITORY_WALL : .2, d: b.d },
     { x: b.x, z: b.z - b.d / 2, w: b.w, d: b === DORMITORY_B ? DORMITORY_WALL : .2 },
@@ -243,6 +217,8 @@ export const MAP_OBSTACLES = [
 
 /** Rendered open-room floors are raised above the outdoor paths. */
 export function campusFloorHeight(point:MapPoint){
+  const arenaFloor = hallFloorHeight(point.x, point.z);
+  if (arenaFloor !== undefined) return arenaFloor;
   for(const b of EXPANSION_BUILDINGS){
     if(!isOpenRoom(b))continue;
     if(Math.abs(point.x-b.x)<b.w/2&&Math.abs(point.z-b.z)<b.d/2)return .31;
@@ -325,6 +301,14 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   if (!canWalkCampus(from.x, from.z) || !canWalkCampus(to.x, to.z)) return [];
   if (canWalkSegment(from, to)) return [{ ...to }];
   const departureRoom = roomWithFineGrid(from), arrivalRoom = roomWithFineGrid(to);
+  if (departureRoom !== DORMITORY_B && arrivalRoom !== DORMITORY_B &&
+      departureRoom !== CLASSROOM_A1 && arrivalRoom !== CLASSROOM_A1 &&
+      departureRoom !== CLASSROOM_A2 && arrivalRoom !== CLASSROOM_A2 &&
+      departureRoom !== computerLab && arrivalRoom !== computerLab &&
+      departureRoom !== languageLab && arrivalRoom !== languageLab) {
+    const route = findGridPath(from, to);
+    if (route.length || (!departureRoom && !arrivalRoom)) return route;
+  }
   if (departureRoom === arrivalRoom) return findGridPath(from, to, departureRoom);
   const porch = (room: FineGridRoom) => ({ x: room.x, z: room.z + room.d / 2 + .75 });
   const exit = departureRoom ? porch(departureRoom) : from;
@@ -336,16 +320,16 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab;
+type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, CLASSROOM_A1, CLASSROOM_A2, computerLab].find(room =>
+  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }
 
 function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoint[] {
   if (canWalkSegment(from, to)) return [{ ...to }];
-  const step = room ? .125 : 1;
+  const step = !room ? 1 : room === MULTIPURPOSE_HALL ? .25 : .125;
   const inSearchArea = (point: MapPoint) => !room || (
     Math.abs(point.x - room.x) <= room.w / 2 &&
     point.z >= room.z - room.d / 2 && point.z <= room.z + room.d / 2 + 1

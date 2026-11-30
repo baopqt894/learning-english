@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {freshProgress,restoreProgress} from '../src/lib/game.ts';
 import {existsSync} from 'node:fs';
 import {listeningBank,listeningRound,wordScore,roundScore,restoreListeningDraft,restoreLabRecords} from '../src/lib/listening-lab.ts';
-import {listeningStations,nearbyListeningStation,languageMeetingPoint} from '../src/lib/learning-room-layout.ts';
+import {listeningStations,nearbyListeningStation,languageMeetingPoint,languageTables,languageChairs,conversationPods,languageWorld} from '../src/lib/learning-room-layout.ts';
 import {canWalkSegment,findCampusPath} from '../src/lib/campus-map.ts';
 test('all headset desks have a route in both directions from the language classroom door',()=>{
   assert.equal(listeningStations.length,12);
@@ -16,6 +16,19 @@ test('all headset desks have a route in both directions from the language classr
     assert.equal(nearbyListeningStation(s.approach)?.id,s.id);
   }
   assert.equal(nearbyListeningStation(languageMeetingPoint),undefined);
+});
+test('the approved 48 group seats and both conversation stations connect to the entrance',()=>{
+  assert.equal(languageTables.length,12);
+  assert.equal(languageChairs.length,48);
+  const from=languageWorld({x:0,z:11.25});
+  const stops=languageTables.flatMap(table=>[-1,1].flatMap(side=>[-1,1].map(end=>
+    languageWorld({x:table.x+side*(table.w/2+.65),z:table.z+end*1.15}))));
+  stops.push(...conversationPods.map(p=>languageWorld({x:p.x,z:8.83})));
+  for(const to of stops){
+    const path=findCampusPath(from,to);
+    assert.deepEqual(path.at(-1),to);
+    path.forEach((point,index)=>assert.ok(canWalkSegment(path[index-1]??from,point)));
+  }
 });
 test('each tier rotates four different recordings per visit and can restore a finished attempt',()=>{
   for(const tier of ['A1','A2','B1']){

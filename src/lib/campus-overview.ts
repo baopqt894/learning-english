@@ -8,10 +8,11 @@ import {
 } from './campus-districts-layout';
 import { CAMPUS_TREES, FARM_FENCES, FARM_LAYOUT, READING_PLANTERS, SPORTS_FIELD } from './campus-spaces';
 import { SPORTS_VENUES, STADIUM, TRACK_OUTER_RADIUS, TRACK_STANDS } from './sports-layout';
+import { HALL_RIDGE_HEIGHT, MULTIPURPOSE_HALL } from './multipurpose-hall-layout';
 import { stadiumBand } from './sports-venue-scene';
 
 type Footprint = { x: number; z: number; w: number; d: number };
-type Instance = Footprint & { y: number; h: number; color: number };
+type Instance = Footprint & { y: number; h: number; color: number; turn?: number };
 
 const gable = () => {
   const geometry = new THREE.BufferGeometry();
@@ -39,7 +40,12 @@ export function createCampusOverview(sky: number) {
   }
   function building(footprint: Footprint, h: number, roof: number) {
     boxes.push({ ...footprint, h, y: h / 2, color: 0xdfd0a6 });
-    roofs.push({ ...footprint, w: footprint.w + .6, d: footprint.d + .6, h: 1.25, y: h, color: roof });
+    if (footprint === MULTIPURPOSE_HALL) {
+      roofs.push({ ...footprint, w: footprint.d + 1.25, d: footprint.w + 1.38,
+        h: HALL_RIDGE_HEIGHT - h, y: h, color: roof, turn: Math.PI / 2 });
+    } else {
+      roofs.push({ ...footprint, w: footprint.w + .6, d: footprint.d + .6, h: 1.25, y: h, color: roof });
+    }
   }
 
   const { minX, maxX, minZ, maxZ } = MAP_BOUNDS;
@@ -118,6 +124,7 @@ export function createCampusOverview(sky: number) {
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3();
   const color = new THREE.Color();
+  const vertical = new THREE.Vector3(0, 1, 0);
   const sun = new THREE.Vector3(-.45, .8, .35).normalize();
   const normal = new THREE.Vector3();
   const instanced = (geometry: THREE.BufferGeometry, items: Instance[]) => {
@@ -130,6 +137,7 @@ export function createCampusOverview(sky: number) {
     geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     const mesh = new THREE.InstancedMesh(geometry, material, items.length);
     items.forEach((item, index) => {
+      rotation.setFromAxisAngle(vertical, item.turn ?? 0);
       matrix.compose(position.set(item.x, item.y, item.z), rotation, scale.set(item.w, item.h, item.d));
       mesh.setMatrixAt(index, matrix);
       mesh.setColorAt(index, color.setHex(item.color));

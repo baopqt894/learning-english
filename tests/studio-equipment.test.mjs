@@ -47,7 +47,8 @@ test('expanded language and computer labs have clear floor space and room-wide a
   const {canWalkCampus,campusAreaName}=await import('../src/lib/campus-map.ts');
   const {roomContainsPlayer}=await import('../src/lib/campus-room-shell.ts');
   const {nearStoryLocation}=await import('../src/lib/campaign-locations.ts');
-  for(const [kind,minClearArea] of [['language',335],['computer',210]]){
+  // The approved language layout now contains 48 group seats plus the listening booths.
+  for(const [kind,minClearArea] of [['language',250],['computer',210]]){
     const room=EXPANSION_BUILDINGS.find(b=>b.kind===kind);
     let clearArea=0;
     for(let x=room.x-room.w/2+.25;x<room.x+room.w/2;x+=.5){
@@ -59,14 +60,14 @@ test('expanded language and computer labs have clear floor space and room-wide a
       }
     }
     assert.ok(clearArea>=minClearArea,kind+' accessible floor area');
-    const aisle = kind === 'computer' ? .70 : 1.8;
+    const aisle = kind === 'computer' ? .70 : 1.5;
     for(const dx of [-aisle,0,aisle])assert.ok(canWalkSegment(
       {x:room.x+dx,z:room.z+room.d/2+1},{x:room.x+dx,z:room.z-room.d/2+1.25}),kind+' through aisle');
   }
 });
 
 test('every group station has a clear approach and leaves the teaching aisle open for groups', () => {
-  for (const kind of ['language', ...WORKSHOPS.map(room => room.kind)]) {
+  for (const kind of WORKSHOPS.map(room => room.kind)) {
     const room = EXPANSION_BUILDINGS.find(b => b.kind === kind);
     const entrance = {x: room.x, z: room.z + room.d / 2 + 1};
     const groups = studyGroups.filter(f => f.subject === kind);

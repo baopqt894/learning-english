@@ -1,4 +1,3 @@
-import { languageLab } from './learning-room-layout.ts';
 import { WORKSHOPS, workshopPlans, type WorkshopId } from './workshop-wing.ts';
 
 export type StudySubject = 'language' | WorkshopId;
@@ -22,8 +21,6 @@ function studyLayout(subject: StudySubject, room: Room, tables: readonly Locatio
 
 // Chairs are included in each table's footprint. Render and navigation share these anchors.
 export const studyGroups = [
-  ...studyLayout('language', languageLab,
-    [[-4.65, -3.55], [-4.65, 2.85], [4.65, -.30]], [[-4.8, -7.55], [9.15, .65]]),
   ...WORKSHOPS.flatMap(room => studyLayout(room.kind, room,
     workshopPlans[room.kind].tables, workshopPlans[room.kind].shelves)),
 ];

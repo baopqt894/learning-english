@@ -20,6 +20,7 @@ import { advanceBalance, answerBalance, balancePosition, startBalance, type Bala
 import { DISTRICT_STATIONS, BALANCE_START, BALANCE_END, BALANCE_BEAM, DISTRICT_TRANSFORMS, type DistrictFrame, type DistrictStationId } from '@/lib/campus-districts-layout';
 import { FARM_LAYOUT } from "@/lib/campus-spaces";
 import { createFieldworkScene } from "@/lib/fieldwork-scene";
+import { MULTIPURPOSE_HALL } from "@/lib/multipurpose-hall-layout";
 import { DORMITORY_B } from "@/lib/dormitory-layout";
 import { CLASSROOM_A1 } from "@/lib/classroom-a1-layout";
 import { CLASSROOM_A2 } from "@/lib/classroom-a2-layout";
@@ -1399,9 +1400,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       selection.position.set(pos.x, pos.y+.02, pos.z);
       const interior = environment.updateRooms(pos, overviewMode);
       const inDormitory = interior === DORMITORY_B.name;
+      const inHall = interior === MULTIPURPOSE_HALL.name;
       const inClassroomA1 = interior === CLASSROOM_A1.name;
       const inClassroomA2 = interior === CLASSROOM_A2.name;
       const inComputerLab = interior === computerLab.name;
+      const inLanguageLab = interior === languageLab.name;
       workScene.showDormitory(inDormitory);
       if (
         !equipment && !districtActive && !studying && !workKind && !photoSession && !conversationPlace && !returningFromConversation && !overviewMode &&
@@ -1409,10 +1412,10 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       ) {
         followPlayer = true;
         followTarget.set(pos.x, 0, pos.z);
-        const room = inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : inComputerLab ? computerLab : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
+        const room = inHall ? MULTIPURPOSE_HALL : inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : inComputerLab ? computerLab : inLanguageLab ? languageLab : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
         if (room) {
-          followTarget.x = THREE.MathUtils.lerp(pos.x, room.x, .6);
-          followTarget.z = THREE.MathUtils.lerp(pos.z, room.z, .75);
+          followTarget.x = THREE.MathUtils.lerp(pos.x, room.x, inHall ? .32 : .6);
+          followTarget.z = THREE.MathUtils.lerp(pos.z, room.z, inHall ? .42 : .75);
           followTarget.y = .8;
         }
         const delta = followTarget
@@ -1541,7 +1544,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       }
       storyMarker.visible=!!callbacks.current.storyTarget&&!photoSession&&!workKind&&!conversationPlace;
       if(callbacks.current.storyTarget){const target=callbacks.current.storyTarget;storyMarker.position.set(target.x,campusFloorHeight(target)+.03,target.z);storyMarker.scale.setScalar(reducedMotion.matches?1:1+Math.sin(time*.002)*.05);}
-      worldLabels.show( !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
+      worldLabels.show(!inHall && !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && !inLanguageLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
       selection.visible = !conversationPlace && !photoSession;
       destination.visible = !photoSession && route.length > 0;
       worldLabels.paint(camera, pos);

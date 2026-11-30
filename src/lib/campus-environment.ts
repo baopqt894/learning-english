@@ -16,6 +16,8 @@ import { createClassroomA1 } from './classroom-a1';
 import { CLASSROOM_A2 } from './classroom-a2-layout';
 import { createClassroomA2 } from './classroom-a2';
 import { createComputerClassroom } from './computer-classroom-scene';
+import { createLanguageClassroom } from './language-classroom-scene';
+import { createMultipurposeHall } from './multipurpose-hall';
 import { workshopFixtures, doorwayHalfWidth } from './workshop-wing';
 import * as THREE from "three";
 import { READING_PLANTERS, PERGOLA, CAMPUS_BENCHES, CAMPUS_TREES, COURTYARD_PLANTERS, EDGE_PLANTERS, BICYCLE_RACK } from "./campus-spaces";
@@ -30,7 +32,7 @@ import { addCampusRoofs } from "./campus-roofs";
 import { createCampusTrees } from "./campus-trees";
 import { addCampusGrass } from "./campus-planting";
 import {
-  MAP_BOUNDS, ROOM_EXHIBITS,
+  MAP_BOUNDS,
   CORE_BUILDINGS,
   EXPANSION_BUILDINGS,
   ROOM_FURNITURE,
@@ -451,9 +453,22 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
   for(const p of nurseryPens)sign(p.kind==='rabbits'?'RABBITS':'SHEEP & LAMBS',2.5,.39,p.x,.93,p.z+p.d/2+.10,'#536547');
   EXPANSION_BUILDINGS.forEach((b) => {
     box(b.w + 0.5, 0.22, b.d + 0.5, 0xc6bda3, b.x, 0.13, b.z);
+    if (b.kind === 'hall') {
+      const { shell, interior } = createMultipurposeHall(finish);
+      scene.add(shell, interior);
+      roomShells.push({ building: b, shell, interior });
+      return;
+    }
     if (isOpenRoom(b)) {
       // Interiors are revealed only after the player crosses the doorway.
       const shell=createRoomShell(b);scene.add(shell);
+      if (b.kind === 'language') {
+        const { structure, interior } = createLanguageClassroom(finish);
+        scene.add(structure, interior);
+        roomShells.push({ building: b, shell, interior });
+        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#41655b"));
+        return;
+      }
       if (b.kind === 'computer') {
         const { structure, interior } = createComputerClassroom(finish);
         scene.add(structure, interior);
@@ -491,7 +506,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
         b.w,
         0.06,
         b.d,
-        b.kind === "hall" ? 0xbb9465 : 0xe0d5b6,
+        0xe0d5b6,
         b.x,
         0.26,
         b.z,
@@ -519,7 +534,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
         );
       }
       if(b.kind!=="housing")box(2*doorwayHalfWidth(b.kind)+.15, 0.18, 0.25, b.roof, b.x, b.h + 0.24, b.z + b.d / 2);
-      if(b.kind!=="language")sign(
+      sign(
         b.kind === "pavilion" ? "ENGLISH READING ROOM" : b.name,
         b.w * 0.8,
         0.43,
@@ -540,26 +555,6 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
           "#365c4a",
         );
         box(1.5, 0.8, 0.7, 0xba956d, b.x, 0.7, b.z - b.d / 2 + 0.9);
-      }
-      if (b.kind === "hall") {
-        sign("ENGLISH DISCOVERY DAY",Math.min(10,b.w-2),.65,b.x,2.35,b.z-b.d/2+.23,"#31553d");
-        box(b.w - 1.2, 0.45, 1.5, 0xa77c58, b.x, 0.48, b.z - b.d / 2 + 1.1);
-        for (const x of [b.x - 3.5, b.x + 3.5])
-          box(0.06, 0.02, 5.2, 0xf3ead0, x, 0.3, b.z + 0.6);
-        for (const z of [b.z - 2, b.z + 0.6, b.z + 3.2])
-          box(7, 0.02, 0.06, 0xf3ead0, b.x, 0.3, z);
-        for (const x of [b.x - 3.5, b.x + 3.5])
-          cylinder(0.045, 0.045, 1.5, 0xede7d1, x, 1.05, b.z + 0.6);
-        for (let i = 0; i < 16; i++)
-          box(
-            0.015,
-            0.4,
-            0.015,
-            0xe6dfbf,
-            b.x - 3.5 + (i * 7) / 15,
-            1.55,
-            b.z + 0.6,
-          );
       }
       return;
     }
@@ -660,7 +655,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
   }
   ROOM_FURNITURE.forEach((f) => {
     if (f.kind === "classroom" && Math.abs(f.x - CLASSROOM_A2.x) < CLASSROOM_A2.w / 2) return;
-    if (f.kind === "stage" || f.kind === "dining" || f.kind === "language" || (f.kind === "classroom" && Math.abs(f.x - CLASSROOM_A1.x) < CLASSROOM_A1.w / 2)) return;
+    if (f.kind === "dining" || f.kind === "language" || (f.kind === "classroom" && Math.abs(f.x - CLASSROOM_A1.x) < CLASSROOM_A1.w / 2)) return;
     box(f.w, 0.12, f.d, 0xc59c66, f.x, 0.97, f.z);
     for (const side of [-1, 1]) {
       box(0.08, 0.65, 0.08, 0x686f5a, f.x + side * (f.w / 2 - 0.2), 0.59, f.z);
@@ -670,15 +665,6 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
     }
   });
 
-  for(const exhibit of ROOM_EXHIBITS){
-    box(exhibit.w,.12,exhibit.d,0xb59664,exhibit.x,1,exhibit.z);
-    for(const side of [-1,1])for(const end of [-1,1])box(.08,.8,.08,0x63765b,exhibit.x+side*1.1,.58,exhibit.z+end*.45);
-    sign(exhibit.label,2.5,.32,exhibit.x,1.5,exhibit.z-.48,"#486b4b");
-    if(exhibit.kind===0){for(let i=0;i<5;i++)box(.42,.08,.3,[0x91684f,0x4d7461,0xb99e62][i%3],exhibit.x-.6+i*.3,1.1+(i%2)*.1,exhibit.z);}
-    else if(exhibit.kind===1){for(const side of [-1,1]){cylinder(.32,.27,.24,0xb69c62,exhibit.x+side*.65,1.16,exhibit.z);for(let i=0;i<5;i++){const vegetable=sphere(.12,0x729a4e,exhibit.x+side*.65+Math.sin(i*2.4)*.12,1.33,exhibit.z+Math.cos(i*2.4)*.12);vegetable.scale.y=.65;}}}
-    else if(exhibit.kind===2){box(1.8,.025,.75,0xe6dcb6,exhibit.x,1.08,exhibit.z);for(let i=0;i<5;i++)box(.23,.035,.18,[0x8f6650,0x66886e][i%2],exhibit.x-.65+i*.33,1.11,exhibit.z+(i%2?-.16:.16));}
-    else {for(const side of [-1,1]){const life=mesh(new THREE.TorusGeometry(.22,.055,8,24),mat(0xd9ab65),[exhibit.x+side*.62,1.15,exhibit.z]);life.rotation.x=-Math.PI/2;}box(.4,.04,.55,0xe6dcb6,exhibit.x,1.08,exhibit.z);}
-  }
   // Southern learning garden with a circular path and planted reading nooks.
   const gardenPath = mesh(
     new THREE.RingGeometry(5.2, 6.5, 64),

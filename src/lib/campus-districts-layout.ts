@@ -2,6 +2,7 @@ import {computerLab,languageLab,labEntrance} from './learning-room-layout.ts';
 import { parkPaths } from './recreation-park.ts';
 import { workshopPaths, WORKSHOPS } from './workshop-wing.ts';
 import type { BalanceRun } from './balance-challenge.ts';
+import { HALL_PATHS, HALL_SHADE_TREE } from './multipurpose-hall-layout.ts';
 import { SPORTS_VENUES } from './sports-layout.ts';
 /** Every new district shares footprints between geometry, navigation and the atlas. */
 export const CAMPUS_EXTENT={minX:-49,maxX:236,minZ:-125,maxZ:119};
@@ -111,7 +112,7 @@ export const EXPANDED_TREES=[
   [179,51],[191,54],[207,52],
   [111,-39],[111,-12],[111,6],[111,28],[111,51],[120,-48],[135,-48],[145,-36],
   [146,19],[160,20],[146,48],[160,48],[120,53],[137,54],[162,-22],[165,54],
-  [-42,-30],[-38,-36],[-30,-51],[-27,-68],[28,-65],[29,-44],[40,-71],[55,-68],[98,-70],[102,-34],[53,-24],[103,-22],[104,12],[57,58],[54,54],[95,58],[105,47],[25,62],[10,40],[-8,38],[-40,47]].filter(([x,z],i,all)=>all.findIndex(p=>p[0]===x&&p[1]===z)===i &&
+  [-42,-30],[-38,-36],[-30,-51],[-27,-68],[28,-65],[29,-44],[40,-71],[55,-68],[98,-70],[102,-34],[53,-24],[103,-22],[104,12],[57,58],[54,54],[95,58],[105,47],[25,62],[10,40],[-8,38],[HALL_SHADE_TREE.x,HALL_SHADE_TREE.z]].filter(([x,z],i,all)=>all.findIndex(p=>p[0]===x&&p[1]===z)===i &&
   !WORKSHOPS.some(b=>Math.abs(x-b.x)<b.w/2+2.2&&Math.abs(z-b.z)<b.d/2+2.2) &&
   ![...workshopPaths,...parkPaths].some(p=>Math.abs(x-p.x)<p.w/2+1.2&&Math.abs(z-p.z)<p.d/2+1.2)).map(([x,z],i)=>({x,z,scale:.95+(i%4)*.14,flowering:i%5===0}));
 export const DISTRICT_OBSTACLES=[...BASE_DISTRICT_OBSTACLES.map(footprint),...EXPANDED_TREES.map(t=>({x:t.x,z:t.z,w:.65*t.scale,d:.65*t.scale}))];
@@ -124,7 +125,7 @@ export const DISTRICT_AREAS=BASE_DISTRICT_AREAS.map(a=>{const low=districtPoint(
 export const DISTRICT_PATHS=[
  ...workshopPaths,...parkPaths,
  // Western residential street and the two learning streets.
- {x:-15.5,z:21.75,w:3,d:78.5},
+ ...HALL_PATHS,
  {x:2.425,z:-17.5,w:35.85,d:3},
  // The cross-campus path wraps behind the enlarged digital classroom.
  {x:-3.625,z:-33,w:46.75,d:3}, {x:19.75,z:-37.55,w:1.2,d:9.1},
@@ -161,7 +162,6 @@ export const DISTRICT_PATHS=[
  {x:-21.75,z:-7.5,w:12.5,d:1.6}, {x:-28,z:-8.25,w:2.6,d:.5},
  {x:-21.75,z:6.5,w:12.5,d:1.6}, {x:-28,z:5.75,w:2.6,d:1.5},
  {x:-22.25,z:22.4,w:13.5,d:1.6}, {x:-29,z:21.95,w:2.6,d:.9},
- {x:-22.25,z:45.5,w:13.5,d:1.6}, {x:-29,z:44.75,w:2.6,d:1.5},
  // Courtyard approaches and the cross-campus promenade.
  {x:0,z:-7.25,w:3,d:2.5},
  {x:0,z:11.6,w:28,d:3},

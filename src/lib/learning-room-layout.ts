@@ -1,5 +1,12 @@
 // Dimensions and local fixture positions are in metres. All entrances face south (+z).
-export const languageLab = {x:30.75,z:-2,w:31.5,d:21};
+export const languageLab = {
+  x:30.75,z:-2,w:31.5,d:21,h:3.6,name:'PHÒNG NGOẠI NGỮ',kind:'language' as const,roof:0x667c56,
+};
+export const LANGUAGE_FLOOR = .31;
+export const LANGUAGE_REAR_HEIGHT = 3.37;
+export const languageWorld = <T extends {x:number;z:number}>(item:T):T => ({
+  ...item,x:languageLab.x+item.x,z:languageLab.z+item.z,
+});
 export const computerLab = {
   x: 31, z: -27.25, w: 20.8, d: 24.5, h: 3.6, name: 'PHÒNG TIN HỌC',
   kind: 'computer' as const, roof: 0x536f76,
@@ -13,7 +20,7 @@ export const COMPUTER_SCREEN_HEIGHT = .46;
 export const computerWorld = <T extends {x: number; z: number}>(item: T): T => ({
   ...item, x: computerLab.x + item.x, z: computerLab.z + item.z,
 });
-export const labEntrance = (room:typeof languageLab) => ({x:room.x,z:room.z+room.d/2});
+export const labEntrance = (room:{x:number;z:number;d:number}) => ({x:room.x,z:room.z+room.d/2});
 export const languageMeetingPoint = {x:languageLab.x,z:labEntrance(languageLab).z-3.2};
 // Desks face the teaching wall (-z). Each approach is behind its own chair.
 export const computerDesks = [-7.72, -3.19, 1.56, 6.33].flatMap(z =>
@@ -61,13 +68,29 @@ export const listeningStations = [-1,1].flatMap(wall => listeningBooths.map((z,i
 export function nearbyListeningStation(point:{x:number;z:number}) {
   return listeningStations.find(s=>Math.hypot(point.x-s.approach.x,point.z-s.approach.z)<1.12);
 }
-export const conversationPods=[{x:7.00,z:-5.00},{x:7.00,z:5.30}];
+export const languageTables = [-5.1,-.8,3.5].flatMap(z =>
+  [-8.2,-3.65,3.65,8.2].map(x=>({x,z,w:3.29,d:1.60})));
+export const languageChairs = languageTables.flatMap(table =>
+  [-1,1].flatMap(end=>[-.83,.83].map(dx=>({
+    x:table.x+dx,z:table.z+end*1.15,w:.60,d:.54,yaw:end<0?Math.PI:0,
+  }))));
+export const conversationPods=[{x:-7.55,z:7.50},{x:7.55,z:7.50}];
+export const conversationChairs=conversationPods.flatMap(pod=>[-1,1].map(side=>({
+  x:pod.x+side*1.98,z:pod.z,w:.54,d:.60,yaw:side*Math.PI/2,
+})));
+export const languageRearStorage=[-8.52,8.52].map(x=>({x,z:9.95,w:6.90,d:.90}));
 export const shelf={x:8.8,z:-languageLab.d/2+1.0};
 export const globe={x:4.5,z:-languageLab.d/2+1.24};
 export const recordingDesk={x:-7.7,z:-languageLab.d/2+.85};
 export const languageFurniture=[
   ...listeningStations.map(s=>({x:s.x-s.wall*.6,z:s.z,w:2.85,d:1.96})),
-  ...conversationPods.map(p=>({...p,w:3.8,d:3.3})),
+  ...listeningStations.map(s=>({x:s.x-s.wall*1.42,z:s.z,w:.54,d:.60})),
+  ...languageTables,...languageChairs,
+  ...conversationPods.map(p=>({...p,w:3.10,d:1.35})),...conversationChairs,
+  ...conversationPods.map(p=>({x:p.x,z:6.62,w:3.90,d:.12})),
+  ...[-1,1].map(side=>({x:side*14.99,z:0,w:1.12,d:15.06})),
+  ...languageRearStorage,
   {...shelf,w:3.36,d:1.2},
-  {...globe,w:.94,d:1.02}, {...recordingDesk,w:2.3,d:.72},
+  {...globe,w:.94,d:1.02}, {...recordingDesk,w:3.48,d:1.10},
+  {x:recordingDesk.x,z:recordingDesk.z+1,w:.60,d:.54},
 ];

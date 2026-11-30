@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { BADMINTON_COURT, HALL_COURTS, HALL_DEPTH, HALL_EXITS, HALL_WIDTH, MULTIPURPOSE_HALL, hallPoint } from "../src/lib/multipurpose-hall-layout.ts";
 import { SPORTS_VENUES } from "../src/lib/sports-layout.ts";
 import {
   MAP_BOUNDS, CORE_BUILDINGS,
@@ -12,6 +13,7 @@ import {
   findCampusPath,
   advanceCampusRoute,
   campusAreaName,
+  campusFloorHeight,
 } from "../src/lib/campus-map.ts";
 
 test("expanded campus triples the previous campus area", () => {
@@ -30,7 +32,7 @@ test("expanded campus triples the previous campus area", () => {
 test("rooms have a walkable doorway and centre aisle, solid walls and furniture", () => {
   for (const b of EXPANSION_BUILDINGS.filter(isOpenRoom)) {
     const outside = { x: b.x, z: b.z + b.d / 2 + 1 };
-    const inside = { x: b.x, z: b.z };
+    const inside = b === MULTIPURPOSE_HALL ? hallPoint(0, 10.85) : { x: b.x, z: b.z };
     assert.ok(canWalkSegment(outside, inside), b.name);
     assert.equal(canWalkCampus(b.x + b.w / 2, b.z), false, `${b.name} wall`);
     assert.equal(
@@ -38,6 +40,36 @@ test("rooms have a walkable doorway and centre aisle, solid walls and furniture"
       false,
       `${b.name} rear wall`,
     );
+  }
+});
+test("the enlarged arena has full-size courts and safe routes from its main and side entrances", () => {
+  assert.ok(Math.abs(HALL_WIDTH * HALL_DEPTH - 872.16) < 1e-8);
+  assert.equal(HALL_COURTS.length, 2);
+  assert.equal(BADMINTON_COURT.length, 13.4);
+  assert.equal(BADMINTON_COURT.doublesWidth, 6.10);
+  assert.ok(Math.abs(HALL_COURTS[1].z - HALL_COURTS[0].z - BADMINTON_COURT.doublesWidth - 2.6) < 1e-8);
+  const outside = hallPoint(0, 17.9);
+  const approaches = [
+    [-17.05, HALL_EXITS.west], [17.05, HALL_EXITS.east],
+    [-2.5, HALL_COURTS[0].z], [2.5, HALL_COURTS[0].z],
+    [-2.5, HALL_COURTS[1].z], [2.5, HALL_COURTS[1].z],
+    [-8.55, 12.86], [5.1, 12.03], [10.7, 0], [13.35, -11.45], [0, -11.25],
+  ];
+  for (const [x, z] of approaches) {
+    const destination = hallPoint(x, z);
+    for (const [from, to] of [[outside, destination], [destination, outside]]) {
+      const route = findCampusPath(from, to);
+      assert.deepEqual(route.at(-1), to, `${x}, ${z}`);
+      for (const [i, point] of route.entries()) assert.ok(canWalkSegment(route[i - 1] ?? from, point));
+    }
+  }
+  for (const z of Object.values(HALL_EXITS)) {
+    const side = z === HALL_EXITS.west ? -1 : 1;
+    assert.ok(canWalkSegment(hallPoint(side * 14.8, z), hallPoint(side * 17.05, z)));
+  }
+  assert.ok(campusFloorHeight(hallPoint(0, -11.25)) > campusFloorHeight(hallPoint(0, -9.5)));
+  for (const court of HALL_COURTS) {
+    assert.ok(!canWalkSegment(hallPoint(-3, court.z), hallPoint(3, court.z)));
   }
 });
 test("every new district and existing NPC can be reached from every other destination", () => {
