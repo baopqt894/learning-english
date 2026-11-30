@@ -177,3 +177,11 @@ Bộ kiểm thử đi hết sáu nhiệm vụ hội thoại bằng lời đáp m
 Ở bàn tai nghe, học sinh nghe hết câu rồi chọn **Dùng mic**. Khi trình duyệt nhận được lời nói, dòng **Máy nghe được** hiện nội dung game sẽ chấm. Nếu lần thu tiếp theo bị im lặng hoặc mất quyền mic, lời đáp đã xác nhận vẫn hiện để học sinh chọn **Tiếp** hoặc thử lại. Chỉ lần thu có lời đáp mới thay thế câu trước. Khi gõ thay, học sinh chọn **Kiểm tra** để xác nhận. Một lượt có câu gõ vẫn có điểm luyện tập, còn thành tích nói yêu cầu đủ bốn câu bằng mic.
 
 Trong hội thoại với NPC, học sinh có thể đọc lại lời trình duyệt nhận được trước khi gửi. Chuyển sang gõ, rời cuộc trò chuyện hoặc đưa trang xuống nền sẽ dừng lần thu đang mở. Kết quả đến muộn của lần thu đó không được ghi vào câu trả lời mới.
+
+### Chuyển sang nhiệm vụ hội thoại tiếp theo
+
+Nếu rời giữa chừng, quay lại gặp NPC và chọn **Tiếp tục nhiệm vụ**. Trong sân 3D, **Esc** đóng hội thoại và **E** mở lại khi em vẫn đứng gần nhân vật. NPC nhắc đúng bước đang làm. Nút **Lịch sử** cho xem câu mở đầu và các lượt vừa trao đổi trong lần gặp này. Game giữ tối đa 80 tin nhắn gần nhất.
+
+Khi làm xong, học sinh ôn nhanh với NPC ở điểm cuối và nhận XP. Màn thưởng nhắc lại mẫu câu vừa dùng, ghi việc tiếp theo và có nút mang tên người cần gặp. Ví dụ, sau khi mua đồ ở căng tin, chọn **Đi đến Cô Lan** để tự đi đến thư viện nhận nhiệm vụ mượn sách cho ngày hội. Sau lần báo cáo cuối với Minh, chọn **Về sân trường** để tiếp tục khám phá.
+
+Ở đầu nhiệm vụ thứ tư, cô Lan xác nhận học sinh đã trả cuốn *The Lost Island* vào thứ Hai như đã hẹn. Đến lượt đội khác mượn cuốn đó, nên học sinh hỏi xin một truyện khác cho góc đọc sách.

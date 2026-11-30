@@ -860,24 +860,24 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         }
         return;
       }
+      // E and movement stay available when a world action keeps focus after a conversation.
+      // Enter and Space still activate the focused button, and text fields keep ordinary input.
+      const fromWorldButton = event.target instanceof HTMLButtonElement &&
+        !!event.target.closest('.campus-hud, .campus-world') &&
+        !event.target.closest('[role="dialog"], dialog');
+      if (typing(event.target) && !(fromWorldButton && /^(e|w|a|s|d|arrow(up|down|left|right)|shift)$/.test(key))) return;
       if (key === 'e' && !event.repeat && !overviewMode && !callbacks.current.workKind && !callbacks.current.studying &&
-        (nearbyListeningStation(player.group.position) || nearbyExamStation(player.group.position) || nearbyEquipment(player.group.position)) && (!typing(event.target) || event.target instanceof HTMLButtonElement)) {
+        (nearbyListeningStation(player.group.position) || nearbyExamStation(player.group.position) || nearbyEquipment(player.group.position))) {
         event.preventDefault(); route = []; keys.clear(); callbacks.current.onInteract(nearbyEquipment(player.group.position)?'equipment':nearbyListeningStation(player.group.position)?'listening':'computer'); return;
       }
       const readingShortcut = key === 'e' && !event.repeat && !overviewMode &&
         !callbacks.current.workKind && !callbacks.current.studying && nearReadingTable(player.group.position);
-      if (readingShortcut && (!typing(event.target) || event.target instanceof HTMLButtonElement)) {
+      if (readingShortcut) {
         event.preventDefault();
         route = [];
         callbacks.current.onInteract('reading');
         return;
       }
-      // Floor markers and activity buttons also retain focus after a task.
-      // Keep Enter/Space native and preserve keyboard navigation inside dialogs.
-      const fromWorldButton = event.target instanceof HTMLButtonElement &&
-        !!event.target.closest('.campus-hud, .campus-world') &&
-        !event.target.closest('[role="dialog"], dialog');
-      if (typing(event.target) && !(fromWorldButton && /^(w|a|s|d|arrow(up|down|left|right)|shift)$/.test(key))) return;
       if(callbacks.current.workKind && key===' '){event.preventDefault();if(!event.repeat)actionRef.current.holdWork(true);return;}
       if(key==='e' && !event.repeat && requestedResident && residentNear?.kind===requestedResident){
         event.preventDefault(); residentAction.current.open(); return;

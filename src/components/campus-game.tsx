@@ -31,8 +31,10 @@ import {
 import {
   collectReward,
   LESSONS,
+  conversationDestination,
   conversationPrompt,
   earnedXP,
+  encounterHistory,
   evaluateTurn,
   freshProgress,
   nextGoal,
@@ -206,7 +208,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [activityInitial,setActivityInitial] = useState<ActivityId|undefined>();
   const [reviewChoice,setReviewChoice] = useState<number | null>(null);
   const [turnFeedback,setTurnFeedback] = useState<"success" | "retry" | null>(null);
-  const [conversationStart,setConversationStart] = useState(0);
+  const [openingLine, setOpeningLine] = useState("");
+  const [conversationTurns, setConversationTurns] = useState(0);
   const [practiceFirst,setPracticeFirst] = useState(false);
   const [hint, setHint] = useState(false);
   const [responseMode, setResponseMode] = useState<"text" | "voice" | null>(null);
@@ -299,7 +302,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const travelingMission = levelMissionTravel ? LEVEL_MISSIONS[levelMissionTravel] : null;
   const finished = quest.goals.every((g) => progress.goals.includes(g.id));
   const allDone = progress.completed.length === QUESTS.length;
-  const storyTurnIn = !!near && finished && !progress.completed.includes(progress.active) && near === quest.goals.at(-1)?.place;
+  const destination = conversationDestination(progress);
+  const storyTurnIn = finished && !!destination && near === destination;
   const storyAction = storyTurnIn ? "Turn in mission" : near && goal?.place === near && !allDone
     ? (progress.goals.length ? "Continue mission" : "Start mission") : "Talk";
   const currentPlace = talking || near || goal?.place || "courtyard";
@@ -319,7 +323,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       top: messagesRef.current.scrollHeight,
       behavior: "instant",
     });
-  }, [progress.messages.length, talking, showHistory]);
+  }, [conversationTurns, talking, showHistory]);
   useEffect(() => {
     const sync = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", sync);
@@ -716,7 +720,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const openConversation = useCallback(() => {
     if (!near) return;
     setTalking(near);
-    setConversationStart(progress.messages.length);
+    setOpeningLine(conversationPrompt(progress, near));
+    setConversationTurns(0);
     setTurnFeedback(null);
     setRetryCount(0);
     setPracticeFirst(false);
@@ -726,7 +731,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setDraft("");
     setNotice("");
 
-  }, [near, progress.messages.length]);
+  }, [near, progress]);
 
   const navigate = (next: Tab) => {
     setTab(next);
@@ -756,6 +761,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (!talking || !draft.trim() || near !== talking || listening) return;
     const result = evaluateTurn(progress, talking, draft.trim());
     setPracticeFirst(false);
+    setConversationTurns(turns => turns + 1);
     saveProgress(result.progress);
     setDraft("");
     if (result.support) {
@@ -789,7 +795,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     });
   };
 
-  const claim = () => {setReviewChoice(null);setReviewOpen(true);};
+  const claim = () => { if (storyTurnIn) {setReviewChoice(null);setReviewOpen(true);} };
   const interactWithStoryNpc = () => { if (storyTurnIn) claim(); else openConversation(); };
   const completeMission = () => {
     setReviewOpen(false);
@@ -850,13 +856,13 @@ export function CampusGame({ account, onExpired, onLogout }: {
     finally { setLogoutBusy(false); }
   }
 
-  const conversationMessages = progress.messages.slice(conversationStart).filter((m) => m.place === talking);
+  const conversationMessages = encounterHistory(progress.messages, talking, conversationTurns);
   useEffect(() => {
     if (!talking) { autoSpokenPlace.current=null; return; }
     if (autoSpokenPlace.current === talking) return;
     autoSpokenPlace.current=talking;
-    speak(conversationPrompt(progress, talking), talking, true);
-  }, [talking, progress, speak]);
+    speak(openingLine, talking, true);
+  }, [talking, openingLine, speak]);
   function closeConversation() {
     setTalking(null);
     setHint(false);
@@ -880,7 +886,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     return () => { document.removeEventListener("keydown", escape); cancelAnimationFrame(frame); };
   }, [talking, modalOpen, stopSpeech, capture]);
 
-  const npcLine = talking ? conversationMessages.findLast(m => m.role === "npc")?.text || conversationPrompt(progress,talking) : '';
+  const npcLine = talking ? conversationMessages.findLast(m => m.role === "npc")?.text || openingLine : '';
   const lineMeaning = dialogueMeaning(npcLine);
   const questTitle = quest.title.split(" · ")[1] || quest.title;
 
@@ -1063,7 +1069,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                         <button className="replay-button" disabled={listening} onClick={() => speak(npcLine, talking)} aria-label={t("Replay reply")}><Icon name="sound" size={20} /></button>
                       </div>
                       {conversationMessages.at(-2)?.role === "student" && <p className="encounter-your-line">{t("You:")} {conversationMessages.at(-2)?.text}</p>}
-                      {turnFeedback && <div className={`learning-feedback learning-${turnFeedback}`} role="status"><strong>{turnFeedback === "success" ? t("Message understood") : t("Keep practising")}</strong><span>{turnFeedback === "success" ? t("You completed a real communication goal. Listen for your next step.") : lesson.tip}</span></div>}
+                      {turnFeedback && <div className={`learning-feedback learning-${turnFeedback}`} role="status"><strong>{turnFeedback === "success" ? t("Message understood") : t("Keep practising")}</strong><span>{turnFeedback === "success" ? t("You completed a real communication goal. Listen for your next step.") : t(lesson.tip)}</span></div>}
                       {lineMeaning && <div className="learning-support"><button aria-expanded={practiceFirst} onClick={()=>{if(!practiceFirst) remember({en:npcLine,vi:lineMeaning});setPracticeFirst(!practiceFirst);}}>{t(practiceFirst?'Hide meaning':'Save and show meaning')}</button>{practiceFirst && <p lang="vi">{lineMeaning}</p>}</div>}
                       {near !== talking && <p className="inline-notice">{t('Move closer to continue this conversation.')}</p>}
                       {hint && encounterGoal && <div className="encounter-hint" id="encounter-hint"><Icon name="bulb" size={20}/><p>{conversationClue(encounterGoal.id, settings.language)}</p></div>}
@@ -1072,14 +1078,14 @@ export function CampusGame({ account, onExpired, onLogout }: {
                         <input ref={draftRef} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={listening ? t("Listening…") : responseMode === "voice" ? t("Review your words, then send…") : t("Type your reply…")} aria-label={t("Your English reply")} maxLength={600} disabled={near !== talking || listening} />
                         <button type="submit" disabled={!draft.trim() || near !== talking || listening} aria-label={t("Send reply")}><Icon name="send" size={20} /><span>{t("Send")}</span></button>
                       </form>}
-                      {finished && !allDone ? <button className="encounter-claim" onClick={claim}><Icon name="trophy" size={22} /> {t("Mission complete · Quick review")} <Icon name="arrow" size={20} /></button> : !allDone && encounterGoal && <div className="encounter-options" aria-label={t("Reply options")}>
+                      {storyTurnIn && talking === destination ? <button className="encounter-claim" onClick={claim}><Icon name="trophy" size={22} /> {t("Mission complete · Quick review")} <Icon name="arrow" size={20} /></button> : !allDone && encounterGoal && <div className="encounter-options" aria-label={t("Reply options")}>
                         <button onClick={() => setHint(true)} aria-expanded={hint} aria-controls="encounter-hint" className={hint ? "option-active" : ""} disabled={!encounterGoal || hint} title={!encounterGoal ? "Hints are available at your current quest character" : t("Show hint")}><Icon name="bulb" size={19} /><span>{t("Hint")}</span></button>
                         <button onClick={() => { setResponseMode("voice"); microphone(); }} aria-pressed={listening} className={listening ? "option-listening" : responseMode === "voice" ? "option-active" : ""} disabled={near !== talking || micPhase === "checking"}><Icon name="mic" size={23} /><span>{t(micPhase === "starting" ? "Cancel mic" : micPhase === "checking" ? "Checking…" : listening ? "Stop mic" : "Speak")}</span></button>
                         <button onClick={() => { capture.cancel(); setResponseMode("text"); requestAnimationFrame(() => draftRef.current?.focus()); }} className={responseMode === "text" ? "option-active" : ""} disabled={near !== talking}><Icon name="chat" size={23} /><span>{t("Type")}</span></button>
                       </div>}
-                      {goal && goal.place !== talking && <button className="learning-next-stop" onClick={()=>goTo(goal.place)}>Next: {PLACES[goal.place].english} <Icon name="arrow" size={18}/></button>}
-                      <div className="encounter-footer"><span role="status">{t(notice) || (allDone ? "Journey complete. Keep exploring the campus." : "")}</span><button onClick={() => setShowHistory(!showHistory)} aria-expanded={showHistory}>{showHistory ? t("Hide history") : t("History")}<Icon name="clock" size={14} /></button></div>
-                      {showHistory && <div className="encounter-history" role="log" aria-label={t("Conversation history")} ref={messagesRef}><p><strong>{dialogueName}</strong>{person.greeting}</p>{conversationMessages.map((m, i) => <p key={i}><strong>{m.role === "npc" ? dialogueName : t("You")}</strong>{m.text}</p>)}</div>}
+                      {destination && destination !== talking && <button className="learning-next-stop" onClick={()=>goTo(destination)}>{t("Walk to")} {t(PLACES[destination].english)} <Icon name="arrow" size={18}/></button>}
+                      <div className="encounter-footer"><span role="status">{t(notice) || (allDone ? t("Conversation practice complete.") : "")}</span><button onClick={() => setShowHistory(!showHistory)} aria-expanded={showHistory}>{showHistory ? t("Hide history") : t("History")}<Icon name="clock" size={14} /></button></div>
+                      {showHistory && <div className="encounter-history" role="log" aria-label={t("Conversation history")} ref={messagesRef}><p><strong>{dialogueName}</strong><span lang="en">{openingLine}</span></p>{conversationMessages.map((m, i) => <p key={i}><strong>{m.role === "npc" ? dialogueName : t("You")}</strong>{m.text}</p>)}</div>}
                     </div>
                   </section>
                 )}
@@ -1201,10 +1207,10 @@ export function CampusGame({ account, onExpired, onLogout }: {
             <div className="journal-layout">
               <div className="journal-brief">
                 <h3 lang="en">{allDone ? t("English Discovery Day") : questTitle}</h3>
-                <button className="activity-back" onClick={()=>openActivities()}>Cadet activities · Garden / Duty / English challenge <Icon name="arrow" size={16}/></button>
-                <p lang="en">{allDone ? "All missions complete." : quest.description}</p>
+                <button className="activity-back" onClick={()=>openActivities()}>{t("Cadet activities")} <Icon name="arrow" size={16}/></button>
+                <p>{allDone ? t("Conversation practice complete.") : t(quest.description)}</p>
                 {!allDone && <>
-                  <ol className="journal-goals" lang="en">
+                  <ol className="journal-goals">
                     {quest.goals.map((objective) => {
                       const done = progress.goals.includes(objective.id);
                       return <li key={objective.id} className={done ? "is-complete" : ""} aria-current={goal?.id === objective.id ? "step" : undefined}>
@@ -1219,10 +1225,10 @@ export function CampusGame({ account, onExpired, onLogout }: {
                     <ul>{lesson.words.map((word) => <li key={word}>{word}</li>)}</ul>
                   </details>
                   <button className="primary-button full-width" onClick={() => {
-                    if (goal) goTo(goal.place);
-                    else { setTab("explore"); claim(); }
+                    if (storyTurnIn) { setTab("explore"); claim(); }
+                    else if (destination) goTo(destination);
                   }}>
-                    {goal ? `Đến ${PLACES[goal.place].name.toLowerCase()}` : "Ôn nhanh và nhận XP"}
+                    {storyTurnIn ? t("Mission complete · Quick review") : destination && t("Walk to") + " " + t(PLACES[destination].english)}
                     <Icon name="arrow" size={18} />
                   </button>
                 </>}
@@ -1235,7 +1241,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                       <Icon name={done ? "check" : index === progress.active ? "compass" : "lock"} size={18} />
                       <span>
                         <strong lang="en">{mission.title.replace(/^\d+ · /, "")}</strong>
-                        <small>{done ? mission.badge : index === progress.active ? t("Đang thực hiện") : mission.minutes}</small>
+                        <small>{done ? t(mission.badge) : index === progress.active ? t("Đang thực hiện") : mission.minutes}</small>
                       </span>
                       <span>+{mission.xp} XP</span>
                     </li>;
@@ -1424,34 +1430,25 @@ export function CampusGame({ account, onExpired, onLogout }: {
               <span className="item-art item-trophy" />
             </div>
 
-            <h2 id="reward-title">
-              {reward === 5 ? "Chào Đại sứ học đường!" : "Em làm tốt lắm!"}
-            </h2>
-            <p>Đã hoàn thành “{QUESTS[reward].title}”.</p>
+            <button className="modal-close icon-button" aria-label={t("Back to campus")} onClick={()=>setReward(null)}><Icon name="close"/></button>
+            <h2 id="reward-title">{t(allDone ? "Conversation practice complete." : "Mission complete")}</h2>
+            <p lang="en">{QUESTS[reward].title}</p>
             <div className="earned-badge">
               <Icon name="star" size={20} />
               <strong>+{QUESTS[reward].xp} XP</strong>
-              <span>{QUESTS[reward].badge}</span>
+              <span>{t(QUESTS[reward].badge)}</span>
             </div>
             <div className="learning-feedback">
-              <h3>Ghi nhớ cho lần luyện tiếp theo</h3>
-              <p>
-                Thêm “please” khi đề nghị và nhắc lại thông tin để xác nhận.
-              </p>
-              <p>
-                Thử tự nói lại câu mục tiêu khi không nhìn gợi ý. Giáo viên sẽ
-                giúp em nhận xét phát âm.
-              </p>
+              <h3>{t("Keep this phrase")}</h3>
+              <p lang="en">{LESSONS[reward].pattern}</p>
+              {goal && <p>{t("Next task")} · {t(goal.label)}</p>}
             </div>
-            <button
-              className="primary-button full-width"
-              autoFocus
-              onClick={() => {
-                setReward(null);
-                if (reward === 5) setTab("journey");
-              }}
-            >
-              Tiếp tục hành trình
+            <button className="primary-button full-width" autoFocus onClick={() => {
+              setReward(null);
+              if (destination && destination === near) openConversation();
+              else if (destination) goTo(destination);
+            }}>
+              {destination ? t(near === destination ? "Talk to" : "Walk to") + " " + t(PLACES[destination].npc) : t("Back to campus")}
               <Icon name="arrow" size={18} />
             </button>
           </section>
@@ -1495,7 +1492,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
         </div>
       )}
 
-      {reviewOpen && <div className="modal-backdrop"><section className="learning-review" role="dialog" aria-modal="true" aria-labelledby="review-title" lang="en"><button className="modal-close icon-button" aria-label={t("Close review")} onClick={()=>setReviewOpen(false)}><Icon name="close" /></button><span className="review-book"><Icon name="book" size={28}/></span><h2 id="review-title">{t("Before your next adventure")}</h2><p>{lesson.question}</p><div className="review-choices">{lesson.choices.map((choice,i)=><button key={choice} aria-pressed={reviewChoice===i} onClick={()=>setReviewChoice(i)} className={reviewChoice===i ? i===lesson.answer ? "review-correct":"review-retry":""}>{choice}</button>)}</div>{reviewChoice!==null && <p className="review-explanation" role="status">{reviewChoice===lesson.answer ? `That’s right. ${lesson.tip}` : "Not quite. Think about the details you heard in the conversation, then try again."}</p>}<div className="review-takeaway"><strong>{t("Keep this phrase")}</strong><p>{lesson.pattern}</p></div><button className="primary-button full-width" disabled={reviewChoice!==lesson.answer} onClick={completeMission}>{t("Collect")} {quest.xp} {t("XP & continue")} <Icon name="arrow" size={18}/></button></section></div>}
+      {reviewOpen && <div className="modal-backdrop"><section className="learning-review" role="dialog" aria-modal="true" aria-labelledby="review-title" lang={settings.language}><button className="modal-close icon-button" aria-label={t("Close review")} onClick={()=>setReviewOpen(false)}><Icon name="close" /></button><span className="review-book"><Icon name="book" size={28}/></span><h2 id="review-title">{t("Before your next adventure")}</h2><p lang="en">{lesson.question}</p><div className="review-choices" lang="en">{lesson.choices.map((choice,i)=><button key={choice} aria-pressed={reviewChoice===i} onClick={()=>setReviewChoice(i)} className={reviewChoice===i ? i===lesson.answer ? "review-correct":"review-retry":""}>{choice}</button>)}</div>{reviewChoice!==null && <p className="review-explanation" role="status">{reviewChoice===lesson.answer ? t("That’s right.") + " " + t(lesson.tip) : t("Think about what you heard and try again.")}</p>}<div className="review-takeaway"><strong>{t("Keep this phrase")}</strong><p>{lesson.pattern}</p></div><button className="primary-button full-width" disabled={reviewChoice!==lesson.answer} onClick={completeMission}>{t("Collect")} {quest.xp} {t("XP & continue")} <Icon name="arrow" size={18}/></button></section></div>}
 
       {rankingsOpen && <CampusLeaderboards avatar={progress.avatar} nickname={progress.name} onVenue={venue=>{setRankingsOpen(false);walkToRegistration(venue);}} flush={flush} onClose={()=>setRankingsOpen(false)}/>}
       {atlasOpen && <CampusMap peers={nearbyPeers} player={playerPosition} progress={progress} onSelect={setAtlasDestination}

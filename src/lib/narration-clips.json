@@ -263,5 +263,11 @@
   "Join room": "/narration/262.mp3",
   "Difficulty": "/narration/263.mp3",
   "Leaderboards": "/narration/264.mp3",
-  "Friends": "/narration/265.mp3"
+  "Friends": "/narration/265.mp3",
+  "Meet Minh in the school courtyard for your next step.": "/narration/266.mp3",
+  "Meet Ms. Lan at the library for your next step.": "/narration/267.mp3",
+  "Meet Mr. Hung at the canteen for your next step.": "/narration/268.mp3",
+  "Discovery Day is ready! Thanks for helping the team. Enjoy exploring the campus.": "/narration/269.mp3",
+  "You have finished this conversation. Let's review it and collect your reward.": "/narration/270.mp3",
+  "Welcome back! Thanks for returning The Lost Island on time. Another team needs it now. What could you ask for instead?": "/narration/271.mp3"
 }

@@ -54,7 +54,7 @@ export const QUESTS: Quest[] = [
     { id: "period", label: "Ask about the borrowing period", hint: "How long can I keep it?", place: "library" },
     { id: "return", label: "Confirm the Monday return date", hint: "I'll return it next Monday. Is that right?", place: "library" },
   ] },
-  { title: "04 · A change of plan", description: "Another team needs the adventure book. Keep your event on track: ask for an alternative and choose a mystery story.", minutes: "3–5 min", xp: 100, badge: "Biết hỏi lại", goals: [
+  { title: "04 · A change of plan", description: "It is Monday. Return the adventure book so the next team can read it. Ask Ms. Lan for another story for your reading corner.", minutes: "3–5 min", xp: 100, badge: "Biết hỏi lại", goals: [
     { id: "alternative", label: "Ask for an alternative", hint: "Do you have another book I could borrow?", place: "library" },
     { id: "mystery", label: "Choose the mystery story", hint: "I'll take the mystery story, please.", place: "library" },
     { id: "return-alt", label: "Confirm the return date", hint: "I'll return the mystery book next Monday.", place: "library" },
@@ -99,7 +99,20 @@ export function restoreProgress(raw: string | null): Progress {
 }
 
 export function earnedXP(progress: Progress) { return progress.completed.reduce((sum, index) => sum + QUESTS[index].xp, 0) + activityXP(progress.activities) + campaignXP(progress.campaign) + dailyXP(progress.daily) + challengeXP(progress.challenges); }
-export function nextGoal(progress: Progress) { return QUESTS[progress.active].goals.find(g => !progress.goals.includes(g.id)); }
+export function encounterHistory(messages: readonly Message[], place: Place | null, turns: number) {
+  const start = Math.max(0, messages.length - 2 * turns);
+  return messages.slice(start).filter(message => message.place === place);
+}
+
+export function nextGoal(progress: Progress) {
+  if (progress.completed.includes(progress.active)) return;
+  return QUESTS[progress.active].goals.find(g => !progress.goals.includes(g.id));
+}
+
+export function conversationDestination(progress: Progress): Place | undefined {
+  if (progress.completed.includes(progress.active)) return;
+  return nextGoal(progress)?.place ?? QUESTS[progress.active].goals.at(-1)?.place;
+}
 
 function introducesName(text: string) {
   const introduction = /(?:^|[.!?,]\s*|\b(?:hello|hi|hey)\s+)(my name is|my name's|you can call me|call me|i go by|i'm called|i am|i'm)\s+([\p{L}][\p{L}\p{M}'-]*)(.*)/u.exec(text);
@@ -133,8 +146,7 @@ export function evaluateTurn(progress: Progress, place: Place, input: string): {
   let support = false;
   let matched = false;
   let reply = "Let's try a full English sentence. You can ask for a hint and try again.";
-  if (!goal) reply = "Great work! This mission is complete. Collect your reward to continue.";
-  else if (goal.place !== place) reply = place === "courtyard" ? "Let's visit the library on the left, or the canteen on the right. Check your mission for the next stop." : "Your next objective is at " + PLACES[goal.place].english.toLowerCase() + ". Come back when you're ready!";
+  if (!goal || goal.place !== place) reply = conversationPrompt(progress,place);
   else if (asksToRepeat) {
     support = true;
     reply = conversationPrompt(progress, place);
@@ -209,7 +221,7 @@ export const LESSONS = [
   {skill:"Make a connection",level:"A1 · Meet",story:"You have joined the cadets preparing English Discovery Day. Minh is looking for a teammate.",pattern:"My name is … / What’s your name?",words:["teammate · đồng đội","introduce · giới thiệu","welcome · chào mừng"],tip:"Introduce yourself first. Then ask the other person’s name.",question:"You meet a new teammate. Which question helps you get to know them?",choices:["What’s your name?","How much is it?","When is it due?"],answer:0},
   {skill:"Listen and check directions",level:"A1 · Explore",story:"Ms. Lan has the first item for your event. Find the library without losing your way.",pattern:"Could you tell me the way to …? / So I turn left, right?",words:["turn left · rẽ trái","courtyard · sân trường","library · thư viện"],tip:"Repeat the important direction to check that you understood.",question:"Minh says: ‘Turn left at the courtyard.’ What should you do?",choices:["Turn right","Turn left","Go to the canteen"],answer:1},
   {skill:"Ask politely",level:"A1 · Request",story:"The reading corner needs an adventure story. You are responsible for borrowing and returning it.",pattern:"I’d like to borrow … / How long can I keep it?",words:["borrow · mượn","return · trả lại","due · đến hạn"],tip:"‘I’d like to…’ makes a request polite. Ask for details before you agree.",question:"The book is due next Monday. Which reply confirms the date?",choices:["I like books.","I’ll return it next Monday.","How much is water?"],answer:1},
-  {skill:"Solve a small problem",level:"A1–A2 · Adapt",story:"The adventure book has gone to another team. Find a new story so your reading corner can still open.",pattern:"Do you have another …? / I’ll take … instead.",words:["available · có sẵn","instead · thay vào đó","mystery · truyện bí ẩn"],tip:"If your first choice is unavailable, ask about another option instead of stopping.",question:"Your first choice is unavailable. What can you ask?",choices:["Do you have another book?","My name is An.","Turn left, right?"],answer:0},
+  {skill:"Solve a small problem",level:"A1–A2 · Adapt",story:"You brought the adventure book back on time. Another team has reserved it. Find a new story for your reading corner.",pattern:"Do you have another …? / I’ll take … instead.",words:["available · có sẵn","instead · thay vào đó","mystery · truyện bí ẩn"],tip:"If your first choice is unavailable, ask about another option instead of stopping.",question:"Your first choice is unavailable. What can you ask?",choices:["Do you have another book?","My name is An.","Turn left, right?"],answer:0},
   {skill:"Order and check a total",level:"A1–A2 · Decide",story:"Your team has earned a picnic break. Buy one sandwich and water without spending more than 30,000 dong.",pattern:"How much are …? / That’s … in total, correct?",words:["total · tổng cộng","change · tiền thừa","budget · ngân sách"],tip:"Ask the price, order, then repeat the items and total to avoid a mistake.",question:"A sandwich costs 20,000 and water costs 5,000. How much change from 30,000?",choices:["5,000 dong","10,000 dong","25,000 dong"],answer:0},
   {skill:"Use it independently",level:"A2 · Lead",story:"Discovery Day is here. Lead the preparations: borrow the story and organise the picnic without a teammate speaking for you.",pattern:"Request → ask for details → confirm",words:["organise · tổ chức","confirm · xác nhận","independently · tự chủ"],tip:"Use your own words. A clear message matters more than copying the model sentence exactly.",question:"What should you do before finishing a request or order?",choices:["Leave immediately","Check the key details","Only say yes"],answer:1},
 ] as const;
@@ -225,7 +237,7 @@ const PROMPTS: Record<string,string> = {
   book:"Welcome to our reading corner project. The Lost Island is an adventure story. What would you like to borrow?",
   period:"Good choice! Before you take the book, what would you like to know about returning it?",
   return:"Please return the adventure book next Monday. Can you confirm the day?",
-  alternative:"A small change: another team has borrowed the adventure book. What could you ask for instead?",
+  alternative:"Welcome back! Thanks for returning The Lost Island on time. Another team needs it now. What could you ask for instead?",
   mystery:"The Secret Garden Gate, a mystery story, is available. Would you like it?",
   "return-alt":"You can borrow the mystery story. Please return it next Monday. Can you confirm?",
   price:"Welcome to the team picnic! You have 30,000 dong. What would you like to ask about our sandwich and water?",
@@ -239,7 +251,16 @@ const PROMPTS: Record<string,string> = {
 };
 export function conversationPrompt(progress:Progress,place:Place) {
   const goal=nextGoal(progress);
-  if(!goal)return "Your team is ready for Discovery Day! Collect your reward, then review what you learned.";
-  if(goal.place!==place)return `Your next task is at the ${PLACES[goal.place].english.toLowerCase()}. Check your mission and meet your teammate there.`;
+  const destination = conversationDestination(progress);
+  if (!destination) return "Discovery Day is ready! Thanks for helping the team. Enjoy exploring the campus.";
+  if (destination !== place) {
+    const directions: Record<Place,string> = {
+      courtyard: "Meet Minh in the school courtyard for your next step.",
+      library: "Meet Ms. Lan at the library for your next step.",
+      canteen: "Meet Mr. Hung at the canteen for your next step.",
+    };
+    return directions[destination];
+  }
+  if (!goal) return "You have finished this conversation. Let's review it and collect your reward.";
   return PROMPTS[goal.id] || PLACES[place].greeting;
 }

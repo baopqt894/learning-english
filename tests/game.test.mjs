@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collectReward, earnedXP, evaluateTurn, freshProgress, nextGoal, QUESTS, restoreProgress } from "../src/lib/game.ts";
+import {translate} from "../src/lib/student-support.ts";
+import { collectReward, conversationDestination, conversationPrompt, encounterHistory, earnedXP, evaluateTurn, freshProgress, nextGoal, QUESTS, restoreProgress } from "../src/lib/game.ts";
 
 test("all six missions are achievable with their authored hints, including the two-location final", () => {
   let progress = { ...freshProgress(), name: "An" };
@@ -147,4 +148,38 @@ test('each same-place dialogue handoff asks at most one follow-up question', () 
     assert.ok(achieved,goal.id);
     assert.ok((reply.match(/\?/g) ?? []).length <= 1, reply);
   }
+});
+
+test('every conversation points to its current NPC through hand-in, then to the following mission', () => {
+  let progress = freshProgress();
+  for (const quest of QUESTS) {
+    for (const goal of quest.goals) {
+      assert.equal(conversationDestination(progress), goal.place);
+      const other = goal.place === 'canteen' ? 'library' : 'canteen';
+      const guidance = conversationPrompt(progress,other);
+      assert.match(guidance, new RegExp({courtyard:'Minh',library:'Lan',canteen:'Hung'}[goal.place]));
+      assert.notEqual(translate('vi',guidance),guidance);
+      progress = evaluateTurn(progress,goal.place,goal.hint).progress;
+    }
+    assert.equal(conversationDestination(progress),quest.goals.at(-1).place);
+    assert.match(conversationPrompt(progress,quest.goals.at(-1).place),/review/i);
+    progress = collectReward(progress);
+  }
+  assert.equal(conversationDestination(progress),undefined);
+  assert.doesNotMatch(conversationPrompt(progress,'courtyard'),/collect|reward/i);
+  assert.equal(nextGoal({...progress,goals:[]}),undefined);
+});
+
+test('new dialogue stays visible when the saved transcript is already at capacity', () => {
+  const previous = Array.from({length:80}, (_, i) => ({place:'courtyard', role:i%2?'npc':'student', text:'old '+i}));
+  let p = {...freshProgress(), messages:previous};
+  assert.deepEqual(encounterHistory(p.messages,'courtyard',0),[]);
+  for (const [i,line] of ['My name is An.','What is your name?'].entries()) {
+    p = evaluateTurn(p,'courtyard',line).progress;
+    const visible = encounterHistory(p.messages,'courtyard',i+1);
+    assert.equal(visible.length,(i+1)*2);
+    assert.equal(visible.at(-2).text,line);
+    assert.equal(p.messages.length,80);
+  }
+  assert.deepEqual(encounterHistory(p.messages,'courtyard',0),[]);
 });
