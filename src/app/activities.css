@@ -61,3 +61,10 @@
   font-weight: 650;
   line-height: 1.4;
 }
+
+.academy-review { text-align: start; }
+.academy-review ol { margin: 0; padding: 0; list-style: none; }
+.academy-review li { padding: 12px 0; border-top: 1px solid #526c59; }
+.academy-review li small { color: #bfdfa9; }
+.academy-review li[data-correct="false"] small { color: var(--accent); }
+.academy-review h4, .academy-review li p { margin: 6px 0; line-height: 1.5; }

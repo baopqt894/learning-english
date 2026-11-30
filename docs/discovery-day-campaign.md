@@ -228,3 +228,7 @@ Nếu học sinh đã đứng cạnh lò nướng, bàn tai nghe hoặc máy tí
 Lần đầu nhận việc từ chú Phúc hoặc Khoa, học sinh trả lời hai lượt hội thoại, làm ba câu tiếng Anh rồi mới ra vị trí thực hành. Bài đã làm dở mở thẳng ở bước kế tiếp. Ví dụ, em đã xới đủ ba luống sẽ thấy câu “Sow the seeds in bed 1.” và nút **Làm tiếp phần thực hành**. Khi đã làm xong các thao tác, nút chuyển thành **Đến bảng nộp báo cáo**. Từ vựng mở riêng để em tra khi cần.
 
 Nếu bản đồ vẫn đang tải, em có thể chờ hoặc chọn **Vào chơi bằng bản đồ nhẹ**. Nhân vật tự đến đúng trạm. Bấm đóng trong lúc chờ sẽ hủy lần di chuyển này và đưa em về chương đang làm nếu em vào từ cốt truyện.
+
+### Trả bài thử thách 10 câu ở lớp A1
+
+Học sinh chọn một phương án cho mỗi câu và bấm **Tiếp theo**. Câu cuối có nút **Nộp bài**. Sau khi nộp, mục **Xem lại đáp án** cho biết em đã chọn gì, câu nào cần ôn, đáp án và lời giải tiếng Anh. Khi quay lại thử thách trên cùng tài khoản, em có thể mở lại bài vừa chấm. Một lần làm lại sẽ thay bài ôn gần nhất sau khi nộp. Điểm cao nhất vẫn được lưu riêng.

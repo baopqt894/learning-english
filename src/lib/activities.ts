@@ -4,7 +4,8 @@ import { CAMPUS_ENGLISH, FIELD_BRIEFING_QUESTIONS, TEAM_LEADER_QUESTIONS } from 
 import { drawQuestions, shuffled } from './question-rotation.ts';
 
 export type ActivityId = 'garden' | 'duty' | 'academy';
-export type ActivityRecord = { best: number; attempts: number; passed: boolean };
+type AcademyPaper = { tier: EnglishTier; answers: (ActivityAnswer & {prompt:string})[] };
+export type ActivityRecord = { best: number; attempts: number; passed: boolean; paper?: AcademyPaper };
 export type ActivityRecords = Partial<Record<ActivityId, ActivityRecord>>;
 export type ActivityQuestion = { id: string; instruction: string; choices: string[]; answer: string; explanation: string; word: string };
 export type ActivityAnswer = { questionId: string; answer: string };
@@ -46,14 +47,27 @@ export const QUESTIONS:Record<ActivityId,ActivityQuestion[]> = {
   q('a12','You did not understand the instruction. What should you say?',['Could you repeat that, please?','Yes, I finished everything.','The book is a sandwich.'],'Could you repeat that, please?','Ask for repetition when you need clarification.','repeat · nhắc lại'),
  ],
 };
-export function normalizeActivities(raw:unknown):ActivityRecords {
- const records:ActivityRecords={};
- if(!raw || typeof raw!=='object') return records;
- for(const id of ACTIVITY_IDS){const value=(raw as Record<string,unknown>)[id] as Partial<ActivityRecord>|undefined;
-  if(value && typeof value.best==='number' && Number.isFinite(value.best) && typeof value.attempts==='number' && Number.isInteger(value.attempts) && value.attempts>0){const best=Math.max(0,Math.min(100,Math.round(value.best)));records[id]={best,attempts:Math.min(100000,value.attempts),passed:best>=ACTIVITIES[id].pass};}
- }
- if(!records.garden?.passed||!records.duty?.passed) delete records.academy;
- return records;
+export function normalizeActivities(raw: unknown): ActivityRecords {
+  const records: ActivityRecords = {};
+  if (!raw || typeof raw !== 'object') return records;
+  for (const id of ACTIVITY_IDS) {
+    const value = (raw as Record<string,unknown>)[id] as Partial<ActivityRecord> | undefined;
+    if (!value || typeof value.best !== 'number' || !Number.isFinite(value.best) ||
+        typeof value.attempts !== 'number' || !Number.isInteger(value.attempts) || value.attempts <= 0) continue;
+    const best = Math.max(0, Math.min(100, Math.round(value.best)));
+    const record: ActivityRecord = {
+      best, attempts: Math.min(100000, value.attempts), passed: best >= ACTIVITIES[id].pass,
+    };
+    if (id === 'academy' && value.paper && academyReview(value.paper)) {
+      record.paper = {
+        tier: value.paper.tier,
+        answers: value.paper.answers.map(({questionId,answer,prompt}) => ({questionId,answer,prompt})),
+      };
+    }
+    records[id] = record;
+  }
+  if (!records.garden?.passed || !records.duty?.passed) delete records.academy;
+  return records;
 }
 export function activityUnlocked(id:ActivityId,records:ActivityRecords={}) {return id!=='academy'||!!(records.garden?.passed&&records.duty?.passed);}
 export function activityXP(records:ActivityRecords={}) {return ACTIVITY_IDS.reduce((sum,id)=>sum+(records[id]?.passed?ACTIVITIES[id].xp:0),0);}
@@ -65,7 +79,11 @@ export function finishActivity(progress:Progress,id:ActivityId,answers:ActivityA
  if(answers.some(a=>!questions.some(q=>q.id===a.questionId&&q.choices.includes(a.answer))))return progress;
  const score=Math.round(answers.filter(a=>questions.find(q=>q.id===a.questionId)?.answer===a.answer).length/required*100);
  const best=Math.max(records[id]?.best||0,score);
- return {...progress,activities:{...records,[id]:{best,attempts:(records[id]?.attempts||0)+1,passed:best>=ACTIVITIES[id].pass}}};
+ const record: ActivityRecord = {best,attempts:(records[id]?.attempts||0)+1,passed:best>=ACTIVITIES[id].pass};
+ if(id==='academy') record.paper={tier,answers:answers.map(({questionId,answer})=>({
+   questionId,answer,prompt:questions.find(q=>q.id===questionId)!.instruction,
+ }))};
+ return {...progress,activities:{...records,[id]:record}};
 }
 const higherAcademy = {
   A2: [...CAMPUS_ENGLISH.A2, ...FIELD_BRIEFING_QUESTIONS],
@@ -84,4 +102,20 @@ export function activityRounds(id: ActivityId, tier: EnglishTier = 'A1', previou
   const bank = activityBank(id, tier);
   const items = id === 'academy' ? drawQuestions(bank, 10, q => q.id, previous) : bank;
   return items.map(question => ({ ...question, choices: shuffled(question.choices) }));
+}
+
+/** Old best scores survive even if a question has since changed or a saved paper is incomplete. */
+export function academyReview(paper?: AcademyPaper) {
+  if (!paper || !['A1','A2','B1'].includes(paper.tier) || !Array.isArray(paper.answers) || paper.answers.length !== 10) return;
+  const bank = activityBank('academy',paper.tier);
+  const rows: { question: ActivityQuestion; answer: string }[] = [];
+  const seen = new Set<string>();
+  for (const entry of paper.answers) {
+    if (!entry || seen.has(entry.questionId)) return;
+    const question = bank.find(q => q.id === entry.questionId);
+    if (!question || entry.prompt !== question.instruction || !question.choices.includes(entry.answer)) return;
+    seen.add(entry.questionId);
+    rows.push({question, answer:entry.answer});
+  }
+  return rows;
 }

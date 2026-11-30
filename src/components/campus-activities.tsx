@@ -2,7 +2,7 @@
 import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { useStudent } from './student-support';
 import { useEffect, useRef, useState } from 'react';
-import { ACTIVITIES, ACTIVITY_IDS, activityRounds, activityUnlocked, type ActivityAnswer, type ActivityId } from '@/lib/activities';
+import { ACTIVITIES, ACTIVITY_IDS, academyReview, activityRounds, activityUnlocked, type ActivityAnswer, type ActivityId, type ActivityQuestion } from '@/lib/activities';
 import { LEVEL_MISSIONS, LEVEL_MISSION_IDS, englishTier, type EnglishTier, type LevelMissionId } from '@/lib/cadet-tiers';
 import type { QuizHistory } from '@/lib/browser-quiz-history';
 import { canResumeWork, nextWorkTask, workReady } from '@/lib/fieldwork';
@@ -21,7 +21,6 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
  const [run,setRun]=useState<ReturnType<typeof activityRounds>|null>(null);
  const [answers,setAnswers]=useState<ActivityAnswer[]>([]);
  const [choice,setChoice]=useState<string|null>(null);
- const [checked,setChecked]=useState(false);
  const [done,setDone]=useState(false);
  const [earned,setEarned]=useState(0);
  const [voiceNotice,setVoiceNotice]=useState('');
@@ -41,6 +40,11 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
    : 'Pass the English quiz, do the practical work, then report in English.';
  const nextTask = work && resuming && progress.fieldwork ? nextWorkTask(progress.fieldwork, work) : null;
  const question=run?.[answers.length];
+ const submitted = useRef(-1);
+ const questionHeading = useRef<HTMLHeadingElement>(null);
+ useEffect(() => {
+   if (run) questionHeading.current?.focus({preventScroll:true});
+ }, [run, answers.length]);
  const score=run?Math.round(answers.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length/run.length*100):0;
  function start() {
   if (!selected || !activityUnlocked(selected,progress.activities)) return;
@@ -50,17 +54,20 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
   const questions = activityRounds(selected, tier, quizHistory.previous(key));
   quizHistory.record(key, questions.map(question => question.id));
   onStudy(true);
+  submitted.current = -1;
   setRunTier(tier);
   setRun(questions);
   setAnswers([]);
   setChoice(null);
-  setChecked(false);
   setDone(false);
   setVoiceNotice('');
  }
- function next(){if(!selected||!question||!choice||!run)return;const updated=[...answers,{questionId:question.id,answer:choice}];
+ function next(){if(!selected||!question||!choice||!run||submitted.current===answers.length)return;
+  submitted.current=answers.length;
+  stopClassroomVoice();
+  const updated=[...answers,{questionId:question.id,answer:choice}];
   if(updated.length===run.length){const result=Math.round(updated.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length/run.length*100);setEarned(result>=ACTIVITIES[selected].pass&&!progress.activities?.[selected]?.passed?ACTIVITIES[selected].xp:0);onComplete(selected,updated,runTier);setDone(true);}
-  setAnswers(updated);setChoice(null);setChecked(false);setVoiceNotice('');
+  setAnswers(updated);setChoice(null);setVoiceNotice('');
  }
  function listen(){if(question)speakEnglish(question.instruction,settings,{error:()=>setVoiceNotice('Audio is unavailable. Read the instruction below.')});}
  function back(){onStudy(false);stopClassroomVoice();setSelected(null);setRun(null);setDone(false);}
@@ -91,13 +98,14 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
     <h3>{t(resuming && nextTask ? 'Next work step' : 'Your assignment')}</h3>
     {nextTask && <p className="activity-next-task" lang="en">{nextTask.instruction}</p>}
     {!resuming && <p>{t(activity.brief)}</p>}
-    <p>{t(work ? workGuide : 'Each first answer counts; reach 80/100 to pass.')}</p>
+    <p>{t(work ? workGuide : 'Submit the test to see your score and explanations.')}</p>
     <div className="activity-actions">
       <button className="activity-button" onClick={start} disabled={!activityUnlocked(selected,progress.activities)}>
         {t(work ? workButton : inClassroom ? 'Start classroom challenge' : 'Go to classroom')} <Icon name="arrow" size={17}/>
       </button>
       <button className="activity-back" onClick={()=>onTravel(activity.zone)}>{t('Visit')} {t(activity.location)}</button>
     </div>
+    {selected==='academy' && <AcademyReview rows={academyReview(progress.activities?.academy?.paper)}/>}
     <details className="activity-words" key={selected}>
       <summary>{t('Useful English')}</summary>
       <p lang="en">{activity.pattern}</p>
@@ -108,10 +116,58 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
       <ul className="activity-study" lang="en"><li><strong>Meet &amp; ask:</strong> My name is An. / Could you repeat that, please?</li><li><strong>Find &amp; borrow:</strong> Turn left at the courtyard. / Could I borrow this book, please?</li><li><strong>Check details:</strong> I will return it next Monday. / Do you have another book?</li><li><strong>Buy:</strong> Sandwich 20,000 + water 5,000 = 25,000 dong. Change from 30,000 = 5,000.</li><li><strong>Work together:</strong> Prepare soil → sow seeds → water. Sweep with a broom. Ask: Could you help me carry this basket, please?</li><li><strong>Read the schedule:</strong> Study at 14:00 = study at two in the afternoon.</li></ul>
     </details>}
   </div> :
-  done?<div className="activity-result" role="status"><Icon name={score>=activity!.pass?'trophy':'book'} size={42}/><h3>{score>=activity!.pass?t('Assignment complete'):'A little more practice'}</h3><p className="activity-score">{score}<span>/100</span></p><p>{score>=activity!.pass?activity!.badge:'You need 80/100. Review the words and try a new attempt.'}</p><p>{earned?`+${earned} XP earned`:'Your best score is saved. Each activity awards XP only once.'}</p><p className="activity-pattern">{activity!.pattern}</p><div className="activity-actions"><button className="activity-button" onClick={start}>{t("Try again")}</button><button className="activity-back" onClick={back}>{t("All activities")}</button></div></div>:
-  question&&<div className="activity-play"><div className="activity-meter"><span>{t("Step")} {answers.length+1} {t("of")} {run.length} · {runTier}</span><span>{answers.filter(a=>run.find(q=>q.id===a.questionId)?.answer===a.answer).length} correct</span></div><progress max={run.length} value={answers.length} aria-label="Activity progress"/>{selected!=='academy'&&<ol className="activity-checklist" aria-label="Assignment steps">{run.map((q,i)=><li key={q.id} aria-current={i===answers.length?'step':undefined} data-complete={i<answers.length}><Icon name={i<answers.length?'check':'target'} size={14}/>{selected==='garden'?['Prepare','Plant','Water','Harvest','Report'][i]:['Sweep','Fold','Organise','Help','Report'][i]}</li>)}</ol>}<div className="activity-instruction"><h3>{question.instruction}</h3><button className="activity-back" onClick={listen}><Icon name="sound" size={17}/> {t("Listen")}</button></div>{voiceNotice&&<p role="status">{voiceNotice}</p>}<fieldset className="activity-choices" disabled={checked}><legend>Choose the best {selected==='academy'?'answer':'action'}</legend>{question.choices.map(c=><label key={c} data-selected={choice===c} data-correct={checked&&c===question.answer}><input type="radio" name="activity-answer" checked={choice===c} onChange={()=>setChoice(c)}/><span>{c}</span>{checked&&c===question.answer&&<Icon name="check" size={18}/>}</label>)}</fieldset>{checked&&<div className="activity-feedback" role="status"><strong>{choice===question.answer?'Well done!':'Let’s learn from this.'}</strong><p>{question.explanation}</p>{question.word&&<small>{question.word}</small>}</div>}<div className="activity-actions">{!checked?<button className="activity-button" disabled={!choice} onClick={()=>setChecked(true)}>{t("Check")} {selected==='academy'?'answer':'action'}</button>:<button className="activity-button" onClick={next}>{answers.length===run.length-1?'See result':'Next step'}<Icon name="arrow" size={17}/></button>}<button className="activity-back" onClick={back}>Leave attempt</button></div><small className="activity-save-note">Completed attempts are saved. Leaving early restarts this attempt.</small></div>}
+  done && activity && run ? <div className="activity-result">
+    <Icon name={score>=activity.pass ? 'trophy' : 'book'} size={42}/>
+    <h3 ref={questionHeading} tabIndex={-1}>{t(score>=activity.pass ? 'Assignment complete' : 'A little more practice')}</h3>
+    <p className="activity-score">{score}<span>/100</span></p>
+    <p>{t(score>=activity.pass ? activity.badge : 'Reach 80/100 to pass. Review the questions before trying again.')}</p>
+    {earned>0 && <p>+{earned} XP</p>}
+    <AcademyReview rows={run.map((question,i)=>({question,answer:answers[i].answer}))}/>
+    <div className="activity-actions">
+      <button className="activity-button" onClick={start}>{t('Try again')}</button>
+      <button className="activity-back" onClick={back}>{t('All activities')}</button>
+    </div>
+  </div> :
+  question && run && <div className="activity-play">
+    <div className="activity-meter"><span>{t('Question')} {answers.length+1}/{run.length} · {runTier}</span></div>
+    <progress max={run.length} value={answers.length} aria-label={t('Questions answered')}/>
+    <div className="activity-instruction">
+      <h3 ref={questionHeading} tabIndex={-1} lang="en">{question.instruction}</h3>
+      <button className="activity-back" onClick={listen}><Icon name="sound" size={17}/> {t('Listen')}</button>
+    </div>
+    {voiceNotice && <p role="status">{t(voiceNotice)}</p>}
+    <fieldset className="activity-choices">
+      <legend>{t('Choose one answer')}</legend>
+      {question.choices.map(option=><label key={option} data-selected={choice===option}>
+        <input type="radio" name="activity-answer" checked={choice===option} onChange={()=>setChoice(option)}/>
+        <span lang="en">{option}</span>
+      </label>)}
+    </fieldset>
+    <div className="activity-actions">
+      <button className="activity-button" disabled={!choice} onClick={next}>
+        {t(answers.length===run.length-1?'Submit test':'Next')} <Icon name="arrow" size={17}/>
+      </button>
+      <button className="activity-back" onClick={back}>{t('Leave attempt')}</button>
+    </div>
+    {answers.length===0 && <small className="activity-save-note">{t('Finish all ten questions to save your result and review your answers.')}</small>}
+  </div>}
  </section></div>;
 }
+function AcademyReview({rows}:{rows?:{question:ActivityQuestion;answer:string}[]}) {
+  const {t} = useStudent();
+  if (!rows) return null;
+  return <details className="activity-words academy-review">
+    <summary>{t('Review answers')}</summary>
+    <ol>{rows.map(({question,answer},index)=><li key={question.id} data-correct={answer===question.answer}>
+      <small>{t('Question')} {index+1} · {t(answer===question.answer?'Correct':'Needs practice')}</small>
+      <h4 lang="en">{question.instruction}</h4>
+      <p>{t('Your answer')} · <span lang="en">{answer}</span></p>
+      {answer!==question.answer && <p>{t('Correct answer')} · <strong lang="en">{question.answer}</strong></p>}
+      <p lang="en">{question.explanation}</p>
+    </li>)}</ol>
+  </details>;
+}
+
 function LevelMissionIndex({ level, challenges, onChoose }: {
   level: number; challenges?: readonly string[]; onChoose: (id: LevelMissionId) => void;
 }) {
