@@ -84,7 +84,7 @@ import type { CampusPeer } from '@/lib/campus-presence';
 import { CampusMinimap } from "./campus-minimap";
 import { CampusLeaderboards } from "./campus-leaderboards";
 import { CampusMap, type AtlasDestination } from "./campus-map";
-import { EXPLORATION_ZONES, type MapPoint, type ZoneId } from "@/lib/campus-map";
+import { campusAreaName, EXPLORATION_ZONES, type MapPoint, type ZoneId } from "@/lib/campus-map";
 
 const World = dynamic(
   () => import("./campus-world").then((module) => module.CampusWorld),
@@ -252,7 +252,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [atlasDestination, setAtlasDestination] = useState<AtlasDestination | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const [areaName, setAreaName] = useState("Khu trung tâm");
+  const [areaName, setAreaName] = useState(() => campusAreaName(playerPosition));
   const worldRef = useRef<WorldHandle>(null);
   const [has3D,setHas3D] = useState(false);
   const [navigationReady, setNavigationReady] = useState(false);
@@ -264,6 +264,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     pendingWalk.current = null;
     walk(world);
   }, []);
+  const walkToPractice = (station: DistrictStationId) =>
+    requestAnimationFrame(() => runWhenReady(world => world.goToPractice(station)));
   const walkToMission = useCallback((location: StoryLocation) => runWhenReady(world => {
     if (Object.hasOwn(PLACES,location)) world.goTo(location as Place);
     else world.goToZone(location as ZoneId);
@@ -390,7 +392,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
         beginFieldwork(task.work);
         break;
       case 'station':
-        requestAnimationFrame(() => worldRef.current?.goToPractice(task.station));
+        walkToPractice(task.station);
         setNotice(mission.summary);
         break;
       case 'visit':
@@ -414,7 +416,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (!resident) return;
     setAtlasOpen(false);setMobileHudOpen(false);setStudyTravel(false);setLevelMissionTravel(null);
     setAtlasDestination({...residentMeetingPoint(resident),name:CHARACTER_PROFILES[id].name});
-    requestAnimationFrame(()=>worldRef.current?.goToResident(id));
+    requestAnimationFrame(() => runWhenReady(world => world.goToResident(id)));
   }
 
   function claimResidentMission(id: ResidentKind) {
@@ -432,8 +434,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   }, [saveReward]);
 
   function openListeningLab() {
-    const position=worldRef.current?.currentPosition();
-    const station=position && nearbyListeningStation(position);
+    const position=worldRef.current?.currentPosition() ?? playerPosition;
+    const station=nearbyListeningStation(position);
     if (!station || lab) return;
     const draft=restoreListeningDraft(progress.listeningDraft);
     if (draft) {
@@ -452,8 +454,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
       daily:classroomDaily(progress.daily,campusDay(Date.now()),roundScore(record.replies),100)});
   }
   function openComputerExam() {
-    const position = worldRef.current?.currentPosition();
-    const station = position && nearbyExamStation(position);
+    const position = worldRef.current?.currentPosition() ?? playerPosition;
+    const station = nearbyExamStation(position);
     if (!station || exam) return;
     const attempt = progress.computerAttempt;
     const items = attempt && attemptItems(attempt);
@@ -471,8 +473,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     saveProgress({...progress,computerAttempt:computerAttempt(tier,items,[])});
   }
   function openEquipment() {
-    const position=worldRef.current?.currentPosition();
-    const station=position && nearbyEquipment(position);
+    const position=worldRef.current?.currentPosition() ?? playerPosition;
+    const station=nearbyEquipment(position);
     if (!station || exam) return;
     const key='equipment/'+station.name;
     const items=equipmentRound(station.name,quizHistory.previous(key));
@@ -537,7 +539,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (work) { beginFieldwork(work); return; }
     if (cooldown) { setNotice(`Next meal available in ${Math.ceil(cooldown / 1000)} seconds.`); return; }
     if (!destination) return;
-    requestAnimationFrame(()=>worldRef.current?.goToPractice(destination));
+    walkToPractice(destination);
     setNotice(station ? 'Safety quiz passed. Hold the throw button to use the life ring.' : 'Food earned. Hold the feeding button at the marked station.');
   }
   function openStationQuiz(id: DistrictStationId) {
@@ -725,7 +727,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const practicalStory=(chapter:StoryChapter)=>{
     setStoryOpen(false);
     if(chapter.proof==='garden'||chapter.proof==='duty'){setReturnToStory(true);prepareFieldwork(chapter.proof);}
-    else if(chapter.proof!=='visit'){requestAnimationFrame(()=>worldRef.current?.goToPractice(chapter.proof as 'feed-chickens'|'feed-fish'|'balance'|'rescue-ring'));setNotice('Complete the marked action, then reopen your mission to write the report.');}
+    else if(chapter.proof!=='visit'){walkToPractice(chapter.proof);setNotice('Complete the marked action, then reopen your mission to write the report.');}
     else travelStory(chapter.location);
   };
 
@@ -1043,7 +1045,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
             {room && !levelMissionTravel && (
               <div className="interact-button workshop-controls" role="group" aria-label={t(room.english)}>
                 {equipmentNames[room.kind].map(name=><button key={name} onClick={()=>{
-                  if(tool?.name===name) openEquipment(); else worldRef.current?.goToEquipment(name);
+                  if(tool?.name===name) openEquipment(); else runWhenReady(world=>world.goToEquipment(name));
                 }}><Icon name={room.icon} size={17}/><span><small>{t(tool?.name===name?'Use equipment':'Walk to')}</small>{t(name)}</span></button>)}
                 {room.kind==='music' && <button onClick={()=>setSongOpen(true)}><Icon name={room.icon} size={17}/>{t('Song challenge')}</button>}
                 <button aria-label={t(room.title)} title={t(room.title)} onClick={()=>openPlacePractice({area:room.kind})}><Icon name="book" size={18}/></button>
@@ -1156,7 +1158,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           const station = PETS[pet].station;
           if (hasStationPass(stationPass, station)) {
             setPlacePractice(null);
-            worldRef.current?.goToPractice(station);
+            walkToPractice(station);
           } else openStationQuiz(station);
         }}
         onComplete={()=>completePlacePractice(Date.now())}/>}
@@ -1196,7 +1198,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           setMobileHudOpen(false);
           setStudyTravel(false);
           setLevelMissionTravel(null);
-          requestAnimationFrame(()=>worldRef.current?.goToPractice('balance'));
+          walkToPractice('balance');
         }} progress={progress} saveAvailable={saveAvailable} initial={activityInitial} onClose={closeActivities} onTravel={zone=>{closeActivities();goToZone(zone);}} onComplete={(id,answers,quizTier)=>saveReward(finishActivity(progress,id,answers,quizTier))}/>}
 
       {tab === "phrasebook" && <Phrasebook onClose={()=>navigate("explore")}/>}

@@ -216,3 +216,9 @@ Với bài nghe, phát lại đoạn ghi âm rồi chọn **Đọc lời thoại
 Sau khi nghe mẫu, chọn **Dùng mic**. Với một câu dài, học sinh có thể ngắt hơi và đọc tiếp. Màn hình hiện phần đã nghe. Khi đọc đủ câu mẫu, game tự kiểm tra. Học sinh cũng có thể bấm **Nói xong** để nộp phần đã đọc và xem điểm theo số từ khớp. Chẳng hạn, “four centimetres” và “4 cm” được tính như nhau.
 
 Nếu micro bị từ chối, ô nhập mở để học sinh tiếp tục. Nếu kết nối ngắt sau vài từ, học sinh có thể sửa phần đã nghe rồi nộp bằng bàn phím. Khi đã có nội dung đang gõ, học sinh tự chọn giữ nội dung ấy hay dùng phần đã nói. Kết quả ghi rõ cách trả lời từng câu. Thành tích nói chỉ ghi nhận lượt có đủ bốn câu trả lời bằng micro.
+
+### Đăng nhập lại ở bàn thực hành khi mạng chậm
+
+Nếu học sinh đã đứng cạnh lò nướng, bàn tai nghe hoặc máy tính trong lần chơi trước, em có thể chạm vào thiết bị để mở bài ngay khi vào lại. Game dùng vị trí đã lưu trong lúc tải mô hình và dùng vị trí nhân vật đang đứng khi bản đồ sẵn sàng. Nếu đang ở bàn khác, nút **Đi tới** ghi nhận điểm đến rồi cho nhân vật tự đi khi tải xong. Nút dẫn tới NPC và trạm thực hành trong sổ nhiệm vụ cũng dùng cách này.
+
+Đã thử ở khung nhìn điện thoại 390 px, cố ý giữ 17 yêu cầu tải mô hình. Cả ba bàn đều mở bài từ lần chạm đầu khi tệp vẫn đang chờ. Sau khi đóng bài, học sinh dùng được bàn trở lại. Khi đứng ở bếp súp và chọn lò nướng, nhân vật đi đến đúng lò sau khi cảnh sẵn sàng.
