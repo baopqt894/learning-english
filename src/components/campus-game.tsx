@@ -84,7 +84,7 @@ import type { CampusPeer } from '@/lib/campus-presence';
 import { CampusMinimap } from "./campus-minimap";
 import { CampusLeaderboards } from "./campus-leaderboards";
 import { CampusMap, type AtlasDestination } from "./campus-map";
-import { campusAreaName, EXPLORATION_ZONES, type MapPoint, type ZoneId } from "@/lib/campus-map";
+import { campusAreaName, EXPLORATION_ZONES, type CampusPosition, type MapPoint, type ZoneId } from "@/lib/campus-map";
 
 const World = dynamic(
   () => import("./campus-world").then((module) => module.CampusWorld),
@@ -666,8 +666,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     };
   }, [modalOpen, tab, help, retryReset, reward, artGallery, atlasOpen, reviewOpen, photoOpen, closePhoto, activityOpen, storyOpen,lab,exam,placePractice,closePlacePractice,sportsJournal,friendsOpen,rankingsOpen,songOpen,companionOpen]);
 
-  const updateMapPlayer = useCallback((x: number, z: number, heading: number, route: readonly MapPoint[]) => {
-    positionTracker.observe({x,z,heading});
+  const updateMapPlayer = useCallback((x: number, z: number, heading: number, route: readonly MapPoint[], stand?: CampusPosition) => {
+    positionTracker.observe(stand ?? {x,z,heading});
     const classroom=EXPLORATION_ZONES.find(z=>z.id==='classrooms')!;setAtClassroom(Math.hypot(x-classroom.x,z-classroom.z)<.85);
     const waypoints = [...route]; // The world consumes its route in place.
     setPlayerPosition(old => old.x === x && old.z === z && old.heading === heading &&
@@ -1193,7 +1193,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           onClick={()=>startLevelMission(levelMissionTravel)}>{t("Start mission quiz")}</button>
         <button className="activity-back" onClick={()=>setLevelMissionTravel(null)}>{t("Cancel")}</button>
       </div>}
-      {studyTravel&&!physicalWork&&<div className="study-arrival" lang="en"><p>{t("Walk into Classroom A1 to take your English challenge.")}</p><button className="activity-button" disabled={!atClassroom} onClick={()=>{setStudyTravel(false);openActivities('academy');}}>{t("Take the classroom challenge")}</button><button className="activity-back" onClick={()=>setStudyTravel(false)}>{t("Cancel")}</button></div>}
+      {studyTravel&&!physicalWork&&<div className="study-arrival"><p role="status">{t(atClassroom ? "You are at the test desk. Open the challenge when you are ready." : "Follow the route to the test desk in Classroom A1.")}</p><button className="activity-button" disabled={!atClassroom} onClick={()=>{setStudyTravel(false);openActivities('academy');}}>{t("Take the classroom challenge")}</button><button className="activity-back" onClick={()=>setStudyTravel(false)}>{t("Cancel")}</button></div>}
       {storyOpen&&<CampaignJournal onAccept={id=>{const next=acceptStory(campaign,id,storyNearby);if(next!==campaign)saveProgress({...progress,campaign:next});}} progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
         onAnswer={(chapter,word)=>{const result=answerStory(campaign,chapter,word,storyNearby);if(result.state!==campaign)saveProgress({...progress,campaign:result.state});return result.correct;}}
         onHint={chapter=>{const next=hintStory(campaign,chapter);if(next!==campaign)saveProgress({...progress,campaign:next});}}

@@ -126,7 +126,7 @@ type Props = {
   photoMode?: boolean;
   onNear: (place: Place | null) => void;
   onInteract: (target?: 'reading' | 'computer' | 'listening' | 'equipment') => void;
-  onMove?: (x: number, z: number, heading: number, route: readonly MapPoint[]) => void;
+  onMove?: (x: number, z: number, heading: number, route: readonly MapPoint[], stand?: CampusPosition) => void;
   onAreaChange?: (name: string) => void;
 };
 const emptyActions = (): WorldHandle => ({
@@ -526,6 +526,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const workScene = createFieldworkScene(scene,player);
     let holdingWork=false, workElapsed=0, lastWorkFrame=0, workWide=false;
     let wasStudying=false, studyElapsed=0;const studyStand=new THREE.Vector3();
+    let studyCheckpoint: CampusPosition | undefined;
     let lastPreloadedTask='';
     let workMessage='', lastWorkKind: WorkKind|null=null, workTaskKey='';
     let localWork=callbacks.current.fieldwork||freshFieldwork();
@@ -788,7 +789,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       });
     };
     actionRef.current = {
-      currentPosition: () => restoreCampusPosition({x:player.group.position.x,z:player.group.position.z,heading:player.group.rotation.y}),
+      currentPosition: () => studyCheckpoint ?? restoreCampusPosition({x:player.group.position.x,z:player.group.position.z,heading:player.group.rotation.y}),
       goToEquipment:name=>{
         const bay=demonstrationBays.find(b=>b.name===name);
         if(bay){renderer.domElement.focus({preventScroll:true});walkTo(bay.approach.x,bay.approach.z);}
@@ -1297,8 +1298,16 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       headset.visible=!!callbacks.current.wearingHeadset;
       if(headset.visible){const booth=nearbyListeningStation(pos);if(booth)player.group.rotation.y=booth.wall*Math.PI/2;}
       const studying=callbacks.current.studying;
-      if(studying&&!wasStudying){studyStand.copy(pos);studyElapsed=0;route=[];keys.clear();}
-      if(!studying&&wasStudying){pos.copy(studyStand);player.body.position.y=0;player.leftLeg.rotation.x=player.rightLeg.rotation.x=0;player.knees.forEach(k=>k.rotation.x=0);resetCamera(pos.x,pos.z);}
+      if(studying&&!wasStudying){
+        studyStand.copy(pos);
+        studyCheckpoint={x:pos.x,z:pos.z,heading:player.group.rotation.y};
+        studyElapsed=0;route=[];keys.clear();
+      }
+      if(!studying&&wasStudying){
+        pos.copy(studyStand);
+        if(studyCheckpoint)player.group.rotation.y=studyCheckpoint.heading;
+        studyCheckpoint=undefined;
+        player.body.position.y=0;player.leftLeg.rotation.x=player.rightLeg.rotation.x=0;player.knees.forEach(k=>k.rotation.x=0);resetCamera(pos.x,pos.z);}
       wasStudying=studying;
       if(studying){
         studyElapsed+=dt;const walk=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,0,1.3),sit=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,1.3,2);
@@ -1487,7 +1496,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       fog.near = overviewMode ? camera.position.distanceTo(controls.target)+100 : 56 + fogShift;
       fog.far = overviewMode ? camera.position.distanceTo(controls.target)+300 : 155 + fogShift;
       if (time - lastMapUpdate > 180) {
-        callbacks.current.onMove?.(pos.x, pos.z, player.group.rotation.y, route);
+        callbacks.current.onMove?.(pos.x, pos.z, player.group.rotation.y, route, studyCheckpoint);
         host.dataset.playerX = pos.x.toFixed(2);
         host.dataset.playerZ = pos.z.toFixed(2);
         host.dataset.mapView = photoSession ? "photo" : conversationPlace ? "conversation" : overviewMode ? "overview" : "follow";

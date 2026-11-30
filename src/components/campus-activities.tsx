@@ -107,7 +107,7 @@ export function CampusActivities({progress,saveAvailable,onClose,onTravel,onComp
     <p>{t(work ? workGuide : 'Submit the test to see your score and explanations.')}</p>
     <div className="activity-actions">
       <button className="activity-button" onClick={start} disabled={!activityUnlocked(selected,progress.activities)}>
-        {t(work ? workButton : inClassroom ? 'Start classroom challenge' : 'Go to classroom')} <Icon name="arrow" size={17}/>
+        {t(work ? workButton : inClassroom ? 'Start classroom challenge' : 'Walk to the A1 test desk')} <Icon name="arrow" size={17}/>
       </button>
       <button className="activity-back" onClick={()=>onTravel(activity.zone)}>{t('Visit')} {t(activity.location)}</button>
     </div>
