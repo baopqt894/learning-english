@@ -171,3 +171,9 @@ Nếu quay lại ngay bên nhân vật trên bản đồ nhẹ, game dùng vị 
 Ở thư viện, học sinh xác nhận sẽ trả sách vào thứ Hai. Ở căng tin, các em hỏi giá, gọi một bánh sandwich cùng nước và xác nhận tổng 25.000 đồng. Câu từ chối trả sách, đơn bỏ nước và tổng 125.000 đồng đều giữ học sinh ở đúng bước để thử lại. Có thể đọc tổng tiền bằng chữ hoặc nhập bằng số.
 
 Bộ kiểm thử đi hết sáu nhiệm vụ hội thoại bằng lời đáp mẫu, nhận tổng cộng 575 XP và kiểm tra việc nhận thưởng lần hai. Các ca hồi quy bổ sung kiểm tra tên có dấu, lời nhờ giúp, câu phủ định và số tiền gần giống đáp án.
+
+### Thu lại và chuyển từ mic sang bàn phím
+
+Ở bàn tai nghe, học sinh nghe hết câu rồi chọn **Dùng mic**. Khi trình duyệt nhận được lời nói, dòng **Máy nghe được** hiện nội dung game sẽ chấm. Nếu lần thu tiếp theo bị im lặng hoặc mất quyền mic, lời đáp đã xác nhận vẫn hiện để học sinh chọn **Tiếp** hoặc thử lại. Chỉ lần thu có lời đáp mới thay thế câu trước. Khi gõ thay, học sinh chọn **Kiểm tra** để xác nhận. Một lượt có câu gõ vẫn có điểm luyện tập, còn thành tích nói yêu cầu đủ bốn câu bằng mic.
+
+Trong hội thoại với NPC, học sinh có thể đọc lại lời trình duyệt nhận được trước khi gửi. Chuyển sang gõ, rời cuộc trò chuyện hoặc đưa trang xuống nền sẽ dừng lần thu đang mở. Kết quả đến muộn của lần thu đó không được ghi vào câu trả lời mới.

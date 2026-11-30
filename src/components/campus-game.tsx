@@ -1,5 +1,6 @@
 "use client";
 
+import { createEnglishMicrophone, micMessages, type MicPhase } from '@/lib/english-microphone';
 import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { equipmentNames, nearbyEquipment,type EquipmentName } from '@/lib/campus-detail-layout';
 import { adoptCompanion, companionGrowth } from '@/lib/campus-companion';
@@ -95,25 +96,6 @@ const World = dynamic(
     ),
   },
 );
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult:
-    | ((event: {
-        results: ArrayLike<ArrayLike<{ transcript: string }>>;
-      }) => void)
-    | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-};
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => Recognition;
-  webkitSpeechRecognition?: new () => Recognition;
-};
 type Tab = "explore" | "journey" | "teacher" | "menu" | "phrasebook";
 
 function Cadet({
@@ -230,7 +212,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [responseMode, setResponseMode] = useState<"text" | "voice" | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [help, setHelp] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [capture] = useState(createEnglishMicrophone);
+  const [micPhase, setMicPhase] = useState<MicPhase>('idle');
+  const listening = micPhase !== 'idle';
   const [notice, setNotice] = useState("");
   const saveReward = useCallback((updated: Progress) => {
     if (updated === progress) return;
@@ -299,7 +283,6 @@ export function CampusGame({ account, onExpired, onLogout }: {
     };
   }, [positionTracker]);
   const photoTrigger = useRef<HTMLButtonElement>(null);
-  const recognitionRef = useRef<Recognition | null>(null);
   const autoSpokenPlace = useRef<Place | null>(null);
   const stopSpeech = useCallback(() => {
     stopClassroomVoice();
@@ -327,10 +310,10 @@ export function CampusGame({ account, onExpired, onLogout }: {
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.abort();
+      capture.cancel();
       stopSpeech();
     };
-  }, [stopSpeech]);
+  }, [capture, stopSpeech]);
   useEffect(() => {
     messagesRef.current?.scrollTo({
       top: messagesRef.current.scrollHeight,
@@ -356,7 +339,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     }
   };
   const openActivities = (id?:ActivityId) => {
-    recognitionRef.current?.abort(); stopSpeech(); setTalking(null); setTab('explore');
+    capture.cancel(); stopSpeech(); setTalking(null); setTab('explore');
     setActivityInitial(id); setActivityOpen(true);
   };
   const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
@@ -670,7 +653,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setAtlasOpen(false);
     setTalking(null);
     setHint(false);
-    recognitionRef.current?.abort();
+    capture.cancel();
     stopSpeech();
     requestAnimationFrame(()=>worldRef.current?.goToZone(zoneId));
     setNotice(
@@ -750,7 +733,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setTalking(null);
     setHint(false);
     setDraft("");
-    recognitionRef.current?.abort();
+    capture.cancel();
     stopSpeech();
   };
 
@@ -760,7 +743,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setAtlasOpen(false);
     setTalking(null);
     setHint(false);
-    recognitionRef.current?.abort();
+    capture.cancel();
     stopSpeech();
     requestAnimationFrame(()=>walkToMission(place));
     setNotice(
@@ -788,49 +771,22 @@ export function CampusGame({ account, onExpired, onLogout }: {
   };
 
   const microphone = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      return;
-    }
-    const SpeechRecognition =
-      (window as SpeechWindow).SpeechRecognition ||
-      (window as SpeechWindow).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setNotice(
-        "Speech recognition is unavailable. Type your reply or try Chrome/Edge.",
-      );
-      setResponseMode("text");
-      requestAnimationFrame(() => draftRef.current?.focus());
-      return;
-    }
+    if (listening) { capture.stop(); return; }
     stopSpeech();
-    const recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
-    recognition.interimResults = false;
-    recognition.continuous = false;
-    recognition.onresult = (event) => {
-      setResponseMode("voice");
-      setDraft(event.results[0][0].transcript.slice(0, 600));
-      setNotice("Speech captured. Review your words, then send your reply.");
-    };
-    recognition.onerror = (event) => {
-      setListening(false);
-      setNotice(
-        event.error === "not-allowed"
-          ? "Microphone access was denied. You can type your reply instead."
-          : "We could not hear you clearly. Try again or type your reply.",
-      );
-    };
-    recognition.onend = () => setListening(false);
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-      setListening(true);
-      setNotice("Listening… Select Stop mic when you are done.");
-    } catch {
-      setListening(false);
-      setNotice("Could not start the microphone. You can type your reply instead.");
-    }
+    setNotice("");
+    capture.start({
+      phase: setMicPhase,
+      words: ([transcript]) => {
+        setDraft(transcript.slice(0, 600));
+        setNotice("Speech captured. Review your words, then send your reply.");
+        requestAnimationFrame(() => draftRef.current?.focus());
+      },
+      error: reason => {
+        setNotice(micMessages[reason] ?? micMessages.interrupted);
+        setResponseMode("text");
+        requestAnimationFrame(() => draftRef.current?.focus());
+      },
+    });
   };
 
   const claim = () => {setReviewChoice(null);setReviewOpen(true);};
@@ -868,7 +824,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   };
 
   const reset = () => {
-    recognitionRef.current?.abort();
+    capture.cancel();
     stopSpeech();
     saveProgress({ ...freshProgress(), name: progress.name, avatar: progress.avatar, student: settings });
     setRetryReset(false);
@@ -905,8 +861,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setTalking(null);
     setHint(false);
     setResponseMode(null);
-    recognitionRef.current?.abort();
-    setListening(false);
+    capture.cancel();
     stopSpeech();
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".interact-button")?.focus());
   }
@@ -915,8 +870,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setTalking(null);
-        recognitionRef.current?.abort();
-        setListening(false);
+        capture.cancel();
         stopSpeech();
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".interact-button")?.focus());
       }
@@ -924,7 +878,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     document.addEventListener("keydown", escape);
     const frame = requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".encounter-exit")?.focus());
     return () => { document.removeEventListener("keydown", escape); cancelAnimationFrame(frame); };
-  }, [talking, modalOpen, stopSpeech]);
+  }, [talking, modalOpen, stopSpeech, capture]);
 
   const npcLine = talking ? conversationMessages.findLast(m => m.role === "npc")?.text || conversationPrompt(progress,talking) : '';
   const lineMeaning = dialogueMeaning(npcLine);
@@ -1106,7 +1060,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                       </div>
                       <div className="encounter-line" aria-live="polite" aria-atomic="true">
                         <p lang="en">{npcLine}</p>
-                        <button className="replay-button" onClick={() => speak(npcLine, talking)} aria-label={t("Replay reply")}><Icon name="sound" size={20} /></button>
+                        <button className="replay-button" disabled={listening} onClick={() => speak(npcLine, talking)} aria-label={t("Replay reply")}><Icon name="sound" size={20} /></button>
                       </div>
                       {conversationMessages.at(-2)?.role === "student" && <p className="encounter-your-line">{t("You:")} {conversationMessages.at(-2)?.text}</p>}
                       {turnFeedback && <div className={`learning-feedback learning-${turnFeedback}`} role="status"><strong>{turnFeedback === "success" ? t("Message understood") : t("Keep practising")}</strong><span>{turnFeedback === "success" ? t("You completed a real communication goal. Listen for your next step.") : lesson.tip}</span></div>}
@@ -1120,8 +1074,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
                       </form>}
                       {finished && !allDone ? <button className="encounter-claim" onClick={claim}><Icon name="trophy" size={22} /> {t("Mission complete · Quick review")} <Icon name="arrow" size={20} /></button> : !allDone && encounterGoal && <div className="encounter-options" aria-label={t("Reply options")}>
                         <button onClick={() => setHint(true)} aria-expanded={hint} aria-controls="encounter-hint" className={hint ? "option-active" : ""} disabled={!encounterGoal || hint} title={!encounterGoal ? "Hints are available at your current quest character" : t("Show hint")}><Icon name="bulb" size={19} /><span>{t("Hint")}</span></button>
-                        <button onClick={() => { setResponseMode("voice"); microphone(); }} aria-pressed={listening} className={listening ? "option-listening" : responseMode === "voice" ? "option-active" : ""} disabled={near !== talking}><Icon name="mic" size={23} /><span>{listening ? t("Stop mic") : t("Speak")}</span></button>
-                        <button onClick={() => { recognitionRef.current?.abort(); setListening(false); setResponseMode("text"); requestAnimationFrame(() => draftRef.current?.focus()); }} className={responseMode === "text" ? "option-active" : ""} disabled={near !== talking}><Icon name="chat" size={23} /><span>{t("Type")}</span></button>
+                        <button onClick={() => { setResponseMode("voice"); microphone(); }} aria-pressed={listening} className={listening ? "option-listening" : responseMode === "voice" ? "option-active" : ""} disabled={near !== talking || micPhase === "checking"}><Icon name="mic" size={23} /><span>{t(micPhase === "starting" ? "Cancel mic" : micPhase === "checking" ? "Checking…" : listening ? "Stop mic" : "Speak")}</span></button>
+                        <button onClick={() => { capture.cancel(); setResponseMode("text"); requestAnimationFrame(() => draftRef.current?.focus()); }} className={responseMode === "text" ? "option-active" : ""} disabled={near !== talking}><Icon name="chat" size={23} /><span>{t("Type")}</span></button>
                       </div>}
                       {goal && goal.place !== talking && <button className="learning-next-stop" onClick={()=>goTo(goal.place)}>Next: {PLACES[goal.place].english} <Icon name="arrow" size={18}/></button>}
                       <div className="encounter-footer"><span role="status">{t(notice) || (allDone ? "Journey complete. Keep exploring the campus." : "")}</span><button onClick={() => setShowHistory(!showHistory)} aria-expanded={showHistory}>{showHistory ? t("Hide history") : t("History")}<Icon name="clock" size={14} /></button></div>
