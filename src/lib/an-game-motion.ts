@@ -41,7 +41,7 @@ export function beginAnFrame(rig:CampusCharacter){
  const player=players.get(rig);if(player)player.mixer.stopAllAction();
 }
 
-export function playAnMotion(rig:CampusCharacter,name:string|null,dt:number,reduced=false,phase?:number){
+export function playAnMotion(rig:CampusCharacter,name:string|null,dt:number,reduced=false,phase?:number,playbackSeconds=dt){
  const player=players.get(rig);if(!player)return false;
  const clip=name?library.get(name):undefined;
  if(name&&!clip){if(!pending.has(name))void loadAnMotion(name);name=null;}
@@ -57,7 +57,7 @@ export function playAnMotion(rig:CampusCharacter,name:string|null,dt:number,redu
   const target=key===name?1:0;
   layer.weight+=(target-layer.weight)*blend;
   if(!target&&layer.weight<.002){player.layers.delete(key);continue;}
-  layer.elapsed+=dt;
+  layer.elapsed+=key===name ? playbackSeconds : dt;
   const duration=layer.action.getClip().duration;
   layer.action.play().setEffectiveWeight(layer.weight);
   layer.action.time=layer.phase!==undefined?duration*Math.min(.99999,Math.max(0,layer.phase)):

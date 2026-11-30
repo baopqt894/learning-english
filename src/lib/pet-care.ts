@@ -1,5 +1,8 @@
 export const PETS={chickens:{name:'Chickens',station:'feed-chickens',food:'grain'},pigs:{name:'Pigs',station:'feed-pigs',food:'balanced feed'},goats:{name:'Goats',station:'feed-goats',food:'grass'},ducks:{name:'Ducks',station:'feed-ducks',food:'duck feed'},fish:{name:'Fish',station:'feed-fish',food:'fish pellets'}} as const;
 export type PetId=keyof typeof PETS;export type PetCare=Partial<Record<PetId,{lastFedAt:number;meals:number;adoptedAt:number}>>;
+export function petArea(id: PetId) {
+  return id === 'fish' ? 'fish-pond' : 'livestock';
+}
 export const PET_MEAL_COOLDOWN=60_000;
 export function petForStation(station:string){return (Object.keys(PETS) as PetId[]).find(id=>PETS[id].station===station);}
 export function normalizePetCare(raw:unknown):PetCare{const result:PetCare={};if(!raw||typeof raw!=='object')return result;for(const id of Object.keys(PETS) as PetId[]){const value=(raw as PetCare)[id];if(value&&Number.isFinite(value.lastFedAt)&&value.lastFedAt>0&&Number.isFinite(value.adoptedAt)&&value.adoptedAt>0&&Number.isInteger(value.meals)&&value.meals>=0)result[id]={lastFedAt:Math.min(Date.now(),value.lastFedAt),adoptedAt:Math.min(Date.now(),value.adoptedAt),meals:Math.min(1000,value.meals)};}return result;}

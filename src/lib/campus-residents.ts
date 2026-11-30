@@ -56,3 +56,16 @@ export function residentApproaches(resident: CampusResident, player: {x:number; 
     {x:center.x-dx, z:center.z-dz},
   ].sort((a,b) => Math.hypot(a.x-player.x,a.z-player.z) - Math.hypot(b.x-player.x,b.z-player.z));
 }
+
+export const RESIDENT_TALK_RADIUS = 2.35;
+
+export function nearbyMapResident(point: {x:number; z:number}): CampusResident | null {
+  let nearest: CampusResident | null = null;
+  let distance = RESIDENT_TALK_RADIUS;
+  for (const resident of CAMPUS_RESIDENTS) {
+    const center = residentMeetingPoint(resident);
+    const gap = Math.hypot(point.x - center.x, point.z - center.z);
+    if (gap < distance) { nearest = resident; distance = gap; }
+  }
+  return nearest;
+}

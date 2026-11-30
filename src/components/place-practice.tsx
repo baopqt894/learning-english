@@ -6,7 +6,7 @@ import { PLACE_PRACTICE, type PlaceQuestion } from '@/lib/place-practice';
 import { LEVEL_MISSIONS, type EnglishTier, type LevelMissionId } from '@/lib/cadet-tiers';
 import { RESIDENT_MISSIONS, type ResidentKind } from '@/lib/resident-missions';
 import { isTypedAnswerCorrect, missionAudioPath } from '@/lib/mission-exercises';
-import { PETS, petStatus, type PetCare, type PetId } from '@/lib/pet-care';
+import { PETS, petArea, petStatus, type PetCare, type PetId } from '@/lib/pet-care';
 import { Icon } from './icon';
 import { PAVILION_READINGS } from '@/lib/pavilion-reading';
 import { SpeechRepeat } from './speech-repeat';
@@ -30,7 +30,7 @@ type Props = {
 export function PlacePractice({ area, feeding, care, purpose, mission, resident, tier, questions, onFeed, onComplete, onExit }: Props) {
   const { t } = useStudent();
   const [index, setIndex] = useState(0);
-  const [showQuiz, setShowQuiz] = useState(!!feeding || !!mission || area !== 'livestock');
+  const [showQuiz, setShowQuiz] = useState(!!feeding || !!mission || !!resident || (area !== 'livestock' && area !== 'fish-pond'));
   const panel = useRef<HTMLElement>(null);
   const question = questions[index];
   const lesson = PLACE_PRACTICE[area] ?? PLACE_PRACTICE.courtyard;
@@ -38,14 +38,14 @@ export function PlacePractice({ area, feeding, care, purpose, mission, resident,
   const residentMission = resident ? RESIDENT_MISSIONS[resident] : null;
   const passage = purpose === 'reading' ? PAVILION_READINGS[tier] : null;
   const title = passage ? 'Reading pavilion' : feeding ? `Earn food for your ${PETS[feeding].name.toLowerCase()}` : residentMission?.title ?? assignment?.title ?? lesson.title;
-  const brief = residentMission?.summary ?? assignment?.brief ?? (feeding ? 'Answer all three questions, then feed directly in 3D.'
-    : purpose === 'work' ? 'Pass the English quiz to start the 3D assignment.'
+  const brief = residentMission?.summary ?? assignment?.brief ?? (feeding ? 'Answer all three questions to earn a portion of food.'
+    : purpose === 'work' ? 'Pass the English quiz to start the practical assignment.'
     : purpose === 'rescue' ? 'Pass the safety quiz to unlock the rescue throw.'
     : 'Practise English for this part of the school.');
   const nextAction = residentMission ? 'Finish assignment' : assignment ? 'Finish mission' : feeding ? 'Collect food and go to pen'
-    : purpose === 'work' ? 'Start 3D assignment' : purpose === 'rescue' ? 'Unlock rescue throw' : 'Continue exploring';
+    : purpose === 'work' ? 'Start practical assignment' : purpose === 'rescue' ? 'Unlock rescue throw' : 'Continue exploring';
   const result = residentMission ? 'Return to the person who gave you this assignment to report in English.' : assignment ? 'You completed the English exercises for this assignment.'
-    : feeding ? 'Your food portion is ready. Walk to the highlighted feeding point and hold E to feed your animals.'
+    : feeding ? 'Your food is ready. Go to the marked feeding point and hold the feeding button.'
     : purpose === 'work' ? 'Your assignment is ready. Follow the instructions at the work site.'
     : purpose === 'rescue' ? 'Walk to the marked point on the dry deck to throw the ring.'
     : passage ? 'You finished the reading. Come back to the table for another round.'
@@ -67,7 +67,7 @@ export function PlacePractice({ area, feeding, care, purpose, mission, resident,
       {passage && question && <article className="reading-passage">
         <h3>{passage.title}</h3><p>{passage.text}</p>
       </article>}
-      {!showQuiz ? <AnimalCare care={care} onFeed={onFeed} onPractice={() => setShowQuiz(true)}/>
+      {!showQuiz ? <AnimalCare area={area} care={care} onFeed={onFeed} onPractice={() => setShowQuiz(true)}/>
         : question ? <PracticeStep key={index} question={question} index={index} tier={tier} onNext={() => setIndex(index + 1)}/>
         : <div className="practice-complete">
           <Icon name="check" size={32}/><h3>{residentMission ? t('Ready to report') : assignment ? t('Mission complete') : t('All three solved!')}</h3>
@@ -78,7 +78,7 @@ export function PlacePractice({ area, feeding, care, purpose, mission, resident,
   </div>;
 }
 
-function AnimalCare({ care, onFeed, onPractice }: { care: PetCare; onFeed: Props['onFeed']; onPractice: () => void }) {
+function AnimalCare({ area, care, onFeed, onPractice }: { area: string; care: PetCare; onFeed: Props['onFeed']; onPractice: () => void }) {
   const { t } = useStudent();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -87,18 +87,18 @@ function AnimalCare({ care, onFeed, onPractice }: { care: PetCare; onFeed: Props
   }, []);
   return <>
     <h3>{t("Your animal care")}</h3>
-    <p className="care-explanation">Food and care help your animals grow. They become hungry after 6 hours and weak after 12 hours. Even a very weak animal can recover with care. Meals are spaced at least one minute apart in this game.</p>
-    <div className="pet-care-list">{(Object.keys(PETS) as PetId[]).map(id => {
+    <p className="care-explanation">{t('Animals get hungry after 6 hours. Feeding helps them recover. Wait one minute between meals.')}</p>
+    <div className="pet-care-list">{(Object.keys(PETS) as PetId[]).filter(id => petArea(id) === area).map(id => {
       const status = petStatus(care, id, now);
       return <article key={id}>
         <div>
-          <strong>{PETS[id].name}</strong><span>{status.stage} · {status.state} · {status.meals} meals</span>
-          <progress max={100} value={status.health} aria-label={`${PETS[id].name} health`}/>
-          <small>{status.health}/100 health</small>
+          <strong>{t(PETS[id].name)}</strong><span>{t(status.stage)} · {t(status.state)} · {status.meals} {t('meals')}</span>
+          <progress max={100} value={status.health} aria-label={`${t(PETS[id].name)} · ${t('Health')}`}/>
+          <small>{t('Health')} · {status.health}/100</small>
         </div>
-        <button type="button" aria-label={`Earn food for ${PETS[id].name.toLowerCase()}`}
+        <button type="button" aria-label={`${t('Earn food')} · ${t(PETS[id].name)}`}
           disabled={status.nextMealIn > 0} onClick={() => onFeed(id)}>
-          {status.nextMealIn > 0 ? `Next meal ${Math.ceil(status.nextMealIn / 1000)} s` : t('Earn food')}
+          {status.nextMealIn > 0 ? `${t('Next meal')} · ${Math.ceil(status.nextMealIn / 1000)} s` : t('Earn food')}
         </button>
       </article>;
     })}</div>

@@ -1,6 +1,7 @@
 'use client';
+import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { defaultStudent, englishLine, englishVoices, translate, type Language, type Phrase, type StudentSettings } from '@/lib/student-support';
+import { defaultStudent, englishVoices, translate, type Language, type Phrase, type StudentSettings } from '@/lib/student-support';
 import { UI_PHRASES } from '@/lib/ui-phrases';
 import { Icon } from './icon';
 
@@ -35,7 +36,7 @@ export function Phrasebook({onClose}: {onClose: () => void}) {
   const [revealed, setRevealed] = useState('');
   const [query, setQuery] = useState('');
   const [error, setError] = useState(false);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => () => stopClassroomVoice(), []);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   useEffect(() => {
     const speech = window.speechSynthesis;
@@ -47,11 +48,7 @@ export function Phrasebook({onClose}: {onClose: () => void}) {
   }, []);
   function listen(text: string) {
     setError(false);
-    if (!window.speechSynthesis) {setError(true); return;}
-    window.speechSynthesis.cancel();
-    const line = englishLine(text, settings.pace, settings.voice);
-    line.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') setError(true); };
-    window.speechSynthesis.speak(line);
+    speakEnglish(text,settings,{error:()=>setError(true)});
   }
   const search = query.trim().toLocaleLowerCase();
   const matches = (phrase: Phrase) => [phrase.en,phrase.vi].some(text=>text.toLocaleLowerCase().includes(search));
@@ -64,7 +61,7 @@ export function Phrasebook({onClose}: {onClose: () => void}) {
     {voices.length > 0 && <label className="student-select">{t('English voice')}
       <select value={voices.some(v=>v.voiceURI===settings.voice)?settings.voice:''}
         onChange={e=>change({...settings,voice:e.target.value || undefined})}>
-        <option value="">{t('Automatic')} · {voices[0].name}</option>
+        <option value="">{t('Automatic')} · {t('Classroom voice')}</option>
         {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
       </select>
     </label>}

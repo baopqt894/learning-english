@@ -33,9 +33,9 @@ const higherQuestions = {
 };
 
 export const BALANCE_TIERS = {
-  A1: { seconds: 8, positions: [.21, .43, .66, 1] },
-  A2: { seconds: 7, positions: [.21, .37, .53, .69, 1] },
-  B1: { seconds: 6, positions: [.21, .34, .47, .60, .73, 1] },
+  A1: { seconds: 18, positions: [.21, .43, .66, 1] },
+  A2: { seconds: 16, positions: [.21, .37, .53, .69, 1] },
+  B1: { seconds: 14, positions: [.21, .34, .47, .60, .73, 1] },
 } as const;
 const stepMs = 1100;
 export type BalanceRun = {
@@ -98,5 +98,6 @@ export function balancePosition(run: BalanceRun, now: number) {
   if (stage.kind === 'failed') return 0;
   if (stage.kind !== 'walk') return stage.position;
   const fraction = Math.min(1, Math.max(0, (now - stage.since) / stepMs));
-  return stage.from + (stage.to - stage.from) * fraction;
+  const eased = fraction * fraction * (3 - 2 * fraction);
+  return stage.from + (stage.to - stage.from) * eased;
 }

@@ -14,6 +14,30 @@ export type LabReply = {id:string; text:string; mode:'mic'|'typed'};
 export type LabRecord = {tier:EnglishTier; replies:LabReply[]; best?:number};
 export type LabRecords = Partial<Record<EnglishTier,LabRecord>>;
 export const listeningLength = 4;
+export type ListeningDraft = {
+  tier: EnglishTier;
+  ids: string[];
+  replies: LabReply[];
+  pending?: LabReply;
+};
+
+function validReply(reply: LabReply | undefined) {
+  return !!reply && (reply.mode === 'mic' || reply.mode === 'typed') &&
+    typeof reply.text === 'string' && !!reply.text.trim() && reply.text.length <= 350;
+}
+
+export function restoreListeningDraft(raw: unknown): ListeningDraft | undefined {
+  if (!raw || typeof raw !== 'object') return;
+  const {tier, ids, replies, pending} = raw as ListeningDraft;
+  if (!Array.isArray(ids) || ids.length !== listeningLength || new Set(ids).size !== listeningLength ||
+    !ids.every(id => listeningBank.some(q => q.id === id && q.tier === tier))) return;
+  if (!Array.isArray(replies) || replies.length >= ids.length ||
+    !replies.every((reply,index) => validReply(reply) && reply.id === ids[index])) return;
+  if (pending !== undefined && (!validReply(pending) || pending.id !== ids[replies.length])) return;
+  const copyReply = ({id, text, mode}: LabReply): LabReply => ({id, text, mode});
+  return {tier, ids:[...ids], replies:replies.map(copyReply), ...(pending ? {pending:copyReply(pending)} : {})};
+}
+
 export function listeningRound(tier:EnglishTier, previous:readonly string[]) {
   return drawQuestions(listeningBank.filter(q=>q.tier===tier),listeningLength,q=>q.id,previous);
 }
@@ -39,7 +63,7 @@ export function restoreLabRecords(raw:unknown): LabRecords | undefined {
     const r=(raw as LabRecords)[tier];
     if (!r || !Array.isArray(r.replies) || r.replies.length!==listeningLength || new Set(r.replies.map(q=>q?.id)).size!==listeningLength) continue;
     if (!r.replies.every(q=>q && listeningBank.some(line=>line.id===q.id && line.tier===tier) &&
-      (q.mode==='mic'||q.mode==='typed') && typeof q.text==='string' && q.text.trim() && q.text.length<=350)) continue;
+      validReply(q))) continue;
     records[tier]={tier,replies:r.replies.map(({id,text,mode})=>({id,text,mode})),
       ...(typeof r.best==='number' && Number.isInteger(r.best) && r.best>=0 && r.best<=100?{best:r.best}:{})};
   }

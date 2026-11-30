@@ -36,7 +36,10 @@ class FarmBatch {
 
 /** Cupped, veined leaf with an irregular outline; no flat oval leaf impostors. */
 function leafGeometry(length:number,width:number,cup:number) {
-  const rows=8,cols=6,vertices:number[]=[],indices:number[]=[];
+  // Narrow carrot leaflets need only a midrib and two edges across their width.
+  const rows = length <= .17 ? 4 : length <= .28 ? 6 : 8;
+  const cols = width <= .03 ? 2 : width <= .12 ? 4 : 6;
+  const vertices:number[]=[],indices:number[]=[];
   for(let r=0;r<=rows;r++)for(let c=0;c<=cols;c++){
     const t=r/rows,u=c/cols*2-1;
     const outline=Math.pow(Math.sin(Math.PI*t),.65)*(1+.06*Math.sin(t*26));

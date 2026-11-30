@@ -664,6 +664,11 @@
 
 .campus-shell .balance-prompt { z-index: 9; max-height: calc(100dvh - 96px); overflow-y: auto; }
 .balance-prompt .district-prompt-heading { align-items: center; }
+.balance-review summary { cursor:pointer; padding:10px 0; min-height:44px; font-weight:650; }
+.balance-review ol { list-style:decimal; padding-inline-start:1.5rem; margin:0 0 12px; }
+.balance-review li { padding:6px 0; border-top:1px solid #ffffff30; }
+.balance-review li::marker { color:#e7c77e; }
+.campus-shell .balance-review li p { margin:4px 0; font-size:14px; }
 .balance-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; color: var(--ink); }
 .balance-quiz-meta { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .balance-quiz-meta strong { color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -785,7 +790,7 @@
 .student-book li button:first-child { flex: 1; text-align: start; }
 .student-book li span { display: block; color: #425c49; }
 @media (hover:hover) and (pointer:fine) {
-  .world-canvas canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26' viewBox='0 0 24 26'%3E%3Cpath d='M3 2l16 11-8 1-4 8z' fill='%23f8eccb' stroke='%23213a2b' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, crosshair; }
+  .world-canvas canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2l3 20 4-7 7 7 3-3-7-7 8-2Z' fill='%2319554d' stroke='%23fff4d5' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default; }
   .campus-shell :is(button, summary, select, .map-label) { cursor: pointer; }
   .campus-shell :is(input, textarea) { cursor: text; }
   .campus-shell button:disabled { cursor: not-allowed; }
@@ -800,4 +805,41 @@
   .campus-shell :is(.quest-heading,.journal-route,.field-atlas-pin,.map-label[data-zone]) {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M6 22V3l15 3-4 4 4 4-15-3' stroke='%23283930' stroke-width='2' stroke-linejoin='round' fill='%23ffdc87'/%3E%3C/svg%3E") 6 22, pointer;
   }
+}
+
+.campus-map-mode {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#14261b24, #14261b55), url('/art/entry-schoolyard-mobile.webp') center / cover;
+  pointer-events: none;
+}
+.campus-map-mode[data-area="duty"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-dormitory.webp'); }
+.campus-map-mode[data-area="garden"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-garden.webp'); }
+.campus-map-mode p, .map-mode-marker {
+  max-width: min(32ch, 85vw);
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--ink);
+  background: var(--deep);
+  text-align: center;
+}
+.map-mode-marker { pointer-events: auto; min-height: 44px; border: 1px solid var(--accent); font-weight: 700; }
+@media (pointer: coarse) {
+  .district-prompt button kbd { display: none; }
+}
+.campus-map-mode[data-area^="feed-"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-livestock.webp'); }
+.campus-map-mode[data-area="feed-fish"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-fishpond.webp'); }
+.campus-map-mode[data-area="balance"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-training.webp'); }
+.campus-map-mode[data-area="rescue-ring"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-pool.webp'); }
+
+.mini-peer-count {display:inline-flex;align-items:center;gap:3px;font-size:11px}
+.mini-caption .mini-peer-count svg {display:block;color:#eac7f2}
+
+.campus-hud .resident-report-link {
+  display:flex; align-items:center; gap:8px; align-self:flex-start; min-height:44px; max-width:100%;
+  padding:6px 12px; border:1px solid #e1bd77; border-radius:8px;
+  background:#2c4639; color:#ffe6a6; font-weight:650; text-align:start;
 }

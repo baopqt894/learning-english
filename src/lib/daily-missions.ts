@@ -43,6 +43,15 @@ export function recordDaily(progress: DailyProgress | undefined, day: number, ev
   return missing.length ? { ...state, completed: [...state.completed, ...missing] } : progress;
 }
 
+// Scored classroom rounds use the same three-in-four pass mark as the song challenge.
+export function passedClassroomQuiz(score: number, total: number) {
+  return total > 0 && score >= Math.ceil(total * 0.75) && score <= total;
+}
+
+export function classroomDaily(progress: DailyProgress | undefined, day: number, score: number, total: number) {
+  return passedClassroomQuiz(score, total) ? recordDaily(progress, day, { type: 'quiz' }) : progress;
+}
+
 export function restoreDaily(value: unknown): DailyProgress | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const { day, completed, pastXP } = value as Partial<DailyProgress>;

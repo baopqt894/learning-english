@@ -10,6 +10,7 @@ const awards = new Map<string, number>([
   ...Object.keys(COMPETITIONS).flatMap((id): [string, number][] => [
     [`race/${id}`, 40], [`race/${id}/A2`, 55], [`race/${id}/B1`, 70],
   ]),
+  ['song/twinkle', 40],
   ['station/balance/A2', 80],
   ['station/balance/B1', 110],
   ...Object.entries(RESIDENT_MISSIONS).map(([id, mission]): [string, number] => [`resident/${id}`, mission.xp]),

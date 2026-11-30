@@ -655,15 +655,16 @@ export function setRunningGrip(rig: CampusCharacter, amount: number, dt?: number
 }
 
 const walkClips = new Map<CharacterKind, THREE.AnimationClip>();
-const walkActions = new WeakMap<CampusCharacter, { mixer: THREE.AnimationMixer; action: THREE.AnimationAction }>();
+const walkSamples = new WeakMap<CampusCharacter, {clip:THREE.AnimationClip; action?:THREE.AnimationAction}>();
 
-/** Layer the same fitted gait shown in the motion preview over the current pose. */
+/** Sample a specific point in the preview walk without allocating a second mixer for every avatar. */
 export function sampleCampusWalk(rig: CampusCharacter, elapsed: number, weight: number) {
-  const walk = walkActions.get(rig);
-  if (!walk || weight < .001) return;
-  walk.action.play().setEffectiveWeight(weight);
-  walk.action.time = elapsed % walk.action.getClip().duration;
-  walk.mixer.update(0);
+  const sample = walkSamples.get(rig);
+  if (!sample || weight < .001) return;
+  const action = sample.action ??= new THREE.AnimationMixer(rig.group).clipAction(sample.clip);
+  action.play().setEffectiveWeight(weight);
+  action.time = elapsed % sample.clip.duration;
+  action.getMixer().update(0);
   rig.body.position.y *= 1 - weight;
   rig.body.rotation.x *= 1 - weight;
   rig.body.rotation.z *= 1 - weight;
@@ -692,15 +693,23 @@ export function installCharacterAsset(kind: CharacterKind, source: THREE.Object3
   templates.set(kind, group);
 }
 
-export function createCampusCharacter(kind: CharacterKind, backpack = false): CampusCharacter {
+export function createCampusCharacter(kind: CharacterKind, backpack = false,
+  geometryPool?: Map<THREE.BufferGeometry, THREE.BufferGeometry>): CampusCharacter {
   const template = templates.get(kind);
   if (!template) return buildCampusCharacter(kind, backpack);
   const group = cloneSkeleton(template) as THREE.Group;
+  group.userData.pooledGeometry = !!geometryPool;
   const materials = new Map<THREE.Material, THREE.Material>();
   // Each scene owns its GPU resources: closing the study cannot dispose the game.
   group.traverse(object => {
     if (!(object instanceof THREE.Mesh)) return;
-    object.geometry = object.geometry.clone();
+    const source: THREE.BufferGeometry = object.geometry;
+    let geometry = geometryPool?.get(source);
+    if (!geometry) {
+      geometry = source.clone();
+      geometryPool?.set(source, geometry);
+    }
+    object.geometry = geometry;
     const cloneMaterial = (material: THREE.Material) => {
       if (!materials.has(material)) materials.set(material, material.clone());
       return materials.get(material)!;
@@ -716,9 +725,8 @@ export function createCampusCharacter(kind: CharacterKind, backpack = false): Ca
   if (kind === 'cadet') {
     const walk = walkClips.get(kind);
     if (walk) {
-      const mixer = new THREE.AnimationMixer(group);
       registerAnMotion(rig,walk);
-      walkActions.set(rig, { mixer, action: mixer.clipAction(walk) });
+      walkSamples.set(rig,{clip:walk});
     }
     const hands: [HandGrip, HandGrip] = [{ amount: 0, fingers: [] }, { amount: 0, fingers: [] }];
     group.traverse(bone => {
@@ -775,8 +783,8 @@ export function updateCharacterDetail(rig: CampusCharacter, distanceSquared: num
 export function animateCharacter(rig: CampusCharacter, time: number, speaking: boolean, reducedMotion: boolean) {
   // Restore the underlying pose before another activity writes its joints.
   beginAnFrame(rig);
-  const walk = walkActions.get(rig);
-  if (walk?.action.isScheduled()) walk.action.stop();
+  const sampled = walkSamples.get(rig)?.action;
+  if (sampled?.isScheduled()) sampled.stop();
   const t = reducedMotion ? 0 : time;
   if (rig.group.userData.source === 'tripo-h31') {
     // The export already holds its props in a finished pose. Animate deltas from

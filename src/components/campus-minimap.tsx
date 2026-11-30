@@ -1,3 +1,4 @@
+import type { CampusPeer } from '@/lib/campus-presence';
 import {nurseryPens,shadeGardens,harvestStand,orchardBeds} from '@/lib/campus-landscape-layout';
 import { PARK_COURTS, SIGNAL_COURT, orchardTrees } from '@/lib/recreation-park';
 import { WORKSHOPS } from '@/lib/workshop-wing';
@@ -103,8 +104,15 @@ export const CampusTerrain = memo(function CampusTerrain() {
   );
 });
 
-export function CampusMinimap({player, target, missionName, area, onOpen, waypoint}: {
+export function PeerMarkers({peers,radius=1.4}:{peers: readonly CampusPeer[]; radius?:number}) {
+  return <g className="campus-peer-markers" fill="#864197" stroke="#fff9ec" strokeWidth={radius*.4} pointerEvents="none">
+    {peers.map(peer=><circle key={peer.id} cx={peer.x} cy={peer.z} r={radius}><title>{peer.name}</title></circle>)}
+  </g>;
+}
+
+export function CampusMinimap({peers, player, target, missionName, area, onOpen, waypoint}: {
   player: MapPoint & {heading:number;route: readonly MapPoint[]};
+  peers: readonly CampusPeer[];
   target?: MapPoint;
   waypoint?: (MapPoint & {name:string}) | null;
   missionName?: string;
@@ -122,11 +130,12 @@ export function CampusMinimap({player, target, missionName, area, onOpen, waypoi
   const destinationName = player.route.length ? (namedWaypoint ? waypoint.name : "Waypoint") : missionName || "Mission";
   const angle = Math.atan2(dx,-dz)*180/Math.PI;
   return (
-    <button type="button" className="hud-minimap" onClick={onOpen} aria-label={`Open campus atlas · ${area}${target ? ` · ${destinationName}, ${Math.round(distance)} m` : ""}`}>
+    <button type="button" className="hud-minimap" onClick={onOpen} aria-label={`${t('Open campus atlas')} · ${t(area)}${peers.length ? ' · '+t('Nearby students')+' '+peers.length : ''}${target ? ` · ${t(destinationName)}, ${Math.round(distance)} m` : ""}`}>
       <span className="mini-window" aria-hidden="true">
         <svg viewBox={`${-width/2} ${-height/2} ${width} ${height}`} className="mini-terrain">
           <g className="mini-pan" style={{transform:`translate(${-player.x}px, ${-player.z}px)`}}><CampusTerrain/>
             {player.route.length > 0 && <polyline points={[player,...player.route].map(p=>p.x+","+p.z).join(" ")} fill="none" stroke="#346f6a" strokeWidth=".76" strokeDasharray="1 1.4" strokeLinecap="round"/>}
+            <PeerMarkers peers={peers}/>
           </g>
         </svg>
         {target && <span className={`mini-destination${nearTarget?" at-player":""}`} style={{left:nearTarget?"50%":`${50+dx/fit/width*100}%`,top:nearTarget?"50%":`${50+dz/fit/height*100}%`}}>
@@ -140,7 +149,7 @@ export function CampusMinimap({player, target, missionName, area, onOpen, waypoi
           </svg>
         </span>
       </span>
-      <span className="mini-caption"><strong>{t(area)}</strong><span className="mini-north" aria-hidden="true">▴ N</span><Icon name="fullscreen" size={13}/></span>
+      <span className="mini-caption"><strong>{t(area)}</strong>{peers.length>0 && <span className="mini-peer-count" title={t('Nearby students')}><Icon name="users" size={12}/>{peers.length}</span>}<span className="mini-north" aria-hidden="true">▴ N</span><Icon name="fullscreen" size={13}/></span>
       <span className="mini-key" aria-hidden="true"><span className="mini-you">{t("You")}</span>{target && <span className="mini-goal"><span>{t(destinationName)}</span><b>{Math.round(distance)} m</b></span>}</span>
     </button>
   );

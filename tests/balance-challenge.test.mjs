@@ -4,6 +4,18 @@ import { advanceBalance, answerBalance, balancePosition, startBalance } from '..
 import { cadetLevel, completeChallenge } from '../src/lib/challenge-xp.ts';
 import { earnedXP, freshProgress, restoreProgress } from '../src/lib/game.ts';
 
+test('the walker slows before each stop and the reading timer starts upon arrival', () => {
+  for (const tier of ['A1','A2','B1']) {
+    const run = startBalance(0, () => .5, tier);
+    const positions = [0, 275, 550, 825, 1100].map(time => balancePosition(run, time));
+    assert.ok(positions[1] - positions[0] < positions[2] - positions[1]);
+    assert.ok(positions[4] - positions[3] < positions[3] - positions[2]);
+    const delayed = advanceBalance(run, 2500);
+    assert.equal(delayed.stage.kind, 'quiz');
+    assert.ok(delayed.stage.deadline >= 2500 + 14_000);
+  }
+});
+
 test('wrong answers and timeouts stop a balance attempt before the opposite end', () => {
   const run = advanceBalance(startBalance(0, () => .5), 1100);
   assert.equal(run.stage.kind, 'quiz');

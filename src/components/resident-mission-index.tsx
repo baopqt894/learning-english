@@ -16,8 +16,8 @@ export function ResidentMissionIndex({ progress, onWalk }: { progress: Progress;
   const rank = (entry: typeof entries[number]) => entry.complete ? 3 : entry.status === 'ready' ? 0 : entry.status === 'active' ? 1 : 2;
   entries.sort((a, b) => rank(a) - rank(b));
 
-  return <details className="mission-disclosure" lang="vi">
-    <summary><span>{t("Nhiệm vụ NPC")} <small>{ready ? `${ready} chờ báo cáo` : `${completed}/${entries.length}`}</small></span><Icon name="chevron" size={18}/></summary>
+  return <details className="mission-disclosure">
+    <summary><span>{t("Nhiệm vụ NPC")} <small>{ready ? `${ready} · ${t('Ready to report')}` : `${completed}/${entries.length}`}</small></span><Icon name="chevron" size={18}/></summary>
     <ul className="mission-index-list">
       {entries.map(({ kind, role, status, complete }) => {
         const mission = RESIDENT_MISSIONS[kind];
@@ -25,11 +25,11 @@ export function ResidentMissionIndex({ progress, onWalk }: { progress: Progress;
           <span className="mission-index-level" aria-hidden="true"><Icon name={complete || status === 'ready' ? 'check' : 'chat'} size={16}/></span>
           <div>
             <h4>{CHARACTER_PROFILES[kind].name}</h4>
-            <p lang="en">{t(mission.title)}</p>
-            <p>{complete ? t('Đã hoàn thành') : status === 'ready' ? 'Chờ báo cáo' : status === 'active' ? t('Đang làm') : role} · {mission.xp} XP</p>
+            <p>{t(mission.title)}</p>
+            <p>{complete ? t('Đã hoàn thành') : status === 'ready' ? t('Ready to report') : status === 'active' ? t('Đang làm') : t(role)} · {mission.xp} XP</p>
           </div>
           <button type="button" className={status === 'ready' ? 'activity-button' : 'activity-back'}
-            onClick={() => onWalk(kind)} aria-label={`Đi tới ${CHARACTER_PROFILES[kind].name}`}>{t("Đi tới")} <Icon name="arrow" size={15}/></button>
+            onClick={() => onWalk(kind)} aria-label={t("Walk to")+" "+CHARACTER_PROFILES[kind].name}>{t("Đi tới")} <Icon name="arrow" size={15}/></button>
         </li>;
       })}
     </ul>

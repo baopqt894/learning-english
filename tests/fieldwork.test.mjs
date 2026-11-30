@@ -12,3 +12,14 @@ test('saved object state resumes and rewards cannot be duplicated by reports',()
 test('duty report requires actual finished work and replay cannot farm XP',()=>{const {state}=complete('duty');let p={...freshProgress(),fieldwork:state};assert.equal(reportWork(p,'duty','Everything is done.'),p);p=reportWork(p,'duty','We have cleaned the room, folded the blanket and put the books on the shelf.');assert.equal(p.fieldwork.duty.reported,true);assert.equal(earnedXP(p),80);const replay={...p,fieldwork:state};const again=reportWork(replay,'duty','We have cleaned the room, folded the blanket and put the books on the shelf.');assert.equal(again.activities.duty.attempts,2);assert.equal(earnedXP(again),80);assert.deepEqual(restoreProgress(JSON.stringify(again)).fieldwork,again.fieldwork);});
 
 test('actors stand on the raised room floors and return to outdoor path height',()=>{assert.equal(campusFloorHeight({x:-27,z:-3}),.31);assert.equal(campusFloorHeight({x:-8,z:-22}),.31);assert.equal(campusFloorHeight({x:0,z:6}),.13);assert.equal(campusFloorHeight({x:-28,z:5.1}),.25);});
+
+test('the report distinguishes three baskets from thirteen and folded blankets from unfolded ones', () => {
+  const garden = {...freshProgress(), fieldwork:complete('garden').state};
+  for (const words of ['We have 13 baskets of vegetables.', 'We never harvested three baskets of cabbage.']) {
+    assert.equal(reportWork(garden, 'garden', words), garden);
+  }
+  assert.ok(reportWork(garden, 'garden', 'We picked three full baskets of cabbages.').fieldwork.garden.reported);
+  const duty = {...freshProgress(), fieldwork:complete('duty').state};
+  assert.equal(reportWork(duty,'duty','The room is clean, the blanket is unfolded and the books are on the shelf.'),duty);
+  assert.ok(reportWork(duty,'duty','We tidied the room, folded the blankets and shelved the books.').fieldwork.duty.reported);
+});
