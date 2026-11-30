@@ -191,3 +191,10 @@ Nếu rời giữa chừng, quay lại gặp NPC và chọn **Tiếp tục nhi�
 Khi làm xong, học sinh ôn nhanh với NPC ở điểm cuối và nhận XP. Màn thưởng nhắc lại mẫu câu vừa dùng, ghi việc tiếp theo và có nút mang tên người cần gặp. Ví dụ, sau khi mua đồ ở căng tin, chọn **Đi đến Cô Lan** để tự đi đến thư viện nhận nhiệm vụ mượn sách cho ngày hội. Sau lần báo cáo cuối với Minh, chọn **Về sân trường** để tiếp tục khám phá.
 
 Ở đầu nhiệm vụ thứ tư, cô Lan xác nhận học sinh đã trả cuốn *The Lost Island* vào thứ Hai như đã hẹn. Đến lượt đội khác mượn cuốn đó, nên học sinh hỏi xin một truyện khác cho góc đọc sách.
+
+
+### Tải nhân vật khi vào sân
+
+Trên máy dùng cảm ứng làm con trỏ chính hoặc trình duyệt bật tiết kiệm dữ liệu, sân 3D dùng bộ texture nhẹ của cùng 17 nhân vật. Ba ảnh màu, bề mặt và pháp tuyến chiếm tổng cộng 745.174 byte. Bộ gốc dùng trên máy tính là 8.886.074 byte. Các con số này chỉ tính texture, chưa gồm hình khối hay các khu trong trường.
+
+Nếu em chọn **Vào chơi bằng bản đồ nhẹ** khi sân đang tải, game dừng tải nhân vật để dành đường truyền cho bài học. Em vẫn có thể chạm nhiệm vụ để đi đến nơi và bắt đầu làm bài.

@@ -29,7 +29,7 @@ import { CAMPUS_RESIDENTS, RESIDENT_TALK_RADIUS, nearbyMapResident, residentAppr
 import type { ResidentKind, ResidentMissionProgress } from '@/lib/resident-missions';
 import { animateCharacter, setRunningGrip, updateCharacterDetail } from "@/lib/campus-character";
 import {fieldworkMotion, loadAnMotion, playAnMotion} from '@/lib/an-game-motion';
-import { preloadCampusCharacters } from "@/lib/campus-character-assets";
+import { acquireCampusCharacters } from "@/lib/campus-character-assets";
 import { CHARACTER_PROFILES } from "@/lib/campus-character-profiles";
 import { createCampusEnvironment } from "@/lib/campus-environment";
 import { createCampusOverview } from "@/lib/campus-overview";
@@ -180,12 +180,14 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const onDistrictHold=useRef((hold:boolean)=>districtHoldRef.current(hold)).current;
   const preparedCanvas = useRef<HTMLCanvasElement | null>(null);
   const mapOnly = useRef(false);
+  const castLoad = useRef<ReturnType<typeof acquireCampusCharacters> | null>(null);
   const [mapMode, setMapMode] = useState(false);
   const mapPractice = useRef<ReturnType<typeof createMapPractice> | null>(null);
   const [charactersReady, setCharactersReady] = useState(false);
   const [offerMap, setOfferMap] = useState(false);
   function enterLightweightMap() {
     mapOnly.current = true;
+    castLoad.current?.release();
     const canvas = preparedCanvas.current;
     preparedCanvas.current = null;
     canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -197,7 +199,9 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
     mapOnly.current = !context;
     preparedCanvas.current = context ? canvas : null;
-    const ready = context ? preloadCampusCharacters() : Promise.resolve();
+    const cast = context ? acquireCampusCharacters() : null;
+    castLoad.current = cast;
+    const ready = cast?.ready ?? Promise.resolve();
     const timer = window.setTimeout(() => setOfferMap(true), 4000);
     ready.then(() => {
       window.clearTimeout(timer);
@@ -205,6 +209,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     });
     return () => {
       active = false;
+      cast?.release();
       window.clearTimeout(timer);
       if (preparedCanvas.current === canvas) {
         context?.getExtension('WEBGL_lose_context')?.loseContext();
