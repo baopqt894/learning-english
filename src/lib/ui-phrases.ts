@@ -563,7 +563,7 @@ export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Rank", "Hạng"],
   ["Cadet", "Học viên"],
   ["Time", "Thời gian"],
-  ["Correct", "Đúng"],
+  ["Correct", "Đúng"], ["Needs practice", "Cần ôn lại"],
   ["Walk to registration", "Đến bàn đăng ký"],
   ["Close", "Đóng"],
   ["Walk there", "Đi đến đó"],

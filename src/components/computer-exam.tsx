@@ -82,16 +82,26 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
     </form> : <>
       <h3 ref={heading} tabIndex={-1}>{t('Test result')} · {score}/{items.length}</h3>
       <p>{t('Personal best')} · {Math.max(best??0,score)}/{items.length}{equipment?'':' ('+tier+')'}</p>
-      <details><summary>{t('Review answers')}</summary><ol>{items.map((q,i)=><li key={q.prompt}>
-        <p lang="en"><strong>{q.prompt}</strong></p><p>{t('Your answer')} · {answers[i]}</p>
-        {!examAnswerMatches(q,answers[i]) && <p>{t('Correct answer')} · <strong lang="en">{q.answer}</strong></p>}
-        <p lang="en">{q.explanation}</p></li>)}</ol></details>
       <div className="exam-result-actions">
         <button className="practice-primary" onClick={onClose}>{t('Back to classroom')}</button>
         {onRestart && <button type="button" onClick={()=>{
           submitted.current=-1; setAnswers([]); setDraft(''); onRestart();
         }}>{t('Start another test')}</button>}
       </div>
+      <details className="exam-marked-paper">
+        <summary>{t('Review answers')}</summary>
+        <ol>{items.map((question,index)=>{
+          const correct=examAnswerMatches(question,answers[index]);
+          return <li key={question.prompt} data-correct={correct}>
+            <div className="exam-mark"><span>{t('Question')} {index+1}</span>
+              <strong>{t(correct ? 'Correct' : 'Needs practice')}</strong></div>
+            <h4 lang="en">{question.prompt}</h4>
+            <p>{t('Your answer')} · <span lang="en">{answers[index]}</span></p>
+            {!correct && <p>{t('Correct answer')} · <strong lang="en">{question.answer}</strong></p>}
+            <p className="exam-explanation" lang="en">{question.explanation}</p>
+          </li>;
+        })}</ol>
+      </details>
     </>}
   </section></div>;
 }
