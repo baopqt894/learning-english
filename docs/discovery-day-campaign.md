@@ -88,3 +88,15 @@ Build production, TypeScript, lint và 155/155 test tự động đều đạt.
 | Dẫn đường sang chương hai | Chrome Android dựng được sân trường 3D, tự đi tới nhà ở B từ điểm QA cách cửa 12 đơn vị bản đồ và mở bài điền từ của chương. |
 | Bơi và chạy nước rút | Sau khi đặt hai nhân vật gần bàn đăng ký, một học sinh trên Chrome Android và một trên desktop tạo phòng, nhập mã và sẵn sàng qua giao diện. Cả hai về đích sau 10 câu đúng mỗi người ở mỗi môn. Đã mở danh sách ôn đủ 10 câu của từng môn rồi thoát về trường. |
 | Đồng bộ | Máy chủ xác nhận 40/40 lượt trả lời qua WebSocket. Không cần gửi lại đáp án qua HTTP và không ghi nhận ngoại lệ JavaScript trong hai cuộc thi. Lượt này kiểm tra phòng hai người. |
+
+## Khi điện thoại chưa hỗ trợ WebGL
+
+Trước đợt sửa này, học sinh dùng bản đồ 2D có thể đến nhà ở B và vượt qua quiz. Đến bước trực nhật, game yêu cầu bật WebGL nên các em không thể nộp báo cáo của chương hai.
+
+Nhà ở, vườn rau, chuồng nuôi, hồ cá, sân tập và bể bơi nay có cảnh minh họa trong chế độ bản đồ. Học sinh chọn trạm, mang đúng dụng cụ và giữ nút để thao tác. Thả nút sớm sẽ dừng bước đang làm. Chấm bài, lưu tiến độ, điều kiện cho ăn và số câu trên cầu thăng bằng dùng cùng quy tắc với sân trường 3D. Trình duyệt kiểm tra khả năng dựng cảnh trước khi tải bộ nhân vật.
+
+| Lượt kiểm tra | Kết quả |
+|---|---|
+| Chrome cảm ứng 390 × 844, WebGL tắt, database QA | Bắt đầu từ tài khoản mới, dùng nút dẫn đường trong game đi hết 10 chương. Điền đủ 50 từ, trực nhật 8 bước, làm vườn 14 bước, làm quiz nhận thức ăn rồi cho gà và cá ăn, qua cầu và thi ném phao. Sau màn kết, máy chủ có đủ 10 báo cáo và giao diện cho ôn cả 10 chương. |
+| Chrome cảm ứng 375 × 812, giao diện tiếng Việt | Ôn câu đã dùng Hint, làm bài thực hành và thử nhả nút khi đặt sách. Bước dở không được ghi nhận. Sau khi giữ đủ thời gian, game nhận báo cáo đúng và trở về chương. Trình duyệt tắt WebGL không gửi yêu cầu tải model nhân vật trong lượt này. Trình duyệt bật WebGL vẫn hoàn thành được luồng đặt sách trong cảnh 3D. |
+| Kiểm tra tự động | 158/158 test đạt, gồm thử sai dụng cụ, sai vị trí, ngắt thao tác, hết hạn phần thức ăn và rớt cầu rồi chơi lại. |

@@ -801,3 +801,31 @@
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M6 22V3l15 3-4 4 4 4-15-3' stroke='%23283930' stroke-width='2' stroke-linejoin='round' fill='%23ffdc87'/%3E%3C/svg%3E") 6 22, pointer;
   }
 }
+
+.campus-map-mode {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#14261b24, #14261b55), url('/art/entry-schoolyard-mobile.webp') center / cover;
+  pointer-events: none;
+}
+.campus-map-mode[data-area="duty"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-dormitory.webp'); }
+.campus-map-mode[data-area="garden"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-garden.webp'); }
+.campus-map-mode p, .map-mode-marker {
+  max-width: min(32ch, 85vw);
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--ink);
+  background: var(--deep);
+  text-align: center;
+}
+.map-mode-marker { pointer-events: auto; min-height: 44px; border: 1px solid var(--accent); font-weight: 700; }
+@media (pointer: coarse) {
+  .district-prompt button kbd { display: none; }
+}
+.campus-map-mode[data-area^="feed-"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-livestock.webp'); }
+.campus-map-mode[data-area="feed-fish"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-fishpond.webp'); }
+.campus-map-mode[data-area="balance"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-training.webp'); }
+.campus-map-mode[data-area="rescue-ring"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-pool.webp'); }

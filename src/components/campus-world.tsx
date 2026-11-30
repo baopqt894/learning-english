@@ -1,5 +1,6 @@
 "use client";
 
+import { createMapPractice } from '@/lib/map-practice';
 import { useStudent } from './student-support';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as THREE from "three";
@@ -172,11 +173,26 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const balanceCancelRef=useRef<()=>void>(()=>{});
   const districtTravelRef=useRef<(id:DistrictStationId)=>void>(()=>{});
   const onDistrictHold=useRef((hold:boolean)=>districtHoldRef.current(hold)).current;
+  const preparedCanvas = useRef<HTMLCanvasElement | null>(null);
+  const mapOnly = useRef(false);
+  const [mapMode, setMapMode] = useState(false);
+  const mapPractice = useRef<ReturnType<typeof createMapPractice> | null>(null);
   const [charactersReady, setCharactersReady] = useState(false);
   useEffect(() => {
     let active = true;
-    preloadCampusCharacters().then(() => { if (active) setCharactersReady(true); });
-    return () => { active = false; };
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
+    mapOnly.current = !context;
+    preparedCanvas.current = context ? canvas : null;
+    const ready = context ? preloadCampusCharacters() : Promise.resolve();
+    ready.then(() => { if (active) setCharactersReady(true); });
+    return () => {
+      active = false;
+      if (preparedCanvas.current === canvas) {
+        context?.getExtension('WEBGL_lose_context')?.loseContext();
+        preparedCanvas.current = null;
+      }
+    };
   }, []);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
@@ -205,6 +221,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       onMove,
       onAreaChange,
     };
+    mapPractice.current?.sync();
   }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
   useImperativeHandle(
     ref,
@@ -243,19 +260,24 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     callbacks.current.onNear(null);
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      if (mapOnly.current) throw new Error('WebGL2 unavailable');
+      renderer = new THREE.WebGLRenderer({ canvas: preparedCanvas.current ?? undefined, antialias: true, alpha: true });
+      preparedCanvas.current = null;
+      setMapMode(false);
     } catch {
-      const fallback = document.createElement("div");
-      fallback.className = "world-fallback";
-      fallback.textContent =
-        "Thiết bị chưa hỗ trợ WebGL. Em vẫn có thể dùng nút Bản đồ toàn trường để khám phá và luyện hội thoại ở chế độ 2D.";
-      host.appendChild(fallback);
+      setMapMode(true);
       let current = initialPosition;
       actionRef.current.currentPosition = () => current;
+      const practice = createMapPractice(() => callbacks.current, () => current, setDistrictFrame);
+      mapPractice.current = practice;
+      const onVisibility = () => { if (document.hidden) practice.cancel(); };
+      window.addEventListener('blur', practice.cancel);
+      document.addEventListener('visibilitychange', onVisibility);
       let visitor: CampusResident | null = null;
       let desk: SportsVenueId | undefined;
       const arrive = (point: MapPoint, place: Place | null = null, resident: CampusResident | null = null) => {
         current = {x:point.x,z:point.z,heading:0};
+        practice.arrive(point);
         visitor = resident;
         desk = nearbySportsVenue(point.x, point.z);
         setTalkingResident(null);
@@ -265,6 +287,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         callbacks.current.onAreaChange?.(campusAreaName(point));
       };
       if (initialPosition) {
+        practice.arrive(initialPosition);
         desk = nearbySportsVenue(initialPosition.x,initialPosition.z);
         callbacks.current.onMove?.(initialPosition.x,initialPosition.z,initialPosition.heading,[]);
         callbacks.current.onAreaChange?.(campusAreaName(initialPosition));
@@ -285,6 +308,20 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         const resident = CAMPUS_RESIDENTS.find(person => person.kind === id);
         if (resident) arrive(residentMeetingPoint(resident), null, resident);
       };
+      actionRef.current.fieldworkAvailable = () => true;
+      actionRef.current.goToWork = id => {
+        const station = WORK_STATIONS.find(s => s.id === id);
+        if (station) arrive(station.approach);
+      };
+      actionRef.current.holdWork = practice.holdWork;
+      actionRef.current.goToPractice = id => {
+        const station = DISTRICT_STATIONS.find(s => s.id === id);
+        if (station) arrive(station);
+      };
+      districtTravelRef.current = actionRef.current.goToPractice;
+      districtHoldRef.current = practice.holdDistrict;
+      balanceAnswerRef.current = practice.answer;
+      balanceCancelRef.current = practice.cancel;
       actionRef.current.goToRegistration = id => arrive(SPORTS_VENUES[id].approach);
       actionRef.current.openRegistration = () => {
         if (!desk) return false;
@@ -296,7 +333,14 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       return () => {
         onNavigationReady(null);
         residentAction.current = { open: () => {}, close: () => {}, voice: () => {} };
-        fallback.remove();
+        window.removeEventListener('blur', practice.cancel);
+        document.removeEventListener('visibilitychange', onVisibility);
+        practice.dispose();
+        mapPractice.current = null;
+        districtTravelRef.current = () => {};
+        districtHoldRef.current = () => {};
+        balanceAnswerRef.current = () => {};
+        balanceCancelRef.current = () => {};
         actionRef.current = emptyActions();
       };
     }
@@ -1503,12 +1547,20 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   }, [highQuality, avatar, charactersReady]);
 
   const { t } = useStudent();
+  const mapWorkStation = mapMode && workKind ? WORK_STATIONS.find(s => s.id ===
+    (nextWorkTask(fieldwork ?? freshFieldwork(), workKind)?.station ?? workKind + '-board')) : undefined;
   const presentResident = talkingResident ?? nearResident;
   const residentStatus = presentResident ? completedChallenges?.includes(`resident/${presentResident.kind}`)
     ? 'complete' : residentMissions?.[presentResident.kind] : undefined;
   return (
     <div className="campus-world">
       <div className="world-canvas" ref={hostRef} aria-busy={!charactersReady} />
+      {mapMode && <div className="campus-map-mode" data-area={workKind || districtFrame?.id}>
+        {mapWorkStation ? <button className="map-mode-marker" onClick={() => actionRef.current.goToWork(mapWorkStation.id)}>
+          {t(mapWorkStation.name)}
+        </button>
+          : !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
+      </div>}
       {!charactersReady && <div className="world-fallback" role="status">{t('Preparing your campus…')}</div>}
       <div className="world-labels" ref={labelsRef} inert={!!conversation || photoMode}>
         {DISTRICT_STATIONS.map(s=><button key={s.id} data-station={s.id} className="map-label district-world-label" onClick={()=>districtTravelRef.current(s.id)}>{s.title}<small>{t('Walk here to practise')}</small></button>)}

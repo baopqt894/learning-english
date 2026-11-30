@@ -38,14 +38,14 @@ export function PlacePractice({ area, feeding, care, purpose, mission, resident,
   const residentMission = resident ? RESIDENT_MISSIONS[resident] : null;
   const passage = purpose === 'reading' ? PAVILION_READINGS[tier] : null;
   const title = passage ? 'Reading pavilion' : feeding ? `Earn food for your ${PETS[feeding].name.toLowerCase()}` : residentMission?.title ?? assignment?.title ?? lesson.title;
-  const brief = residentMission?.summary ?? assignment?.brief ?? (feeding ? 'Answer all three questions, then feed directly in 3D.'
-    : purpose === 'work' ? 'Pass the English quiz to start the 3D assignment.'
+  const brief = residentMission?.summary ?? assignment?.brief ?? (feeding ? 'Answer all three questions to earn a portion of food.'
+    : purpose === 'work' ? 'Pass the English quiz to start the practical assignment.'
     : purpose === 'rescue' ? 'Pass the safety quiz to unlock the rescue throw.'
     : 'Practise English for this part of the school.');
   const nextAction = residentMission ? 'Finish assignment' : assignment ? 'Finish mission' : feeding ? 'Collect food and go to pen'
-    : purpose === 'work' ? 'Start 3D assignment' : purpose === 'rescue' ? 'Unlock rescue throw' : 'Continue exploring';
+    : purpose === 'work' ? 'Start practical assignment' : purpose === 'rescue' ? 'Unlock rescue throw' : 'Continue exploring';
   const result = residentMission ? 'Return to the person who gave you this assignment to report in English.' : assignment ? 'You completed the English exercises for this assignment.'
-    : feeding ? 'Your food portion is ready. Walk to the highlighted feeding point and hold E to feed your animals.'
+    : feeding ? 'Your food is ready. Go to the marked feeding point and hold the feeding button.'
     : purpose === 'work' ? 'Your assignment is ready. Follow the instructions at the work site.'
     : purpose === 'rescue' ? 'Walk to the marked point on the dry deck to throw the ring.'
     : passage ? 'You finished the reading. Come back to the table for another round.'

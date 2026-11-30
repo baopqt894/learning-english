@@ -97,4 +97,4 @@ export function reportWork(progress:Progress,kind:WorkKind,text:string):Progress
   if(!valid)return progress;
   return {...progress,fieldwork:{...f,[kind]:{...f[kind],reported:true}},activities:{...progress.activities,[kind]:{best:100,attempts:(progress.activities?.[kind]?.attempts||0)+1,passed:true}}};
 }
-export type WorkFrame={near:boolean;busy:boolean;percent:number;message:string};
+export type WorkFrame={near:boolean;busy:boolean;percent:number;message:string;mapMode?:boolean};

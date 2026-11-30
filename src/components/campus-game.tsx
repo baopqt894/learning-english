@@ -216,7 +216,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [classStudy,setClassStudy] = useState(false);
   const [atClassroom,setAtClassroom] = useState(false);
   const [workFrame,setWorkFrame] = useState<WorkFrame>({near:false,busy:false,percent:0,message:''});
-  const updateWorkFrame=useCallback((f:WorkFrame)=>setWorkFrame(old=>old.near===f.near&&old.busy===f.busy&&old.percent===f.percent&&old.message===f.message?old:f),[]);
+  const updateWorkFrame=useCallback((f:WorkFrame)=>setWorkFrame(old=>old.near===f.near&&old.busy===f.busy&&old.percent===f.percent&&old.message===f.message&&old.mapMode===f.mapMode?old:f),[]);
   const [activityInitial,setActivityInitial] = useState<ActivityId|undefined>();
   const [reviewChoice,setReviewChoice] = useState<number | null>(null);
   const [turnFeedback,setTurnFeedback] = useState<"success" | "retry" | null>(null);
@@ -356,7 +356,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
   const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);stopClassroomVoice();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}};
   const beginFieldwork=(kind:WorkKind)=>{
-    if(!worldRef.current?.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('3D practice needs WebGL. Wait for the scene to load, or enable WebGL and reload.');return;}
+    if(!worldRef.current?.fieldworkAvailable()){closeActivities();if(returnToStory){setReturnToStory(false);setStoryOpen(true);}setNotice('The campus is still loading. Try the assignment again in a moment.');return;}
     worldRef.current.viewWork(false);
     closeActivities();stopSpeech();setTalking(null);setTab('explore');setPhysicalWork(kind);setStudyTravel(false);setWorkTool('hands');
     setWorkFrame({near:false,busy:false,percent:0,message:''});
@@ -503,7 +503,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const destination = station ?? PETS[feeding!].station;
     setStationPass({station:destination,expiresAt:completedAt+300000});
     requestAnimationFrame(()=>worldRef.current?.goToPractice(destination));
-    setNotice(station ? 'Safety quiz passed. Hold E to throw the life ring.' : 'Food earned. At the feeding point, hold E to feed your animals.');
+    setNotice(station ? 'Safety quiz passed. Hold the throw button to use the life ring.' : 'Food earned. Hold the feeding button at the marked station.');
   }
   function openStationQuiz(id: DistrictStationId) {
     if (id === 'rescue-ring') { openPlacePractice({area:'swimming',station:id}); return; }
@@ -681,7 +681,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const practicalStory=(chapter:StoryChapter)=>{
     setStoryOpen(false);
     if(chapter.proof==='garden'||chapter.proof==='duty'){setReturnToStory(true);prepareFieldwork(chapter.proof);}
-    else if(chapter.proof!=='visit'){requestAnimationFrame(()=>worldRef.current?.goToPractice(chapter.proof as 'feed-chickens'|'feed-fish'|'balance'|'rescue-ring'));setNotice('Complete the marked 3D action, then reopen your mission to write the report.');}
+    else if(chapter.proof!=='visit'){requestAnimationFrame(()=>worldRef.current?.goToPractice(chapter.proof as 'feed-chickens'|'feed-fish'|'balance'|'rescue-ring'));setNotice('Complete the marked action, then reopen your mission to write the report.');}
     else travelStory(chapter.location);
   };
 
