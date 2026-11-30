@@ -37,6 +37,8 @@ import { languageLab,listeningStations,nearbyListeningStation,computerLab, examS
 import { nearReadingTable, READING_PAVILION } from '@/lib/reading-pavilion';
 import { campusSunFitter } from "@/lib/campus-sun";
 import { createCampusPeerScene } from '@/lib/campus-peer-scene';
+import { createCompanionFollower } from '@/lib/companion-scene';
+import type { CompanionSpecies } from '@/lib/campus-companion';
 import { createCampusWorldLabels } from "@/lib/campus-world-labels";
 import { PLACES, type Place } from "@/lib/game";
 import { PHOTO_LIGHTS, photoCrop, type PhotoAdjustment, type PhotoCapture, type PhotoFormat, type PhotoLight } from "@/lib/campus-photo";
@@ -89,6 +91,8 @@ type Props = {
   onResidentClaim: (id: ResidentKind) => void;
   stationPass?:{station:string;expiresAt:number}|null;
   onStationQuiz?:(station:DistrictStationId)=>void;
+  companion?:CompanionSpecies;
+  companionLevel?:number;
   cadetRank: number;
   quizHistory: QuizHistory;
   swimOpen?:boolean;
@@ -137,7 +141,7 @@ const emptyActions = (): WorldHandle => ({
 
 export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   {
-    pets,stationPass,onStationQuiz,swimOpen=false,competitionView=null,onCompetition,storyTarget,onDistrictComplete, activeEquipment, equipmentSetting, wearingHeadset=false, studying = false, fieldwork, workKind = null, workTool = "hands", onWorkCommit, onWorkFrame,
+    companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen=false,competitionView=null,onCompetition,storyTarget,onDistrictComplete, activeEquipment, equipmentSetting, wearingHeadset=false, studying = false, fieldwork, workKind = null, workTool = "hands", onWorkCommit, onWorkFrame,
     avatar, initialPosition, onNavigationReady,
     cadetRank, quizHistory, residentMissions, completedChallenges, onResidentAccept, onResidentStart, onResidentClaim,
     enabled,
@@ -179,7 +183,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const actionRef = useRef<WorldHandle>(emptyActions());
   const fpsRef = useRef<HTMLSpanElement>(null);
   const callbacks = useRef({
-    pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
+    companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
     onNear,
     onInteract,
     enabled,
@@ -191,7 +195,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   });
   useEffect(() => {
     callbacks.current = {
-      pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
+      companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
       onNear,
       onInteract,
       enabled,
@@ -201,7 +205,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       onMove,
       onAreaChange,
     };
-  }, [pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
+  }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
   useImperativeHandle(
     ref,
     () => ({
@@ -368,6 +372,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       renderer.render(activeScene, camera);
     };
 
+    const follower=createCompanionFollower(scene);
     const worldLabels = createCampusWorldLabels(labels);
     const environment = createCampusEnvironment(scene, avatar);
     const operateWorkshop=createWorkshopOperation(scene);
@@ -946,6 +951,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       lastTime = time;
       const swimming=!!callbacks.current.swimOpen;
       if(swimming&&!wasSwimming){
+        follower.update(callbacks.current.companion,callbacks.current.companionLevel??1,player.group.position,player.group.rotation.y,0,time,true,true);
         swimCamera.position.copy(camera.position);swimCamera.target.copy(controls.target);swimCamera.zoom=camera.zoom;
         route=[];keys.clear();releaseDistrict();
         renderer.shadowMap.autoUpdate=false;
@@ -1085,6 +1091,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         player.group.rotation.y += turn * (1 - Math.exp(-dt * 14));
       }
       pos.y = campusFloorHeight(pos);
+      follower.update(callbacks.current.companion,callbacks.current.companionLevel??1,pos,player.group.rotation.y,dt,time,reducedMotion.matches,!!callbacks.current.activeEquipment || !!callbacks.current.swimOpen);
       movementBlend = THREE.MathUtils.lerp(movementBlend, moving ? 1 : 0, 1 - Math.exp(-dt * 12));
       const running = keys.has("shift") || (runToDestination && route.length > 0);
       animateCharacter(player,time/1000,false,reducedMotion.matches);
@@ -1436,6 +1443,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       window.removeEventListener('pointerup',releaseActions);window.removeEventListener('pointercancel',releaseActions);window.removeEventListener('blur',releaseActions);document.removeEventListener('visibilitychange',visibilityWork);
       observer.disconnect();
       environment.disposeProps();
+      follower.dispose();
       peers.dispose();
       worldLabels.dispose();
       controls.dispose();

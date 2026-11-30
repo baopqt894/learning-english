@@ -1,5 +1,5 @@
 "use client";
-import { englishLine } from '@/lib/student-support';
+import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { useStudent } from './student-support';
 import {useEffect,useRef,useState} from 'react';
 import {Icon} from './icon';
@@ -59,8 +59,8 @@ export function DistrictPrompt({frame,level,balanceTier,onBalanceTier,onHold,onA
 }){
   const { t, settings } = useStudent();
   const button=useRef<HTMLButtonElement>(null),[voiceStatus,setVoiceStatus]=useState('');
-  const listen=()=>{if(!('speechSynthesis' in window)){setVoiceStatus('Audio is unavailable. Read the sentence above.');return;}speechSynthesis.cancel();const line=englishLine(frame.sentence, settings.pace, settings.voice);line.onerror=()=>setVoiceStatus('Audio is unavailable. Read the sentence above.');speechSynthesis.speak(line);};
-  useEffect(()=>()=>{onHold(false);if('speechSynthesis' in window)speechSynthesis.cancel();},[onHold]);
+  const listen=()=>speakEnglish(frame.sentence,settings,{error:()=>setVoiceStatus('Audio is unavailable. Read the sentence above.')});
+  useEffect(()=>()=>{onHold(false);stopClassroomVoice();},[onHold]);
   if(frame.id==='balance')return <BalancePrompt frame={frame} level={level} tier={balanceTier} onTier={onBalanceTier} onStart={()=>onHold(true)} onAnswer={onAnswer} onCancel={onCancel}/>;
   return <aside className="district-prompt" lang="en" aria-label={frame.title}>
     <div className="district-prompt-heading"><strong>{frame.title}</strong><span>{frame.done?'Complete':`${frame.percent}%`}</span></div>

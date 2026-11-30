@@ -36,22 +36,37 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'}); }
     catch { Promise.resolve().then(() => setState('portrait')); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.13;
     node.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const pivot = new THREE.Group();
-    scene.add(pivot, new THREE.HemisphereLight(0xffffff,0xd4caca,2));
+    scene.add(pivot, new THREE.HemisphereLight(0xfafcff,0xe2ccb0,1.75));
     const key = new THREE.DirectionalLight(0xfffaf3, 2.6);
-    key.position.set(-3,5,4);
+    key.position.set(-2.6,6,3);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024,1024);
+    Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:14});
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.normalBias=.012;
+    key.shadow.radius=3;
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(8,8),
+      new THREE.ShadowMaterial({color:0x44382d,opacity:.33,depthWrite:false}),
+    );
+    floor.rotation.x=-Math.PI/2;
+    floor.position.y=-1.002;
+    floor.receiveShadow=true;
+    scene.add(floor);
     const fill = new THREE.DirectionalLight(0xe5efff,1.25);
     fill.position.set(3,1.6,4);
     const rim = new THREE.DirectionalLight(0xfff0ce,1.6);
     rim.position.set(1,3,-2);
     scene.add(key,fill,rim);
     const camera = new THREE.OrthographicCamera(-1,1,1.12,-1.12,.01,20);
-    camera.position.set(0,.12,5);
+    camera.position.set(0,.95,5.6);
     camera.lookAt(0,0,0);
     let active = true;
     let model: THREE.Object3D | undefined;
@@ -69,16 +84,20 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
       camera.right = 1.12*w/h;
       camera.left = -camera.right;
       camera.updateProjectionMatrix();
+      // Supersample the small preview even on 1x displays, within a fixed framebuffer budget.
+      const density=Math.min(2.5,Math.max(1.5,window.devicePixelRatio),Math.sqrt(1_500_000/(w*h)));
+      renderer.setPixelRatio(density);
       renderer.setSize(w,h,false);
       draw();
     });
     resize.observe(node);
     rotate.current = delta => { pivot.rotation.y += delta; draw(); };
     const manager=new THREE.LoadingManager();
-    // The preview loads before the form is used, so use the existing lightweight
-    // texture set on desktop too. The game keeps its own model materials.
+    // Keep the original colour detail on faces while using smaller secondary maps.
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
+    const useSmallAtlas=connection?.saveData || renderer.capabilities.maxTextureSize<4096;
     manager.setURLModifier(url=>{
-      if (url.endsWith('/color-original.jpg')) return '/art/entry-uniforms.webp';
+      if (useSmallAtlas && url.endsWith('/color-original.jpg')) return '/art/entry-uniforms.webp';
       if (url.endsWith('/normal-original.png')) return '/models/cadet-showroom/normal-mobile.webp';
       if (url.endsWith('/orm-original.jpg')) return '/models/cadet-showroom/surface-mobile.webp';
       return url;
@@ -104,6 +123,9 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
         return;
       }
       model = gltf.scene;
+      model.traverse(object=>{
+        if(object instanceof THREE.Mesh)object.castShadow=true;
+      });
       const bounds = new THREE.Box3().setFromObject(model,true);
       const scale = 2/bounds.getSize(new THREE.Vector3()).y;
       model.scale.setScalar(scale);
@@ -121,6 +143,9 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
       canvas.removeEventListener('webglcontextlost', showPortrait);
       canvas.removeEventListener('webglcontextrestored', restorePreview);
       if (model) dispose(model);
+      floor.geometry.dispose();
+      floor.material.dispose();
+      key.shadow.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
@@ -135,7 +160,6 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
       onPointerDown={e=>{if(state!=='ready'||!e.isPrimary||e.button!==0)return;pointer.current={id:e.pointerId,x:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);}}
       onPointerMove={e=>{const p=pointer.current;if(p?.id===e.pointerId){rotate.current((e.clientX-p.x)*.015);p.x=e.clientX;}}}
       onLostPointerCapture={()=>{pointer.current=null;}}>
-      {state==='ready' && <div className="entry-plinth" aria-hidden="true"/>}
       {state!=='ready' && <span aria-hidden="true" className={'entry-standin cadet-portrait avatar-'+avatar}/>}
       <div className="entry-render" aria-hidden="true" ref={host}/>
     </div>

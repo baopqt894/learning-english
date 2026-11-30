@@ -1,46 +1,60 @@
-# English Discovery Day: connected learning campaign
+# CampusQuest AI · Báo cáo rà soát cốt truyện và trải nghiệm học sinh
 
-A storm has damaged the school exhibition. Minh invites the player to lead the Green Team. The player recovers the duty plan and guide, prepares the dormitory and garden, cares for animals, practises movement and water safety, then opens the exhibition with Minh and Linh.
+**Ngày kiểm tra 30/11/2026.** Phạm vi gồm chiến dịch ngày hội, hội thoại, nhiệm vụ theo cấp, lớp thực hành, vật nuôi, bản đồ và thi đấu. Các lượt chơi dùng bản build production chạy trên máy và database QA riêng.
 
-The primary HUD follows this story. The six existing dialogue missions remain in Conversation practice; existing garden, duty and academy activities retain their saved work and rewards.
+## Hành trình của học sinh
 
-| Chapter | Location | English focus | Required practical evidence | XP once |
-| --- | --- | --- | --- | --- |
-| A team with a plan | Classroom A1 | be, time, directions | Visit the classroom | 70 |
-| Ready for inspection | Dormitory B | tools and imperatives | Complete the saved 3D duty tasks and work report | 90 |
-| The missing field guide | Library | requests and loan details | Visit Ms. Lan’s library | 80 |
-| Recover the duty schedule | Computer lab | time, sequence and reading a schedule | Visit the lab | 90 |
-| From seed to shared meal | Vegetable garden | first, then, finally; quantities | Complete the actual garden cycle and work report | 110 |
-| Breakfast at the pens | Animal care | animal vocabulary and routines | Feed the chickens in 3D | 100 |
-| The water clue | Fish pond | quantity and present continuous | Feed the fish in 3D | 100 |
-| A message across the course | Training ground | adverbs and movement | Cross the balance beam | 110 |
-| Keep everyone safe | Swimming pool | imperatives and prohibitions | Throw the life ring from the deck | 110 |
-| Discovery Day opens | Multipurpose hall | completed-action reports and teamwork | Visit the hall and submit the final caption | 140 |
+Minh nhờ Đội Xanh khôi phục tuyến tham quan sau một cơn bão. Khách sẽ cần chỗ để đồ, lịch trình, bảng giới thiệu vườn và một hướng dẫn an toàn. Mỗi chương giao cho học sinh một phần việc. Cuối hành trình, học sinh dùng chính những việc đội đã làm để viết lời giới thiệu tại hội trường.
 
-Each chapter has five typed word clues and a final typed report. The player reads an authored source note, fills the blanks, checks feedback and then performs the assignment. There are 50 scored word clues and ten report blanks. Answers are matched as complete normalized words or phrases, with authored alternatives where appropriate. Case, surrounding spaces and terminal punctuation are accepted; substring matches such as “not are” are rejected.
+Trên HUD, học sinh nhấn nhiệm vụ chính để đi tới địa điểm. Khi tới nơi, các em mở nhật ký, đọc hoặc nghe tư liệu tiếng Anh, điền năm từ rồi thực hiện phần việc của chương. Báo cáo cuối là một câu điền từ. Học sinh có thể rời game giữa chừng và tiếp tục từ tiến độ đã lưu.
 
-The five first answers determine the score. A corrected answer remains useful learning but does not become a first correct answer. Hints explain the clue; explicitly studying the answer marks it assisted. A score of at least 80/100, the required physical evidence and the final report are all necessary to complete the chapter. Below 80, the player can review and retry the word clues while retaining their physical work. There is no timer, health loss or duplicate XP.
+| Chương | Điểm đến và vai trò trong câu chuyện | Việc học sinh làm bằng tiếng Anh | XP |
+|---|---|---|---:|
+| 1. Lên kế hoạch cùng đội | Minh hẹn đội ở lớp A1 | Đọc phiếu giao việc, xác định đội, giờ hẹn và nơi giữ cuốn sổ | 70 |
+| 2. Chuẩn bị phòng đón khách | Khoa để phiếu trực ở nhà ở B | Đọc mệnh lệnh, quét sàn, gấp chăn, xếp sách và báo cáo | 90 |
+| 3. Tìm sổ hướng dẫn | Cô Lan giữ sổ ở thư viện | Đọc thẻ mượn, dùng lời đề nghị lịch sự và xác nhận ngày trả | 80 |
+| 4. Khôi phục lịch trình | Phòng tin học còn bản sao lịch | Đọc giờ, sắp thứ tự các điểm tham quan và xác nhận lịch đã đủ | 90 |
+| 5. Chuẩn bị rau cho bếp | Chú Phúc cần ba giỏ rau | Làm đất, gieo, tưới, chuyển ngày trồng, thu hoạch và báo số lượng | 110 |
+| 6. Chăm gà | Yến để phiếu thức ăn ở khu chăn nuôi | Đọc hướng dẫn, làm bài lấy thóc rồi cho gà ăn ở máng | 100 |
+| 7. Theo dõi hồ cá | Quang phụ trách điểm tham quan bên hồ | Đọc khẩu phần, cho cá ăn tại hồ và mô tả điều đang xảy ra | 100 |
+| 8. Đi cầu thăng bằng | Thầy Hải hướng dẫn ở sân tập | Đọc chỉ dẫn chuyển động và trả lời đúng hạn để đi qua cầu | 110 |
+| 9. An toàn bên hồ bơi | Vy chuẩn bị điểm hướng dẫn cuối | Đọc thẻ an toàn rồi thực hành ném phao từ trên bờ | 110 |
+| 10. Khai mạc | Đội đón khách ở hội trường | Dùng động từ chỉ những việc đã hoàn tất để viết lời giới thiệu cuối | 140 |
 
-Completion unlocks the next chapter. The final report opens Discovery Day and presents the team ending. Completed chapters provide a read-only review of the full sentences and explanations. Total campaign XP is 1,000, awarded once.
+Chiến dịch có **50 câu điền từ, 10 báo cáo và tổng cộng 1.000 XP**. Các chương 1, 3, 4 và 10 yêu cầu có mặt đúng địa điểm. Sáu chương còn lại còn yêu cầu bằng chứng thực hành. Cuộc đua bơi là hoạt động riêng tại bàn đăng ký. Chương 9 yêu cầu ném phao.
 
-The journal requires the player to be in the actual mapped room or district. Practical work positions count as being in that area, so a player on the feeding deck is not told to return to an arbitrary entrance marker. A gold ring and atlas marker show the active destination. Travel closes the journal and walks the actual collision-aware route.
+## Những chỗ đã sửa
 
-## Persistence and compatibility
+| Vấn đề gặp khi review | Hành vi sau khi sửa |
+|---|---|
+| Chỉ dẫn ở cầu còn nhắc thả nút như phiên bản cũ. Một số đoạn chuyển cảnh chưa nói rõ ai giao việc hoặc vì sao cần đến khu tiếp theo. | Viết lại lời dẫn của cả 10 chương bằng tiếng Anh và tiếng Việt. Hướng dẫn ở cầu khớp với cơ chế trả lời đúng hạn. Tại các khu có người phụ trách, lời dẫn dùng tên và vai trò tương ứng. |
+| Nút Hint hiện gợi ý nhưng chưa ghi việc dùng gợi ý vào tiến độ. Hai học sinh có thể nhận cùng điểm dù mức hỗ trợ khác nhau. | Bấm Hint đánh dấu riêng từ đó và lưu ngay. Đóng rồi mở nhật ký vẫn thấy gợi ý đã dùng. Trả lời sai nhắc em đọc lại tư liệu. |
+| Học sinh đạt 3/5 phải nhập lại cả những từ đã tự làm đúng. | Mốc qua chương là 4/5 từ tự làm đúng ngay lần đầu của lượt luyện. Khi cần ôn, game giữ các từ đã đạt và chỉ hỏi lại từ sai hoặc đã dùng Hint. Bằng chứng thực hành vẫn có hiệu lực. |
+| Chơi lại một việc trực nhật hoặc làm vườn có thể xóa dấu đã nộp báo cáo mà chương truyện còn cần. | Khi bắt đầu lượt thực hành mới, game giữ bằng chứng của lượt đã báo cáo. Hồ sơ cũ có kết quả hợp lệ cũng được xử lý. Việc ôn lại không cộng thêm XP chương. |
+| Sau khi nộp báo cáo, học sinh phải mở thêm màn hình mới biết đi đâu. Phần kết, ôn bài và phản hồi còn lẫn ngôn ngữ. | Nút sau báo cáo ghi tên điểm tiếp theo và bắt đầu dẫn đường khi cần. Nút cuối chương 10 mở danh sách ôn đủ mười chương. Bổ sung tiếng Việt cho các chỉ dẫn này. |
+| Hoàn thành bài máy tính, thiết bị hoặc bài nghe với điểm 0 vẫn có thể được tính nhiệm vụ ngày. | Vẫn lưu kết quả để học sinh xem lại. Nhiệm vụ ngày yêu cầu đạt ít nhất 75% cho các bài có điểm này, thống nhất với mốc 3/4 của bài hát. Với bài máy tính 6 câu, cần đúng ít nhất 5 câu. |
+| Khi cá vừa ăn, bấm tương tác có thể mở bảng khu chăn nuôi. Nhiệm vụ NPC tại khu chăn nuôi cũng có thể mở bảng vật nuôi trước câu hỏi. | Hồ cá hiển thị cá và thời gian chờ bữa tiếp theo. Khu chăn nuôi hiển thị gà, lợn, dê, vịt. Bài do NPC giao đi thẳng vào câu hỏi. |
 
-The original version-1 save key remains. Optional `campaign` data stores chapter best scores, attempts, per-clue solved/first-correct/assisted states and validated completed-practice IDs. Existing names, avatars, dialogue goals, activity scores, fieldwork objects and XP remain. New chapters start uncompleted on old saves. Completed garden and duty work is recognised; the player need not repeat it just because the campaign was added.
+## Các nhánh học tập khác
 
-Practice events are emitted only after a complete in-world hold action. Cancellation emits no completion. A report cannot bypass the English score, wrong location or physical evidence checks. Replaying events and reports does not grant additional XP.
+- **Hội thoại.** Sáu nhiệm vụ hội thoại cho học sinh luyện giới thiệu, hỏi đường, mượn và đổi sách, chọn món trong ngân sách rồi phối hợp các kỹ năng. Học sinh tìm nhánh này ở mục luyện hội thoại. Ngoài ra còn có 12 nhiệm vụ riêng của NPC.
+- **Nhiệm vụ theo cấp.** Có 19 nhiệm vụ mở dần từ cấp 2 đến 20. Các cấp sau bổ sung nghe, điền từ và nhắc lại bằng mic. Pet đồng hành mở ở cấp 5 với sáu lựa chọn và ba lần nâng cấp. Pet đi theo học sinh và đàn vật nuôi ở các trạm cho ăn là hai hoạt động riêng.
+- **Lớp thực hành.** Phòng tin học có bài kiểm tra tại bàn. Phòng ngoại ngữ cho nghe rồi nói lại, hoặc nhập câu trả lời để luyện viết. Phòng nhạc có thử thách nghe bài hát, nộp bốn câu và xem lại đáp án. Các trạm thiết bị dùng bài tập gắn với công việc tại chỗ.
+- **Thi đấu.** Có bơi, chạy nước rút, vượt rào, nhảy bao bố và tiếp sức. Học sinh có thể luyện đơn hoặc vào phòng thi. Nhiệm vụ theo đội và bảng thành tích tạo lý do để quay lại sau chiến dịch chính.
 
-## Larger spaces
+## Kết quả kiểm tra
 
-Usable classroom floors are now 15 × 10 (150 versus 60 square units, 2.5 times the previous area), with twice as many normal-sized desks. Dormitory B is 12 × 10 (120 versus 45) with three additional beds and retained interactive furniture. Dining and multipurpose halls are 16 × 12 and 20 × 14. Core buildings and the reading pavilion are enlarged too.
+| Phạm vi | Kết quả và cách kiểm tra |
+|---|---|
+| Cốt truyện trên giao diện | Chrome đã đi qua 10 chương, điền đủ 50 từ, nộp 10 báo cáo và mở danh sách ôn sau màn kết. Ở lớp A1 đã dùng hai Hint, tải lại, luyện lại đúng hai từ và dùng nút dẫn đường sang nhà ở B. Kịch bản đặt tài khoản tại từng khu và nạp sẵn bằng chứng thực hành để tập trung kiểm tra nhật ký. |
+| Thực hành và đường đi | Bộ test kiểm tra quy tắc thực hành, điều kiện nhận bằng chứng và trả nhiệm vụ. Audit bố cục đạt 4.032 tuyến có hướng giữa 64 điểm, với 762 vùng va chạm. Đây là kiểm tra khả năng đi tới đích, không đo tốc độ khung hình. |
+| Giao diện, bài học và pet | Đã mở preview 3D của Linh trên desktop và An ở chiều rộng 390 px, đăng ký từ giao diện, nhận nuôi mèo rồi tải lại. Đã nghe bài hát, làm đúng 4/4 và xem lại. Đã làm sai 6/6 ở phòng máy, nghe bốn đoạn rồi nhập sai ở phòng ngoại ngữ. Hai lượt điểm 0 đều lưu được và không nhận nhiệm vụ ngày. Bảng chăm ở hồ chỉ hiển thị cá. |
+| Tài khoản và online | Hai tài khoản QA đã lưu và khôi phục vị trí sau đăng xuất, nhìn thấy nhau, kết bạn, vào cùng phòng và thêm bot. Ở cả bơi lẫn chạy nước rút, hai người cùng gửi đủ mười lượt đáp án đúng. Cặp phản hồi chậm nhất trong lần đo là 301 ms khi bơi và 311 ms khi chạy. Luồng cập nhật phòng báo được người vừa vào. Bơi đơn đủ mười câu đã về đích và ghi kỷ lục cá nhân lên bảng. |
+| Âm thanh và model | Giải mã thành công 562 file MP3 của lời đọc, nhiệm vụ, đua và bài hát. Mọi đường dẫn trong danh mục lời đọc có file tương ứng. Game đang dùng danh mục 17 nhân vật. Hai GLB H3.5 mới đều giải mã được hình học và ba texture 4K. Mỗi bộ hiện là một mesh chung, chưa có khung xương và chưa tham gia luồng chọn nhân vật hoặc hiển thị pet trong game. |
+| Kiểm tra kỹ thuật | 153/153 test tự động đạt. Lint, kiểm tra TypeScript và build production đạt. |
 
-The four outdoor districts have 1.5 times their former width and depth, 2.25 times their area. The swimming pool is 27 × 18 with six lanes; the training ground is 48 × 27. Livestock pens are 15 × 10.5. Characters and animals keep their previous size. Rendering and navigation share the district transforms. The farm is moved south and expanded to about 479 square units, with eight additional production beds, a larger shed and a clear entrance. Its three task beds retain their saved stages and direct planting, watering and harvest actions.
+## Giới hạn của đợt review
 
-Current playable bounds are x −46…110, z −78…68: 22,776 square units. Footprints, rooms, work stations, the atlas and camera framing use the new layout. `docs/campus-layout-audit.json` records exhaustive routes and room dimensions.
+Đã thử giao diện desktop và viewport điện thoại trên Chrome. Chưa đo FPS trên điện thoại thật, nhận dạng giọng học sinh bằng mic thật, WebSocket trên hạ tầng Vercel hoặc tải đồng thời của cả lớp. Số đo hai người chơi chỉ phản ánh lượt chạy QA. Hai mươi nhân vật và bộ pet H3.5 cần được tách, gắn xương và đo hiệu năng trước khi thay model trong gameplay.
 
-## Verification
-
-The 37-test suite covers all 50 typed clues and ten reports, wrong and assisted answers, score/retry gates, missing physical evidence, remote submissions, duplicate rewards and old-save restoration. The expanded layout audit checks 1,332 ordered routes and all building pairs. Real-browser checks cover wrong/correct feedback, saved word-clue progress after reload, travel to the enlarged rooms, and a chicken-feeding completion appearing as saved practical evidence while its chapter stays locked until the English lessons are passed. Existing visible progress remains level 3 / 330 XP before a campaign chapter is submitted.
-
-The final hall now has physical exhibition tables for books, harvested crops, the campus map and safe teamwork, plus an English Discovery Day banner. These tie the final chapter to a recognisable place in the 3D school.
+Bản sửa nằm ở workspace. Đợt kiểm tra này chưa triển khai lên production.

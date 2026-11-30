@@ -1,33 +1,3 @@
-/* The character preview sits beside the paper sign-in sheet. */
-.cadet-entry {
-  min-height:100svh; padding:0 clamp(14px,3.5vw,60px) clamp(18px,3.5vw,48px);
-  display:flex;flex-direction:column;background:#123e39;color:#223b34;
-}
-.entry-mast {height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff4d8}
-.entry-mast h1 {display:flex;gap:8px;align-items:center;margin:0;font-family:Georgia,serif;font-weight:bold;font-size:clamp(24px,3vw,36px);letter-spacing:-.045em}
-.entry-mast h1 svg {color:#f3c56e}.entry-mast h1 span {font:700 .43em system-ui;letter-spacing:.035em;align-self:flex-start;margin-top:.65em;color:#ffd38b}
-.entry-language label {display:flex;align-items:center;gap:8px;font-size:.84rem}
-.entry-language select {min-height:42px;border:1px solid #83a59a;border-radius:6px;color:#fff7e3;background:#214b44;padding:4px 8px;font:inherit}
-.entry-layout {flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.82fr);max-width:1620px;width:100%;margin:auto;overflow:hidden;border:1px solid #809487;border-radius:12px;background:#fff9ea;box-shadow:0 16px 40px #06292266}
-.cadet-entry-scene {
-  position: relative;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 16px;
-  min-width: 0;
-  min-height: 540px;
-  padding: 52px 24px 26px;
-  background: radial-gradient(ellipse at 50% 43%, #6d7861, #384f42 50%, #17362e 92%);
-  color: #fff2d4;
-}
-.entry-character-name {
-  position: absolute;
-  inset: 26px auto auto 32px;
-  margin: 0;
-  font: 700 38px/1 Georgia, serif;
-  letter-spacing: -.025em;
-}
 .entry-sr-only {
   position: absolute;
   width: 1px;
@@ -37,16 +7,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.cadet-entry-panel {display:grid;align-content:center;padding:clamp(25px,3.5vw,58px);border-left:1px solid #d9c9a5;background:#fff9eb}
-.cadet-entry-form {display:grid;gap:16px;width:100%;max-width:460px;justify-self:center}
-.cadet-entry-form h2 {margin:4px 0 8px;font:700 clamp(29px,3vw,48px)/1.07 Georgia,serif;letter-spacing:-.035em;color:#173d34;text-wrap:balance}
-.cadet-entry-switch {display:flex;gap:20px;border-bottom:1px solid #c9bfa2}
-.cadet-entry-switch button {padding:8px 2px;min-height:44px;border-bottom:3px solid transparent;font-size:.91rem;font-weight:650;color:#59675e}
-.cadet-entry-switch button[aria-pressed=true] {color:#16483c;border-color:#b85b37}
-.cadet-entry-field {display:grid;gap:6px}
-.cadet-entry-field label {font-size:.91rem;font-weight:700}
-.cadet-entry-field input {width:100%;min-height:46px;border:1px solid #99a69a;border-radius:6px;background:#fffdf5;color:#193c33;padding:9px 12px;font-size:16px}
-.cadet-entry-field small {color:#506254;font-size:.77rem;line-height:1.4}
 .cadet-entry-avatars {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -115,19 +75,6 @@
   border-radius: 20%;
   box-shadow: 0 16px 40px #142d2880;
 }
-.entry-plinth {
-  position: absolute;
-  bottom: 1%;
-  left: 50%;
-  width: clamp(116px, 43%, 285px);
-  height: 8.5%;
-  border: 1px solid #b7b597;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 43%, #4a5f51, #8b987d);
-  box-shadow: 0 8px 15px #182f2c99;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
 .entry-rotation {
   display: flex;
   align-items: center;
@@ -156,22 +103,69 @@
 .account-menu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .account-menu-actions > button { min-height: 44px; }
 
-@media(max-width:760px){
- .cadet-entry {padding:0 12px 18px}.entry-mast{height:56px}
- .entry-layout {display:flex;flex-direction:column;flex:initial;margin:0 auto}
- .cadet-entry-scene {min-height:0;padding:17px 14px 14px;gap:8px}
- .entry-character-name {inset:16px auto auto 18px;font-size:27px}
- .cadet-entry-avatars label {min-height:46px;padding:4px 10px}
- .cadet-entry-avatars .cadet-portrait {width:30px;height:30px}
- .cadet-entry-panel {padding:20px 18px 25px;border-left:0;border-top:1px solid #d9c9a5}
- .cadet-entry-form {gap:12px}.cadet-entry-form h2 {font-size:31px}
- .entry-language label {font-size:.76rem}.entry-language select{max-width:105px}
- .entry-model,.entry-preview-placeholder {height:clamp(177px,26svh,250px)}
- .entry-model .entry-standin {width:min(34%, 110px)}
-}
 
-@media (max-width: 480px) {
-  .entry-mast h1 { font-size: clamp(20px, 5.5vw, 24px); }
-  .entry-language label { gap: 0; font-size: 0; }
-  .entry-language select { font-size: .76rem; }
+/* The sign-in sheet floats over the same courtyard the cadets explore in game. */
+.cadet-entry {
+  --forest:#203d32; --paper:#fff9eb; --line:#cfc7b3;
+  position:relative; isolation:isolate; min-height:100svh; display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(350px,460px);
+  align-items:center; gap:clamp(22px,4vw,80px);
+  padding:clamp(24px,5vh,60px) clamp(24px,5vw,100px);
+  background:#26443a url('/art/entry-schoolyard.webp') 45% 50% / cover no-repeat;
+  color:var(--forest);
+}
+.cadet-entry::before {
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,#132b29ab,transparent 27%,transparent 63%,#102d27e8),
+             linear-gradient(90deg,transparent 55%,#152e2d66);
+}
+.entry-campus {align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; color:#fff8e6; min-width:0}
+.entry-mast {display:flex;align-items:center;gap:13px;text-shadow:0 2px 10px #1f302a55}
+.entry-mast h1 {margin:0;font:700 clamp(35px,4.1vw,72px)/1 Georgia,serif;letter-spacing:-.04em}
+.entry-mast sup {font:700 .24em/1.4 system-ui;letter-spacing:.08em;vertical-align:top;color:#ffe3a6;position:relative;top:.18em}
+.entry-compass {height:46px;width:46px;border:1px solid #f3d896;display:grid;place-items:center;border-radius:50%;background:#203c30;color:#ffdfa0}
+.entry-campus-caption {display:flex;gap:16px;align-items:center;max-width:540px;padding:16px 0 0}
+.entry-campus-caption>svg {flex:none;color:#ffdda1}
+.entry-campus-caption strong {display:block;font:700 clamp(25px,2.7vw,47px)/1.14 Georgia,serif;letter-spacing:-.028em}
+.entry-campus-caption p {margin:7px 0 0;font-size:clamp(14px,1.1vw,18px);color:#fff5e3;line-height:1.4}
+.cadet-entry-panel {
+  position:relative;display:flex;flex-direction:column;gap:clamp(20px,4vh,40px);
+  padding:24px clamp(24px,2.8vw,46px) 29px;
+  border-radius:10px;background:var(--paper);box-shadow:0 20px 64px #122c2a55;
+}
+.cadet-entry-panel::before {content:"";position:absolute;top:0;left:clamp(24px,2.8vw,46px);width:24px;height:41px;background:#ad5333;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.entry-language {align-self:flex-end}.entry-language label{display:flex;align-items:center;gap:8px;color:#506052;font-size:.8rem}
+.entry-language select {min-height:40px;background:transparent;color:var(--forest);border:0;border-bottom:1px solid var(--line);font:inherit;font-weight:650;padding:0 3px}
+.cadet-entry-form {display:grid;gap:16px;min-width:0}
+.entry-form-heading {margin:0 0 7px}.entry-form-heading h2 {margin:0;font:700 clamp(32px,3vw,49px)/1.08 Georgia,serif;letter-spacing:-.037em;color:var(--forest);text-wrap:balance}
+.entry-form-heading p {font-size:.95rem;line-height:1.5;margin:10px 0 0;color:#586455}
+.cadet-entry-field {display:grid;gap:6px}
+.cadet-entry-field label {font-size:.9rem;font-weight:700}
+.cadet-entry-field input {width:100%;box-sizing:border-box;min-height:48px;background:#fffdfa;color:#18362a;border-radius:6px;border:1px solid #9da898;padding:10px 13px;font-size:16px}
+.cadet-entry-field small {color:#586556;font-size:.79rem}
+.cadet-entry .cadet-submit {border:0;min-height:49px;background:#245440;box-shadow:none}.cadet-entry .cadet-submit:hover:enabled {background:#183e30}
+.entry-mode-link {text-align:center;margin:0;color:#535d50;font-size:.9rem}
+.entry-mode-link button {min-height:44px;color:#27543d;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:2px 4px}
+.entry-showroom {align-self:center;display:grid;justify-items:center;gap:8px;width:min(100%,540px);padding-block:10px}
+.entry-rotation span {background:#244336;color:#fff5dc;border-radius:20px;padding:4px 12px;min-width:0}
+.cadet-entry-avatars label svg {margin-left:auto}
+.cadet-entry button:focus-visible,.cadet-entry label:has(input[type=radio]:focus-visible) {outline:3px solid #b36a35;outline-offset:3px}
+@media(min-width:1500px){.cadet-entry {grid-template-columns:minmax(0,1fr) minmax(450px,28vw)}}
+@media(max-width:760px){
+  .cadet-entry {display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:100svh;padding:0;background:var(--paper)}
+  .cadet-entry::before{display:none}
+  .entry-campus {min-height:clamp(187px,29svh,295px);padding:20px;box-sizing:border-box;background:linear-gradient(180deg,#152e2b88,transparent 41%,transparent 50%,#17372aba),url('/art/entry-schoolyard-mobile.webp') center 60% / cover}
+  .entry-mast {gap:9px}.entry-mast h1{font-size:35px}.entry-compass{width:34px;height:34px}.entry-compass svg{width:25px}
+  .entry-showroom {padding:0;gap:4px}
+  .entry-model,.entry-preview-placeholder {height:clamp(148px,23svh,215px)}
+  .entry-model .entry-standin {width:100px}
+  .entry-rotation span {font-size:.76rem}
+  .cadet-entry-avatars {width:min(245px,100%)}
+  .cadet-entry-avatars label {min-height:44px;padding:4px 10px}
+  .cadet-entry-avatars .cadet-portrait {width:28px;height:28px}
+  .entry-campus-caption {gap:9px;padding-top:15px}.entry-campus-caption strong{font-size:23px}.entry-campus-caption p{font-size:.83rem;margin-top:3px}
+  .cadet-entry-panel {width:100%;max-width:520px;align-self:center;border-radius:0;box-shadow:none;padding:12px 22px 24px;gap:12px}
+  .cadet-entry-panel::before {height:28px;left:22px;width:19px}
+  .entry-form-heading h2 {font-size:34px}.entry-form-heading p {margin-top:6px}
+  .cadet-entry-form {gap:12px}.entry-form-heading {margin:0 0 4px}
 }

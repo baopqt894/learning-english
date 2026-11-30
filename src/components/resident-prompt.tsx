@@ -1,5 +1,5 @@
 'use client';
-import { englishLine } from '@/lib/student-support';
+import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { useStudent } from './student-support';
 
 import { useEffect, useRef, useState } from 'react';
@@ -41,30 +41,21 @@ export function ResidentPrompt({ resident, open, status, onOpen, onClose, onVoic
     if (!open) return;
     closeButton.current?.focus({ preventScroll: true });
     return () => {
-      window.speechSynthesis?.cancel();
+      stopClassroomVoice();
       onVoice(false);
     };
   }, [open, onVoice]);
 
   function listen() {
-    if (!('speechSynthesis' in window)) {
-      setAudioStatus('Thiết bị này chưa phát được giọng đọc.');
-      return;
-    }
-    speechSynthesis.cancel();
-    const line = englishLine(prompt, settings.pace, settings.voice);
-    line.onstart = () => onVoice(true);
-    line.onend = () => onVoice(false);
-    line.onerror = event => {
-      onVoice(false);
-      if (event.error !== 'canceled' && event.error !== 'interrupted') setAudioStatus('Chưa phát được giọng đọc.');
-    };
     setAudioStatus('');
-    speechSynthesis.speak(line);
+    speakEnglish(prompt,settings,{
+      start:()=>onVoice(true),end:()=>onVoice(false),
+      error:()=>{onVoice(false);setAudioStatus('Chưa phát được giọng đọc.');},
+    });
   }
 
   function clearTurn() {
-    window.speechSynthesis?.cancel();
+    stopClassroomVoice();
     onVoice(false);
     setAnswer(undefined);
     setTranslation(false);

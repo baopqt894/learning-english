@@ -1,5 +1,6 @@
 import { FARM_LAYOUT } from './campus-spaces.ts';
 import { DORMITORY_DUTY } from './dormitory-layout.ts';
+import { freshCampaign, recordStoryEvent } from './campaign.ts';
 import type { Progress } from './game';
 
 export type WorkKind = 'garden' | 'duty';
@@ -26,6 +27,11 @@ export const WORK_STATIONS: WorkStation[] = [
   {id:'duty-board',kind:'duty',name:'Duty board',...DORMITORY_DUTY.board},
 ];
 export const freshFieldwork = ():Fieldwork => ({garden:{beds:[0,0,0],water:0,day:1,reported:false},duty:{swept:0,folds:0,books:0,reported:false}});
+export function replayFieldwork(progress: Progress, kind: WorkKind) {
+  const previous = progress.fieldwork ?? freshFieldwork();
+  const campaign = previous[kind].reported ? recordStoryEvent(progress.campaign ?? freshCampaign(), kind) : progress.campaign;
+  return { ...progress, campaign, fieldwork: { ...previous, [kind]: freshFieldwork()[kind] } };
+}
 export function restoreFieldwork(raw:unknown):Fieldwork {
   const f=freshFieldwork(); if(!raw || typeof raw!=='object')return f;
   const value=raw as Fieldwork;

@@ -1,3 +1,5 @@
+import {restoreCompanion,type Companion} from './campus-companion.ts';
+import {restoreSongBest} from './music-room-song.ts';
 import {restoreEquipmentScores,type EquipmentScores} from "./equipment-lessons.ts";
 import {restoreLabRecords,type LabRecords} from './listening-lab.ts';
 import {restoreExamRecords, type ExamRecords} from './computer-exam.ts';
@@ -16,7 +18,7 @@ export type Goal = { id: string; label: string; hint: string; place: Place };
 export type Quest = { title: string; description: string; minutes: string; xp: number; badge: string; goals: Goal[] };
 export type Message = { role: "student" | "npc"; text: string; place: Place };
 
-export type Progress = { version: 1; student?: StudentSettings; equipmentScores?: EquipmentScores; computerExams?: ExamRecords; listeningLab?: LabRecords; position?: CampusPosition; name: string; avatar: number; mode: "guided" | "independent"; active: number; completed: number[]; goals: string[]; messages: Message[]; activities?: ActivityRecords; fieldwork?: Fieldwork; campaign?: CampaignProgress; pets?: PetCare; daily?: DailyProgress; challenges?: string[]; residentMissions?: ResidentMissionProgress };
+export type Progress = { version: 1; companion?: Companion; songBest?:number; student?: StudentSettings; equipmentScores?: EquipmentScores; computerExams?: ExamRecords; listeningLab?: LabRecords; position?: CampusPosition; name: string; avatar: number; mode: "guided" | "independent"; active: number; completed: number[]; goals: string[]; messages: Message[]; activities?: ActivityRecords; fieldwork?: Fieldwork; campaign?: CampaignProgress; pets?: PetCare; daily?: DailyProgress; challenges?: string[]; residentMissions?: ResidentMissionProgress };
 
 export const SCHOOL = "Phân hiệu 1 – Trường Thiếu sinh quân miền Trung";
 export const STORAGE_KEY = "campusquest-phan-hieu-1-v1";
@@ -27,7 +29,7 @@ export const PLACES: Record<Place, { name: string; english: string; npc: string;
 };
 
 export const QUESTS: Quest[] = [
-  { title: "01 · A new teammate", description: "English Discovery Day is tomorrow. Meet Minh, your teammate, and introduce yourself before joining the preparations.", minutes: "2–3 min", xp: 50, badge: "Người bạn mới", goals: [
+  { title: "01 · A new teammate", description: "Meet Minh in the courtyard. Practise introducing yourself to a teammate for English Discovery Day.", minutes: "2–3 min", xp: 50, badge: "Người bạn mới", goals: [
     { id: "intro", label: "Introduce yourself", hint: "Hi! My name is An. I'm a new student.", place: "courtyard" },
     { id: "name", label: "Ask your teammate’s name", hint: "What's your name?", place: "courtyard" },
     { id: "join-team", label: "Offer to help your team", hint: "I would like to help with Discovery Day.", place: "courtyard" },
@@ -75,12 +77,14 @@ export function restoreProgress(raw: string | null): Progress {
     }
     const active = Math.min(completed.length, QUESTS.length - 1);
     const validGoals = QUESTS[active].goals.map(g => g.id);
-    return {
-      version: 1, student: restoreStudent(value.student), equipmentScores:restoreEquipmentScores(value.equipmentScores), computerExams:restoreExamRecords(value.computerExams), listeningLab:restoreLabRecords(value.listeningLab), position: restoreCampusPosition(value.position), residentMissions: restoreResidentMissions(value.residentMissions), challenges: restoreChallenges(value.challenges), daily:restoreDaily(value.daily), pets:normalizePetCare(value.pets), name: value.name.slice(0, 30), avatar: value.avatar === 1 ? 1 : 0, campaign:restoreCampaign(value.campaign), activities: normalizeActivities(value.activities), fieldwork: restoreFieldwork(value.fieldwork),
+    const restored:Progress = {
+      version: 1, songBest:restoreSongBest(value.songBest), student: restoreStudent(value.student), equipmentScores:restoreEquipmentScores(value.equipmentScores), computerExams:restoreExamRecords(value.computerExams), listeningLab:restoreLabRecords(value.listeningLab), position: restoreCampusPosition(value.position), residentMissions: restoreResidentMissions(value.residentMissions), challenges: restoreChallenges(value.challenges), daily:restoreDaily(value.daily), pets:normalizePetCare(value.pets), name: value.name.slice(0, 30), avatar: value.avatar === 1 ? 1 : 0, campaign:restoreCampaign(value.campaign), activities: normalizeActivities(value.activities), fieldwork: restoreFieldwork(value.fieldwork),
       mode: value.mode === "independent" ? "independent" : "guided", active, completed,
       goals: Array.isArray(value.goals) ? [...new Set<string>(value.goals.filter((id: unknown) => typeof id === "string" && validGoals.includes(id)))] : [],
       messages: Array.isArray(value.messages) ? value.messages.filter((m: Message) => m && (m.role === "student" || m.role === "npc") && typeof m.text === "string" && m.text.length <= 600 && Object.hasOwn(PLACES, m.place)).slice(-80) : [],
     };
+    restored.companion = restoreCompanion(value.companion,earnedXP(restored));
+    return restored;
   } catch { return freshProgress(); }
 }
 

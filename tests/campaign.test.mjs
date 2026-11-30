@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,restoreCampaign,campaignXP,storyScore} from '../src/lib/campaign.ts';
+import {STORY_CHAPTERS,hasStoryProof,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,restoreCampaign,campaignXP,storyScore} from '../src/lib/campaign.ts';
 import {freshProgress,restoreProgress,earnedXP} from '../src/lib/game.ts';
 const work={garden:true,duty:true};
 function solve(state,chapter){for(const q of chapter.exercises){const r=answerStory(state,chapter.id,q.answers[0],true);assert.equal(r.correct,true,q.sentence);state=r.state;}return state;}
@@ -23,7 +23,7 @@ test('remote, skipped, empty and negative answers do not advance a mission',()=>
 test('assisted answers score honestly; a failed run can be retried while physical evidence stays',()=>{
  let s=recordStoryEvent(freshCampaign(),'balance'),ch=STORY_CHAPTERS[0];s=hintStory(s,ch.id);s=answerStory(s,ch.id,'are',true).state;s=answerStory(s,ch.id,'wrong',true).state;s=solveRemaining(s,ch);assert.equal(storyScore(s,ch),60);
  assert.equal(finishStory(s,ch.id,'ready',true,work),s);s=retryStory(s,ch.id);assert.equal(storyChapterIndex(s),0);assert.deepEqual(s.events,['balance']);assert.equal(s.records.orders.best,60);assert.equal(s.exercises['orders.0'],undefined);
- s=solve(s,ch);assert.equal(retryStory(s,ch.id),s,'Retry must not turn a passing lesson into a bypass of the report');s=finishStory(s,ch.id,'ready',true,work);assert.equal(storyChapterIndex(s),1);
+ s=solveRemaining(s,ch);assert.equal(retryStory(s,ch.id),s,'Retry must not turn a passing lesson into a bypass of the report');s=finishStory(s,ch.id,'ready',true,work);assert.equal(storyChapterIndex(s),1);
 });
 function solveRemaining(s,ch){for(let i=0;i<ch.exercises.length;i++)if(!s.exercises[`${ch.id}.${i}`]?.solved)s=answerStory(s,ch.id,ch.exercises[i].answers[0],true).state;return s;}
 test('old saves retain names, dialogue progress and XP; campaign answers and hints resume',()=>{
@@ -42,4 +42,37 @@ test('learning recognises the actual room and district, including the practical 
  for(const s of DISTRICT_STATIONS)assert.equal(nearStoryLocation(zones[s.id],s),true,s.id);
  for(const s of WORK_STATIONS)assert.equal(nearStoryLocation(s.kind==='garden'?'vegetable-garden':'dormitory',s.approach),true,s.id);
  for(const id of ['classrooms','dormitory','swimming','livestock','hall'])assert.equal(nearStoryLocation(id,{x:0,z:6}),false,id);
+});
+
+test('targeted revision keeps independently mastered clues across a reload', () => {
+  const chapter = STORY_CHAPTERS[0];
+  let state = freshCampaign();
+  for (const [index, clue] of chapter.exercises.entries()) {
+    if (index < 2) state = hintStory(state, chapter.id);
+    state = answerStory(state, chapter.id, clue.answers[0], true).state;
+  }
+  assert.equal(storyScore(state, chapter), 60);
+  state = restoreCampaign(retryStory(state, chapter.id));
+  assert.equal(Object.keys(state.exercises).length, 3);
+  state = solveRemaining(state, chapter);
+  assert.equal(storyScore(state, chapter), 100);
+  state = finishStory(state, chapter.id, chapter.report.answers[0], true, work);
+  assert.equal(storyChapterIndex(state), 1);
+  assert.equal(campaignXP(state), chapter.xp);
+});
+
+test('replaying completed 3D work keeps its story proof even on a legacy save', async () => {
+  const {freshFieldwork, replayFieldwork} = await import('../src/lib/fieldwork.ts');
+  const fieldwork = freshFieldwork();
+  Object.assign(fieldwork.duty, {swept:7, folds:3, books:2, reported:true});
+  Object.assign(fieldwork.garden, {beds:[5,5,5], day:2, reported:true});
+  for (const kind of ['garden','duty']) {
+    const chapter = STORY_CHAPTERS.find(c => c.proof === kind);
+    const original = {...freshProgress(), name:'Mai', fieldwork};
+    const replay = restoreProgress(JSON.stringify(replayFieldwork(original, kind)));
+    assert.equal(replay.fieldwork[kind].reported, false);
+    assert.ok(hasStoryProof(chapter, replay.campaign, {garden:false,duty:false}));
+    assert.equal(earnedXP(replay), earnedXP(original));
+    assert.equal(hasStoryProof(chapter, replayFieldwork(freshProgress(), kind).campaign, {garden:false,duty:false}), false);
+  }
 });

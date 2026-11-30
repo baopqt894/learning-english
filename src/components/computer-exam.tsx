@@ -1,8 +1,8 @@
 'use client';
+import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { useEffect, useRef, useState } from 'react';
 import { examAnswerMatches, type ExamItem } from '@/lib/computer-exam';
 import type { EnglishTier } from '@/lib/cadet-tiers';
-import { englishLine } from '@/lib/student-support';
 import type { EquipmentName } from '@/lib/campus-detail-layout';
 import { useStudent } from './student-support';
 import { Icon } from './icon';
@@ -15,7 +15,7 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
   const instrument=useRef<AudioContext|null>(null);
   const [voiceError,setVoiceError]=useState(false);
   useEffect(()=>()=>{
-    if(equipment)window.speechSynthesis?.cancel();
+    if(equipment)stopClassroomVoice();
     if(instrument.current?.state!=='closed')void instrument.current?.close();
   },[equipment]);
   function operate(value:string){
@@ -65,10 +65,7 @@ export function ComputerExam({station, equipment, onOperate, tier, items, best, 
       {step===0 && best!==undefined && <p>{t('Personal best')} · {best}/{items.length}{equipment?'':' ('+tier+')'}</p>}
       {item.instruction && <div className="equipment-order"><span>{t('Work order')} {Math.floor(step/2)+1}/2</span>
         <p lang="en">{item.instruction}</p><button type="button" onClick={()=>{
-          const synth=window.speechSynthesis;
-          if(!synth){setVoiceError(true);return;}
-          synth.cancel();setVoiceError(false);const line=englishLine(item.instruction!,settings.pace,settings.voice);
-          line.onerror=e=>{if(e.error!=='canceled' && e.error!=='interrupted')setVoiceError(true);};synth.speak(line);
+          setVoiceError(false);speakEnglish(item.instruction!,settings,{error:()=>setVoiceError(true)});
         }}><Icon name="sound" size={15}/>{t('Listen')}</button>
         {voiceError && <small role="status">{t('Audio unavailable')}</small>}</div>}
       <p className="practice-mode">{t(equipment?(item.options?'Operate the equipment':'Complete the handover note'):(item.options?'Choose one answer':'Fill in the blank'))}</p>

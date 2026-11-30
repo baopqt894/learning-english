@@ -1,16 +1,20 @@
 "use client";
 
+import { speakEnglish, stopClassroomVoice } from '@/lib/classroom-voice';
 import { equipmentNames, nearbyEquipment,type EquipmentName } from '@/lib/campus-detail-layout';
+import { adoptCompanion, companionGrowth } from '@/lib/campus-companion';
+import { SongChallenge, CompanionPanel } from './campus-club';
 import { equipmentRound } from '@/lib/equipment-lessons';
 import { ComputerExam } from './computer-exam';
 import { computerExamRound, type ExamItem } from '@/lib/computer-exam';
 import { ListeningLab } from './listening-lab';
-import { listeningRound, type LabRecord, type ListeningLine } from '@/lib/listening-lab';
+import { song } from '@/lib/music-room-song';
+import { listeningRound, roundScore, type LabRecord, type ListeningLine } from '@/lib/listening-lab';
 import { nearbyListeningStation, nearbyExamStation } from '@/lib/learning-room-layout';
 import { nearbyPark } from '@/lib/recreation-park';
 import { WORKSHOPS, nearbyWorkshop } from '@/lib/workshop-wing';
 import { LanguageSelect, Phrasebook, StudentContext, useStudent } from './student-support';
-import { dialogueMeaning, englishLine, rememberPhrase, translate, type Phrase, type StudentSettings } from '@/lib/student-support';
+import { dialogueMeaning, rememberPhrase, translate, type Phrase, type StudentSettings } from '@/lib/student-support';
 import { conversationClue } from '@/lib/conversation-support';
 import Image from "next/image";
 import Link from "next/link";
@@ -38,7 +42,7 @@ import {
   type Progress,
 } from "@/lib/game";
 import {CampaignJournal,CampaignTracker} from './campaign-journal';
-import {STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
+import {STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
 import {nearStoryLocation,storyPosition} from '@/lib/campaign-locations';
 import { campusPositionTracker } from '@/lib/position-checkpoint';
 import { useProgress } from "@/lib/progress-store";
@@ -51,7 +55,7 @@ import { pavilionReadingRound } from '@/lib/pavilion-reading';
 import { levelMissionRound, placePracticeRound, practiceQuestionKey, type PlaceQuestion } from '@/lib/place-practice';
 import { LEVEL_MISSIONS, LEVEL_MISSION_IDS, englishTier, TIER_LEVEL, type EnglishTier, type LevelMissionId } from '@/lib/cadet-tiers';
 import { createQuizHistory } from '@/lib/browser-quiz-history';
-import {PETS,petForStation,petStatus,feedPet,type PetId} from "@/lib/pet-care";
+import {PETS,petArea,petForStation,petStatus,feedPet,type PetId} from "@/lib/pet-care";
 import {CompetitionArena,type CompetitionView} from "./competition-arena";
 import { SportsJournal } from './sports-journal';
 import { FriendsButton, FriendsPanel, sendFriendsAction } from './friends-panel';
@@ -62,11 +66,11 @@ import { CHARACTER_PROFILES } from '@/lib/campus-character-profiles';
 import { RESIDENT_MISSIONS, matchResidentProof, startResidentMission, type ResidentKind, type ResidentProof } from '@/lib/resident-missions';
 import { drawQuestions, shuffled } from '@/lib/question-rotation';
 import type { DistrictStationId } from '@/lib/campus-districts-layout';
-import { campusDay, currentDaily, dailyMissions, recordDaily, type DailyEvent } from '@/lib/daily-missions';
+import { campusDay, classroomDaily, passedClassroomQuiz, currentDaily, dailyMissions, recordDaily, type DailyEvent } from '@/lib/daily-missions';
 import { SPORTS_VENUES, nearbySportsVenue, type SportsVenueId } from '@/lib/sports-layout';
 
 import { FieldworkHud } from "./fieldwork-hud";
-import { freshFieldwork, nextWorkTask, reportWork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
+import { freshFieldwork, nextWorkTask, replayFieldwork, reportWork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
 import { CampusActivities } from './campus-activities';
 import { ACTIVITIES, ACTIVITY_IDS, finishActivity, type ActivityId } from '@/lib/activities';
 import { Icon } from "./icon";
@@ -180,6 +184,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [competitionView,setCompetitionView]=useState<CompetitionView|null>(null);
   const [placePractice,setPlacePractice]=useState<(PracticeRequest & {tier:EnglishTier;questions:PlaceQuestion[]})|null>(null);
   const [lab,setLab] = useState<{station:string;items:ListeningLine[]}|null>(null);
+  const [songOpen,setSongOpen]=useState(false);
+  const [companionOpen,setCompanionOpen]=useState(false);
   const [equipmentSetting,setEquipmentSetting]=useState('');
   const [exam,setExam] = useState<{station:string;equipment?:EquipmentName;tier:EnglishTier;items:ExamItem[]}|null>(null);
   const [levelMissionTravel, setLevelMissionTravel] = useState<LevelMissionId | null>(null);
@@ -288,14 +294,10 @@ export function CampusGame({ account, onExpired, onLogout }: {
   }, [positionTracker]);
   const photoTrigger = useRef<HTMLButtonElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
-  const speechToken = useRef(0);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const autoSpokenPlace = useRef<Place | null>(null);
   const stopSpeech = useCallback(() => {
-    speechToken.current++;
+    stopClassroomVoice();
     setSpeaking(null);
-    window.speechSynthesis?.cancel();
-    utteranceRef.current = null;
   }, []);
   const messagesRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<HTMLInputElement>(null);
@@ -351,8 +353,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     recognitionRef.current?.abort(); stopSpeech(); setTalking(null); setTab('explore');
     setActivityInitial(id); setActivityOpen(true);
   };
-  const closeActivities = () => { window.speechSynthesis?.cancel(); setActivityOpen(false); setClassStudy(false); };
-  const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);window.speechSynthesis?.cancel();if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}};
+  const closeActivities = () => { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); };
+  const leaveWork=()=>{worldRef.current?.viewWork(false);worldRef.current?.holdWork(false);setPhysicalWork(null);stopClassroomVoice();if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}};
   const beginFieldwork=(kind:WorkKind)=>{
     if(!worldRef.current?.fieldworkAvailable()){closeActivities();setNotice('3D practice needs WebGL. Wait for the scene to load, or enable WebGL and reload.');return;}
     worldRef.current.viewWork(false);
@@ -423,7 +425,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   }
   function finishListeningLab(record:LabRecord) {
     saveReward({...progress,listeningLab:{...progress.listeningLab,[record.tier]:record},
-      daily:recordDaily(progress.daily,campusDay(Date.now()),{type:'quiz'})});
+      daily:classroomDaily(progress.daily,campusDay(Date.now()),roundScore(record.replies),100)});
   }
   function openComputerExam() {
     const position = worldRef.current?.currentPosition();
@@ -450,12 +452,12 @@ export function CampusGame({ account, onExpired, onLogout }: {
       const name=exam.equipment;
       const best=Math.max(progress.equipmentScores?.[name]?.best??0,correct);
       saveReward({...progress,equipmentScores:{...progress.equipmentScores,[name]:{last:correct,best}},
-        daily:recordDaily(progress.daily,campusDay(Date.now()),{type:'quiz'})});
+        daily:classroomDaily(progress.daily,campusDay(Date.now()),correct,exam.items.length)});
       return;
     }
     const best = Math.max(progress.computerExams?.[exam.tier]?.best ?? 0, correct);
     saveReward({...progress, computerExams:{...progress.computerExams,[exam.tier]:{last:correct,best}},
-      daily:recordDaily(progress.daily,campusDay(Date.now()),{type:'quiz'})});
+      daily:classroomDaily(progress.daily,campusDay(Date.now()),correct,exam.items.length)});
   }
   function openPlacePractice(request: PracticeRequest) {
     const mission = request.mission ? LEVEL_MISSIONS[request.mission] : null;
@@ -479,18 +481,18 @@ export function CampusGame({ account, onExpired, onLogout }: {
       setStoryOpen(true);
     }
   }, [placePractice?.work]);
-  function completePlacePractice() {
+  function completePlacePractice(completedAt: number) {
     if (!placePractice) return;
     const { area, feeding, work, station, mission, resident } = placePractice;
     if (resident) {
-      const daily = recordDaily(progress.daily, campusDay(Date.now()), { type: 'quiz' });
+      const daily = recordDaily(progress.daily, campusDay(completedAt), { type: 'quiz' });
       recordResidentTask({ ...progress, daily }, { type: 'quiz', resident });
       setPlacePractice(null);
       return;
     }
     if (mission && level.level < LEVEL_MISSIONS[mission].level) { setPlacePractice(null); return; }
     const achievement = mission ? `mission/${mission}` : feeding || station ? undefined : `quiz/${area}`;
-    completeDaily({type:'quiz'}, Date.now(), achievement);
+    completeDaily({type:'quiz'}, completedAt, achievement);
     setPlacePractice(null);
     if (work) { beginFieldwork(work); return; }
     if (!feeding && !station) return;
@@ -499,7 +501,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       if (status.nextMealIn > 0) { setNotice(`Next meal available in ${Math.ceil(status.nextMealIn / 1000)} seconds.`); return; }
     }
     const destination = station ?? PETS[feeding!].station;
-    setStationPass({station:destination,expiresAt:Date.now()+300000});
+    setStationPass({station:destination,expiresAt:completedAt+300000});
     requestAnimationFrame(()=>worldRef.current?.goToPractice(destination));
     setNotice(station ? 'Safety quiz passed. Hold E to throw the life ring.' : 'Food earned. At the feeding point, hold E to feed your animals.');
   }
@@ -507,8 +509,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (id === 'rescue-ring') { openPlacePractice({area:'swimming',station:id}); return; }
     const pet = petForStation(id);
     if (!pet) return;
-    if (petStatus(progress.pets??{},pet).nextMealIn > 0) { openPlacePractice({area:'livestock'}); return; }
-    openPlacePractice({area:pet==='fish'?'fish-pond':'livestock',feeding:pet});
+    if (petStatus(progress.pets??{},pet).nextMealIn > 0) { openPlacePractice({area:petArea(pet)}); return; }
+    openPlacePractice({area:petArea(pet),feeding:pet});
   }
   function completeStation(id: DistrictStationId, difficulty: EnglishTier = 'A1') {
     const pet = petForStation(id);
@@ -528,7 +530,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       ? { ...progress, campaign: next, pets, challenges, daily } : progress;
     recordResidentTask(updated, { type: 'station', station: id });
   }
-  useEffect(()=>{if(!physicalWork)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){worldRef.current?.holdWork(false);window.speechSynthesis?.cancel();setPhysicalWork(null);if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[physicalWork]);
+  useEffect(()=>{if(!physicalWork)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape'){worldRef.current?.holdWork(false);stopClassroomVoice();setPhysicalWork(null);if(storyReturn.current){storyReturn.current=false;setStoryOpen(true);}}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[physicalWork]);
 
   const modalOpen =
     tab !== "explore" ||
@@ -536,7 +538,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     reward !== null ||
     retryReset ||
     artGallery ||
-    rankingsOpen || atlasOpen || reviewOpen || photoOpen || activityOpen || storyOpen || !!lab || !!exam || !!placePractice || !!sportsJournal || friendsOpen;
+    songOpen || companionOpen || rankingsOpen || atlasOpen || reviewOpen || photoOpen || activityOpen || storyOpen || !!lab || !!exam || !!placePractice || !!sportsJournal || friendsOpen;
   useEffect(() => {
     if (!notice || talking || modalOpen || swimOpen) return;
     const timer = window.setTimeout(() => setNotice(""), 4200);
@@ -571,14 +573,16 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const trap = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        if(rankingsOpen){setRankingsOpen(false);}
+        if(songOpen)setSongOpen(false);
+        else if(companionOpen)setCompanionOpen(false);
+        else if(rankingsOpen){setRankingsOpen(false);}
         else if(friendsOpen){setFriendsOpen(false);}
         else if(sportsJournal){setSportsJournal(null);}
         else if(lab){setLab(null);}
         else if(exam){setExam(null);}
         else if(placePractice){closePlacePractice();}
-        else if (storyOpen) {setStoryOpen(false);window.speechSynthesis?.cancel();}
-        else if (activityOpen) { window.speechSynthesis?.cancel(); setActivityOpen(false); setClassStudy(false); }
+        else if (storyOpen) {setStoryOpen(false);stopClassroomVoice();}
+        else if (activityOpen) { stopClassroomVoice(); setActivityOpen(false); setClassStudy(false); }
         else if (photoOpen) closePhoto();
         else if (reviewOpen) setReviewOpen(false);
         else if (atlasOpen) setAtlasOpen(false);
@@ -608,7 +612,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       if (previousFocus?.getClientRects().length) previousFocus.focus();
       else mobileHudButton?.focus();
     };
-  }, [modalOpen, tab, help, retryReset, reward, artGallery, atlasOpen, reviewOpen, photoOpen, closePhoto, activityOpen, storyOpen,lab,exam,placePractice,closePlacePractice,sportsJournal,friendsOpen,rankingsOpen]);
+  }, [modalOpen, tab, help, retryReset, reward, artGallery, atlasOpen, reviewOpen, photoOpen, closePhoto, activityOpen, storyOpen,lab,exam,placePractice,closePlacePractice,sportsJournal,friendsOpen,rankingsOpen,songOpen,companionOpen]);
 
   const updateMapPlayer = useCallback((x: number, z: number, heading: number, route: readonly MapPoint[]) => {
     positionTracker.observe({x,z,heading});
@@ -694,24 +698,13 @@ export function CampusGame({ account, onExpired, onLogout }: {
 
   const speak = useCallback((text: string, place: Place, automatic = false) => {
     if (automatic && autoVoiceMuted) return;
-    if (!("speechSynthesis" in window)) {
-      setNotice("Voice playback is unavailable. You can still read the dialogue.");
-      return;
-    }
-    const token=++speechToken.current;
-    window.speechSynthesis.cancel();
     setSpeaking(null);
-    const utterance=englishLine(text, settings.pace, settings.voice);
-    utteranceRef.current=utterance;
-    utterance.onstart=()=>{if(speechToken.current===token)setSpeaking(place);};
-    utterance.onend=()=>{if(speechToken.current===token){setSpeaking(null);utteranceRef.current=null;}};
-    utterance.onerror=(event)=>{
-      if(speechToken.current!==token)return;
-      setSpeaking(null);utteranceRef.current=null;
-      if(event.error!=="interrupted"&&event.error!=="canceled")setNotice("Voice playback failed. You can still read the dialogue.");
-    };
-    window.speechSynthesis.speak(utterance);
-  }, [autoVoiceMuted, settings.pace, settings.voice]);
+    speakEnglish(text,settings,{
+      start:()=>setSpeaking(place),
+      end:()=>setSpeaking(null),
+      error:()=>{setSpeaking(null);setNotice("Voice playback failed. You can still read the dialogue.");},
+    });
+  }, [autoVoiceMuted, settings]);
 
   const openConversation = useCallback(() => {
     if (!near) return;
@@ -928,6 +921,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
             cadetRank={level.level}
             quizHistory={quizHistory}
             activeEquipment={exam?.equipment} equipmentSetting={equipmentSetting} studying={classStudy} wearingHeadset={!!lab}
+            companion={progress.companion?.species} companionLevel={progress.companion?companionGrowth(progress.companion,xp).level:1}
             pets={progress.pets}
             stationPass={stationPass}
             residentMissions={progress.residentMissions}
@@ -978,6 +972,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 <button className="activities-launch" onClick={()=>openActivities()}><Icon name="leaf" size={18}/> {t("Cadet activities")} <Icon name="arrow" size={16}/></button>
                 <button className="activities-launch" onClick={()=>setSportsJournal('daily')}><Icon name="clock" size={18}/>{t("Daily missions")} <small>{currentDaily(progress.daily,day).completed.length}/{dailyMissions(day).length}</small></button>
                 <button className="activities-launch" onClick={()=>setRankingsOpen(true)}><Icon name="trophy" size={18}/>{t("Leaderboards")}</button>
+                <button className="activities-launch" onClick={()=>setCompanionOpen(true)}><Icon name="leaf" size={18}/>{t('My companion')}<small>{level.level<5?t('Level')+' 5':!progress.companion?t('Adopt'):null}</small></button>
                 <details className="hud-more-practice">
                   <summary><Icon name="chevron" size={15}/>{t("More practice")}</summary>
                   <button className="activities-launch" onClick={()=>openPlacePractice({area:near??EXPLORATION_ZONES.find(z=>z.name===areaName)?.id??'courtyard'})}><Icon name="book" size={16}/>{t("Practise English here")}</button>
@@ -1026,6 +1021,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 {equipmentNames[room.kind].map(name=><button key={name} onClick={()=>{
                   if(tool?.name===name) openEquipment(); else worldRef.current?.goToEquipment(name);
                 }}><Icon name={room.icon} size={17}/><span><small>{t(tool?.name===name?'Use equipment':'Walk to')}</small>{t(name)}</span></button>)}
+                {room.kind==='music' && <button onClick={()=>setSongOpen(true)}><Icon name={room.icon} size={17}/>{t('Song challenge')}</button>}
                 <button aria-label={t(room.title)} title={t(room.title)} onClick={()=>openPlacePractice({area:room.kind})}><Icon name="book" size={18}/></button>
               </div>
             )}
@@ -1117,14 +1113,21 @@ export function CampusGame({ account, onExpired, onLogout }: {
           onCapture={(format) => worldRef.current?.capturePhoto(format) ?? Promise.resolve(null)}
         />
       )}
+      {companionOpen && <CompanionPanel pet={progress.companion} level={level.level} xp={xp} onClose={()=>setCompanionOpen(false)} onAdopt={species=>{
+        const pet=adoptCompanion(species,xp,progress.companion);
+        if(pet && pet!==progress.companion)saveProgress({...progress,companion:pet});
+      }}/>}
+      {songOpen && <SongChallenge best={progress.songBest} onClose={()=>setSongOpen(false)} onFinish={score=>saveReward({...progress,
+        songBest:Math.max(progress.songBest??0,score), challenges:passedClassroomQuiz(score,song.questions.length)?completeChallenge(progress.challenges,'song/twinkle'):progress.challenges,
+        daily:classroomDaily(progress.daily,campusDay(Date.now()),score,song.questions.length)})}/>}
       {lab && <ListeningLab station={lab.station} items={lab.items} previous={progress.listeningLab?.[lab.items[0].tier]} onFinish={finishListeningLab} onExit={()=>setLab(null)}/>}
       {exam && <ComputerExam station={exam.station} equipment={exam.equipment} onOperate={setEquipmentSetting} tier={exam.tier} items={exam.items} best={exam.equipment ? progress.equipmentScores?.[exam.equipment]?.best : progress.computerExams?.[exam.tier]?.best} onFinish={finishComputerExam} onClose={()=>setExam(null)}/>}
       {placePractice&&<PlacePractice key={`${placePractice.area}-${placePractice.feeding??placePractice.work??placePractice.station??placePractice.resident??''}`}
         area={placePractice.area} feeding={placePractice.feeding} care={progress.pets??{}}
         mission={placePractice.mission} resident={placePractice.resident} tier={placePractice.tier} questions={placePractice.questions}
         purpose={placePractice.reading?'reading':placePractice.work?'work':placePractice.station?'rescue':undefined}
-        onExit={closePlacePractice} onFeed={pet=>openPlacePractice({area:pet==='fish'?'fish-pond':'livestock',feeding:pet})}
-        onComplete={completePlacePractice}/>}
+        onExit={closePlacePractice} onFeed={pet=>openPlacePractice({area:petArea(pet),feeding:pet})}
+        onComplete={()=>completePlacePractice(Date.now())}/>}
       {sportsJournal&&<SportsJournal kind={sportsJournal} day={day} progress={progress.daily} onClose={()=>setSportsJournal(null)} onWalk={walkToRegistration}/>}
       {friendsOpen&&<FriendsPanel username={account.username} onClose={()=>setFriendsOpen(false)} onRace={race=>{
         setInvitedRace(race);
@@ -1138,7 +1141,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           void sendFriendsAction({action:'dismiss-invite',id}).catch(()=>{});
         }}
         onView={setCompetitionView} onExit={closeSwim} onFinish={completeDaily}/>}
-      {physicalWork&&<FieldworkHud key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const f={...(progress.fieldwork||freshFieldwork()),[physicalWork]:freshFieldwork()[physicalWork]};saveProgress({...progress,fieldwork:f});setWorkTool('hands');const t=nextWorkTask(f,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
+      {physicalWork&&<FieldworkHud key={physicalWork} kind={physicalWork} value={progress.fieldwork||freshFieldwork()} tool={workTool} frame={workFrame} saveAvailable={saveAvailable} onTool={tool=>{worldRef.current?.holdWork(false);setWorkTool(tool);}} onGo={id=>worldRef.current?.goToWork(id)} onHold={hold=>worldRef.current?.holdWork(hold)} onOverview={wide=>worldRef.current?.viewWork(wide)} onExit={leaveWork} onReplay={()=>{worldRef.current?.holdWork(false);const replay=replayFieldwork(progress,physicalWork);saveProgress(replay);setWorkTool('hands');const t=nextWorkTask(replay.fieldwork,physicalWork);if(t)worldRef.current?.goToWork(t.station);}} onReport={text=>{if(!workFrame.near)return false;const updated=reportWork(progress,physicalWork,text);if(updated===progress)return false;recordResidentTask(updated,{type:'work',work:physicalWork});return true;}}/>}
       {travelingMission && levelMissionTravel && !physicalWork && !modalOpen && !swimOpen && !talking && <div className="study-arrival level-mission-arrival" lang="en">
         <p>{travelingMission.title} · {travelingMission.place}</p>
         <button className="activity-button" disabled={!nearStoryLocation(travelingMission.area,playerPosition) || level.level < travelingMission.level}
@@ -1146,8 +1149,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
         <button className="activity-back" onClick={()=>setLevelMissionTravel(null)}>{t("Cancel")}</button>
       </div>}
       {studyTravel&&!physicalWork&&<div className="study-arrival" lang="en"><p>{t("Walk into Classroom A1 to take your English challenge.")}</p><button className="activity-button" disabled={!atClassroom} onClick={()=>{setStudyTravel(false);openActivities('academy');}}>{t("Take the classroom challenge")}</button><button className="activity-back" onClick={()=>setStudyTravel(false)}>{t("Cancel")}</button></div>}
-      {storyOpen&&<CampaignJournal progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);window.speechSynthesis?.cancel();}} onTravel={travelStory} onPractical={practicalStory}
+      {storyOpen&&<CampaignJournal progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
         onAnswer={(chapter,word)=>{const result=answerStory(campaign,chapter,word,storyNearby);if(result.state!==campaign)saveProgress({...progress,campaign:result.state});return result.correct;}}
+        onHint={chapter=>{const next=hintStory(campaign,chapter);if(next!==campaign)saveProgress({...progress,campaign:next});}}
         onRetry={chapter=>saveProgress({...progress,campaign:retryStory(campaign,chapter)})}
         onFinish={(chapter,word)=>{const next=finishStory(campaign,chapter,word,storyNearby,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported});if(next===campaign)return false;saveProgress({...progress,campaign:next});return true;}}/>}
       {activityOpen&&<CampusActivities onStudy={setClassStudy} onFieldwork={prepareFieldwork} inClassroom={atClassroom} onStudyTravel={()=>{closeActivities();setLevelMissionTravel(null);setStudyTravel(true);goToZone('classrooms');}}

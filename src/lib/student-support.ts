@@ -52,7 +52,7 @@ export function englishLine(text: string, pace: ReadingPace, preferred?: string)
   const voice = voices.find(v => v.voiceURI === preferred) ?? voices[0];
   if (voice) line.voice = voice;
   line.lang = voice?.lang ?? 'en-US';
-  line.rate = pace === 'slow' ? .78 : .9;
+  line.rate = pace === 'slow' ? .84 : .98;
   return line;
 }
 
