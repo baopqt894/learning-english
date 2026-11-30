@@ -77,3 +77,14 @@ Các lượt Android dùng trình giả lập. Bộ dựng hình bằng phần m
 | Khu trồng rau gửi nhiều lệnh vẽ cho những chi tiết nhỏ lặp lại. | Gộp sỏi và cây cùng loại, giảm số mặt của lá nhỏ và dừng cập nhật vườn ngoài tầm nhìn. Đo 5 mẫu trước và 5 mẫu sau tại cùng luống, cùng camera, Chrome 390 × 844. Trung vị lệnh vẽ mỗi khung giảm từ 1.248 xuống 741 (41%), số tam giác từ 4.476.089 xuống 3.764.161 (16%). Đây là số đo khối lượng dựng hình. |
 
 Build production, TypeScript, lint và 155/155 test tự động đều đạt.
+
+### Kiểm tra lại sau khi phát hành
+
+[Bản chạy `5f4341d`](https://vercel.com/baopqt894s-projects/learning-english/6wxAyCiJCNooP6p1rVtrctApUKwo) đã được kiểm tra tại tên miền của học sinh bằng hai tài khoản QA riêng.
+
+| Trên production | Kết quả |
+|---|---|
+| A1 trên Chrome Android 17 giả lập và Chrome cảm ứng 390 px | Mở Hint, tải lại, kiểm tra Hint đã dùng, làm năm từ và nộp báo cáo. Cả hai tài khoản lưu 80/100 và mở nhà ở B. Chrome Android hiển thị nút ôn chương vừa xong. |
+| Dẫn đường sang chương hai | Chrome Android dựng được sân trường 3D, tự đi tới nhà ở B từ điểm QA cách cửa 12 đơn vị bản đồ và mở bài điền từ của chương. |
+| Bơi và chạy nước rút | Sau khi đặt hai nhân vật gần bàn đăng ký, một học sinh trên Chrome Android và một trên desktop tạo phòng, nhập mã và sẵn sàng qua giao diện. Cả hai về đích sau 10 câu đúng mỗi người ở mỗi môn. Đã mở danh sách ôn đủ 10 câu của từng môn rồi thoát về trường. |
+| Đồng bộ | Máy chủ xác nhận 40/40 lượt trả lời qua WebSocket. Không cần gửi lại đáp án qua HTTP và không ghi nhận ngoại lệ JavaScript trong hai cuộc thi. Lượt này kiểm tra phòng hai người. |
