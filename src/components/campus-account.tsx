@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ACCOUNT_USERNAME, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type AccountSession } from '@/lib/account';
 import { restoreProgress, STORAGE_KEY, type Progress } from '@/lib/game';
+import { MissionGuide } from './mission-guide';
 import { Icon } from './icon';
 import './campus-account.css';
 
@@ -101,19 +102,16 @@ function AccountEntry() {
   if (session) return <Game key={session.id} account={session} onExpired={expire} onLogout={logout}/>;
   return (
     <main className="cadet-entry">
-      <section className="entry-campus" aria-labelledby="entry-brand">
-        <header className="entry-mast">
-          <span className="entry-compass"><Icon name="compass" size={32}/></span>
-          <h1 id="entry-brand">CampusQuest <sup>AI</sup></h1>
-        </header>
+      <header className="entry-festival-title"><Icon name="compass" size={26}/><h1 id="entry-brand">CampusQuest</h1>
+        <details className="entry-guide"><summary>{t('How to play')}</summary><MissionGuide/></details>
+      </header>
+      <div className="entry-gates">
+      <section className="entry-campus" aria-label={t('Character preview')}>
         <div className="entry-showroom" aria-label={t('Character preview')} role="group">
           {session === null ? <Turntable key={avatar} avatar={avatar}/> : <div className="entry-preview-placeholder" aria-hidden="true"/>}
           <AvatarOptions avatar={avatar} onChoose={setChoice} disabled={busy || session === undefined}/>
         </div>
-        <div className="entry-campus-caption"><Icon name="flag" size={20}/><div>
-          <strong>{t('English Discovery Day')}</strong>
-          <p>{t('Học tiếng Anh qua nhiệm vụ trong khuôn viên 3D.')}</p>
-        </div></div>
+        <div className="entry-campus-caption"><Icon name="flag" size={20}/><strong>{t('English Discovery Day')}</strong></div>
       </section>
       <section className="cadet-entry-panel" aria-label={t('Tài khoản học viên')}>
         <div className="entry-language"><LanguageSelect disabled={session === undefined && !error}/></div>
@@ -133,6 +131,7 @@ function AccountEntry() {
           }}/>
         )}
       </section>
+      </div>
     </main>
   );
 }
@@ -166,7 +165,7 @@ function AccountForm({ avatar, busy, setBusy, previous, notice, onSession }: {
     setError('');
     try {
       const account = await accountRequest(creating
-        ? { action: mode, username: key, nickname, password, avatar, language: settings.language, previous: importPrevious ? previous : undefined }
+        ? { action: mode, username: key, nickname: nickname.trim() || key, password, avatar, language: settings.language, previous: importPrevious ? previous : undefined }
         : { action: mode, username: key, password });
       if (!account) throw new Error('Không mở được tài khoản.');
       onSession(account, creating && importPrevious && !!previous);
@@ -177,13 +176,9 @@ function AccountForm({ avatar, busy, setBusy, previous, notice, onSession }: {
 
   return <form className="cadet-entry-form" onSubmit={submit}>
     <header className="entry-form-heading">
-      <h2>{creating ? t('Tạo hồ sơ học viên') : t('Chào mừng trở lại')}</h2>
-      <p>{t(creating?'Chọn nhân vật và tạo tài khoản để bắt đầu.':'Đăng nhập để tiếp tục hành trình của em.')}</p>
+      <h2>{creating ? t('Tạo tài khoản') : t('Đăng nhập')}</h2>
+      <p>{t(creating?'Chỉ cần tên đăng nhập và mật khẩu để chơi.':'Đăng nhập để tiếp tục hành trình của em.')}</p>
     </header>
-    {creating && <div className="cadet-entry-field">
-      <label htmlFor="account-nickname">{t("Biệt danh trong game")}</label>
-      <input id="account-nickname" autoComplete="nickname" value={nickname} maxLength={24} required disabled={busy} onChange={event => setNickname(event.target.value)}/>
-    </div>}
     <div className="cadet-entry-field">
       <label htmlFor="account-username">{t("Tên đăng nhập")}</label>
       <input id="account-username" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} maxLength={24} required disabled={busy} onChange={event => setUsername(event.target.value)}/>
@@ -194,12 +189,16 @@ function AccountForm({ avatar, busy, setBusy, previous, notice, onSession }: {
       <input key={mode} id="account-password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} value={password} minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} required disabled={busy} onChange={event => setPassword(event.target.value)}/>
       {creating && <small>{t("Ít nhất")} {MIN_PASSWORD_LENGTH} {t("ký tự.")}</small>}
     </div>
+    {creating && <details className="entry-optional"><summary>{t('Choose a different display name')}</summary>
+      <div className="cadet-entry-field"><label htmlFor="account-nickname">{t('Biệt danh trong game')}</label>
+      <input id="account-nickname" autoComplete="nickname" value={nickname} placeholder={username} maxLength={24} disabled={busy} onChange={event=>setNickname(event.target.value)}/></div>
+    </details>}
     {creating && previous && <label className="cadet-entry-import">
       <input type="checkbox" checked={importPrevious} disabled={busy} onChange={event => setImportPrevious(event.target.checked)}/>
       <span>{t("Chuyển tiến độ của")} <strong>{previous.name}</strong> {t("từ trình duyệt này")}</span>
     </label>}
     {error && <p className="cadet-entry-error" role="alert">{t(error)}</p>}
-    <button className="cadet-submit" disabled={busy || (creating && !nickname.trim())} type="submit">
+    <button className="cadet-submit" disabled={busy} type="submit">
       {busy ? t('Đang kết nối…') : creating ? t('Tạo tài khoản và chơi') : t('Vào khuôn viên')} <Icon name="arrow" size={18}/>
     </button>
     <p className="entry-mode-link">{t(creating?'Đã có tài khoản?':'Lần đầu đến trường?')} <button type="button" disabled={busy} onClick={()=>{

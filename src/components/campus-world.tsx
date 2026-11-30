@@ -811,7 +811,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       (target.matches("input,textarea,select,button,a") ||
         target.isContentEditable);
     const keydown = (event: KeyboardEvent) => {
-      if (photoSession || !callbacks.current.enabled) return;
+      if (photoSession || !callbacks.current.enabled || event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (residentSession) {
         if (key === 'escape') { event.preventDefault(); residentAction.current.close(); }
@@ -838,7 +838,10 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         callbacks.current.onInteract('reading');
         return;
       }
-      if (typing(event.target)) return;
+      // Closing a journal or race restores focus to its HUD button. Movement
+      // keys should keep working there, while Space and Enter activate the button.
+      const fromHudButton = event.target instanceof HTMLElement && !!event.target.closest('.campus-hud button');
+      if (typing(event.target) && !(fromHudButton && /^(w|a|s|d|arrow(up|down|left|right)|shift)$/.test(key))) return;
       if(callbacks.current.workKind && key===' '){event.preventDefault();if(!event.repeat)actionRef.current.holdWork(true);return;}
       if(key==='e' && !event.repeat && requestedResident && residentNear?.kind===requestedResident){
         event.preventDefault(); residentAction.current.open(); return;

@@ -102,3 +102,22 @@ Nhà ở, vườn rau, chuồng nuôi, hồ cá, sân tập và bể bơi nay c�
 | Kiểm tra tự động | 158/158 test đạt, gồm thử sai dụng cụ, sai vị trí, ngắt thao tác, hết hạn phần thức ăn và rớt cầu rồi chơi lại. |
 
 **Trên production.** Đã lặp lại toàn bộ hành trình bằng thao tác chạm trên Chrome Android 17 giả lập rộng 411 px, tắt WebGL, với một tài khoản mới. Hint A1 vẫn còn sau khi tải lại. Tài khoản mở đủ 10 chương, tự thực hiện 8 bước trực nhật và 14 bước làm vườn, làm đủ các trạm còn lại và lưu 10 báo cáo. Hai tài khoản QA khác đã thi bơi và chạy trên giao diện cảm ứng 390 px và desktop. Máy chủ xác nhận 40/40 lượt trả lời qua WebSocket. Cả hai lượt kiểm tra đều không ghi nhận ngoại lệ JavaScript. [Bản Vercel đã kiểm tra](https://vercel.com/baopqt894s-projects/learning-english/6F85c6XzsmeUGA6VUsEk5Zrtoc99)
+
+## Hướng dẫn nhận và trả nhiệm vụ
+
+Học sinh mới chọn tên đăng nhập và mật khẩu. Tên hiển thị mặc định là tên đăng nhập. Các em có thể chọn An hoặc Linh trong sân trường và mở **Hướng dẫn chơi** khi cần.
+
+1. Chạm nhiệm vụ dưới tên nhân vật để đi đến địa điểm ghi trên nút. Biểu tượng quyển sách mở nhật ký để xem trước người giao và yêu cầu.
+2. Tại điểm đến, chạm **Nhận nhiệm vụ**, đọc lời giao việc rồi xác nhận. Game lưu bước này ngay cả khi em chưa điền từ đầu tiên.
+3. Đọc hoặc nghe tư liệu. Điền năm từ, rồi làm việc ở trạm được đánh dấu nếu chương yêu cầu. Gợi ý đã dùng vẫn hiện khi quay lại.
+4. Điền từ còn thiếu trong báo cáo và nộp. Em có thể về khuôn viên, xem lại bài hoặc đi thẳng đến nhiệm vụ tiếp theo.
+
+Ở phòng ngoại ngữ, học sinh đến bàn tai nghe, nghe hết câu rồi nói lại hoặc nhập câu trả lời. Trình phát có thời lượng, tạm dừng, tiếp tục và phát lại từ đầu. Khi nộp xong, em có thể nghe lại từng câu, xem điểm và trở về lớp. Sau cuộc đua, cả chủ phòng lẫn người tham gia đều có nút trở về khuôn viên.
+
+### Minh họa màn đăng nhập
+
+Nền lễ hội được tạo bằng ImageGen. Khung sân trường hiển thị nhân vật 3D của game. Hai bản WebP nằm tại [ảnh ngang](../public/art/discovery-festival.webp) và [ảnh điện thoại](../public/art/discovery-festival-mobile.webp).
+
+Prompt dùng để tạo nền:
+
+> Wide 16:9 illustrated background for a Vietnamese school adventure game login festival. A friendly golden Vietnamese dragon curls in the far left margin and looks inward, vermilion banners and graceful turquoise clouds curl at the far right edge, distant red tile campus roof silhouettes along the bottom. Pale golden rice paper, woodblock linework, circular sun behind a clear top center for a title. Central 70% very quiet for live game UI. No lettering, no people, no buttons, no UI.

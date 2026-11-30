@@ -28,15 +28,25 @@ export const STORY_CHAPTERS:readonly StoryChapter[]=[
 ];
 
 export type StoryExerciseRecord={attempts:number;solved:boolean;firstCorrect:boolean;hinted:boolean};
-export type CampaignProgress={records:Record<string,{best:number;attempts:number}>;exercises:Record<string,StoryExerciseRecord>;events:string[]};
+export type CampaignProgress={accepted?:string;records:Record<string,{best:number;attempts:number}>;exercises:Record<string,StoryExerciseRecord>;events:string[]};
 export const STORY_EVENTS=['garden','duty','feed-chickens','feed-fish','balance','rescue-ring'] as const;
 export const freshCampaign=():CampaignProgress=>({records:{},exercises:{},events:[]});
 export function storyChapterIndex(state?:CampaignProgress){return STORY_CHAPTERS.findIndex(c=>(state?.records[c.id]?.best||0)<80);}
+export function hasAcceptedStory(state: CampaignProgress | undefined, chapter: StoryChapter) {
+ return !!state && (state.accepted === chapter.id || !!state.records[chapter.id] ||
+   chapter.exercises.some((_, i) => !!state.exercises[chapter.id + '.' + i]));
+}
+export function acceptStory(state: CampaignProgress, chapterId: string, nearby: boolean): CampaignProgress {
+ const current = STORY_CHAPTERS[storyChapterIndex(state)];
+ return nearby && current?.id === chapterId && !hasAcceptedStory(state, current)
+   ? { ...state, accepted: chapterId } : state;
+}
 export function campaignXP(state?:CampaignProgress){return STORY_CHAPTERS.reduce((sum,c)=>sum+((state?.records[c.id]?.best||0)>=80?c.xp:0),0);}
 export function restoreCampaign(raw:unknown):CampaignProgress{
  const state=freshCampaign();if(!raw||typeof raw!=='object')return state;const r=raw as Partial<CampaignProgress>;
  let unlocked=true;for(const chapter of STORY_CHAPTERS){const rec=r.records?.[chapter.id];if(unlocked&&rec&&Number.isFinite(rec.best)&&Number.isInteger(rec.attempts)&&rec.attempts>0){state.records[chapter.id]={best:Math.max(0,Math.min(100,Math.round(rec.best))),attempts:Math.min(100000,rec.attempts)};}if((state.records[chapter.id]?.best||0)<80)unlocked=false;}
  const active=storyChapterIndex(state);for(const [i,ch]of STORY_CHAPTERS.entries()){if(active>=0&&i>active)break;for(let q=0;q<ch.exercises.length;q++){const id=`${ch.id}.${q}`,a=r.exercises?.[id];if(a&&Number.isInteger(a.attempts)&&a.attempts>=0&&(a.attempts>0||a.hinted===true))state.exercises[id]={attempts:Math.min(10000,a.attempts),solved:a.solved===true,firstCorrect:a.solved===true&&a.firstCorrect===true&&a.attempts===1&&a.hinted!==true,hinted:a.hinted===true};}}
+ if(active>=0 && r.accepted===STORY_CHAPTERS[active].id)state.accepted=r.accepted;
  state.events=Array.isArray(r.events)?[...new Set(r.events.filter((e):e is string=>typeof e==='string'&&(STORY_EVENTS as readonly string[]).includes(e)))]:[];return state;
 }
 export function normalizeStoryAnswer(input:string){return input.toLowerCase().normalize('NFKC').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');}
@@ -59,5 +69,7 @@ export function finishStory(state:CampaignProgress,chapterId:string,report:strin
  const chapter=STORY_CHAPTERS[storyChapterIndex(state)];if(!chapter||chapter.id!==chapterId||!atLocation||!storySolved(state,chapter)||storyScore(state,chapter)<80)return state;
  const proof=hasStoryProof(chapter,state,work);
  if(!proof||!chapter.report.answers.some(a=>normalizeStoryAnswer(a)===normalizeStoryAnswer(report)))return state;
- return {...state,records:{...state.records,[chapter.id]:{best:Math.max(state.records[chapter.id]?.best||0,storyScore(state,chapter)),attempts:(state.records[chapter.id]?.attempts||0)+1}}};
+ const completed = {...state};
+ delete completed.accepted;
+ return {...completed,records:{...state.records,[chapter.id]:{best:Math.max(state.records[chapter.id]?.best||0,storyScore(state,chapter)),attempts:(state.records[chapter.id]?.attempts||0)+1}}};
 }

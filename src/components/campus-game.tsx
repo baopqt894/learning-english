@@ -41,8 +41,9 @@ import {
   type Place,
   type Progress,
 } from "@/lib/game";
+import {MissionGuide} from './mission-guide';
 import {CampaignJournal,CampaignTracker} from './campaign-journal';
-import {STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
+import {acceptStory,hasStoryProof,STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
 import {nearStoryLocation,storyPosition} from '@/lib/campaign-locations';
 import { campusPositionTracker } from '@/lib/position-checkpoint';
 import { useProgress } from "@/lib/progress-store";
@@ -961,7 +962,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 </span>
                 <span className="player-journal" aria-hidden="true"><Icon name="book" size={16} /></span>
               </button>
-                <CampaignTracker nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
+                <CampaignTracker proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
               <button ref={mobileHudTrigger} className="mobile-hud-toggle"
                 aria-expanded={mobileHudOpen} aria-controls="campus-hud-activities"
                 onClick={() => setMobileHudOpen(open => !open)}>
@@ -1149,7 +1150,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
         <button className="activity-back" onClick={()=>setLevelMissionTravel(null)}>{t("Cancel")}</button>
       </div>}
       {studyTravel&&!physicalWork&&<div className="study-arrival" lang="en"><p>{t("Walk into Classroom A1 to take your English challenge.")}</p><button className="activity-button" disabled={!atClassroom} onClick={()=>{setStudyTravel(false);openActivities('academy');}}>{t("Take the classroom challenge")}</button><button className="activity-back" onClick={()=>setStudyTravel(false)}>{t("Cancel")}</button></div>}
-      {storyOpen&&<CampaignJournal progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
+      {storyOpen&&<CampaignJournal onAccept={id=>{const next=acceptStory(campaign,id,storyNearby);if(next!==campaign)saveProgress({...progress,campaign:next});}} progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
         onAnswer={(chapter,word)=>{const result=answerStory(campaign,chapter,word,storyNearby);if(result.state!==campaign)saveProgress({...progress,campaign:result.state});return result.correct;}}
         onHint={chapter=>{const next=hintStory(campaign,chapter);if(next!==campaign)saveProgress({...progress,campaign:next});}}
         onRetry={chapter=>saveProgress({...progress,campaign:retryStory(campaign,chapter)})}
@@ -1501,6 +1502,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
               <Icon name="compass" size={35} />
             </span>
             <h2 id="help-title">{t('How to play')}</h2>
+            <MissionGuide/>
             <ol>
               <li><strong>{t('Walk to mission')}</strong><span>{t('Tap the mission under your name. Your character walks there. Tap it again when you arrive.')}</span></li>
               <li><strong>{t('Speak in English')}</strong><span>{t('Listen to the character. Tap Speak or Type and answer in your own words.')}</span></li>

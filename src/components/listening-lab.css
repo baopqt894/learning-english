@@ -1,0 +1,15 @@
+.language-session .listening-deck {background:#1c473f;border:1px solid #487065;border-radius:12px;color:#fff6df;padding:clamp(15px,3vw,23px);margin:14px 0}
+.listening-deck-title,.listening-controls,.listening-timeline {display:flex;align-items:center;gap:12px}
+.listening-deck-title>svg {color:#f1d386;flex:none}
+.language-session .listening-deck-title h3 {color:inherit;font-size:1.1rem;margin:2px 0}
+.listening-deck-title small {font-size:.79rem;color:#e2dfc7}
+.listening-timeline {margin:14px 0;font-variant-numeric:tabular-nums;font-size:.83rem}
+.listening-timeline progress {accent-color:#edca7d;flex:1;min-width:0;height:8px}
+.listening-controls {flex-wrap:wrap}.language-session .listening-controls button {min-height:44px;color:#fff2cf}
+.language-session .listening-controls .practice-audio-button {background:#fff1cf;color:#274239;border:0;padding:8px 16px}
+.language-session .listening-response {border-top:1px solid #84938355;padding:12px 0}
+.language-session .listening-response h3 {font-size:1rem;margin:.25rem 0}
+.language-session .listening-response .practice-mic-note {font-size:.78rem}
+.language-session .listening-review li {margin-block:11px}
+.language-session .listening-review li audio {width:100%;max-width:32em}
+.language-session .listening-next {width:100%}

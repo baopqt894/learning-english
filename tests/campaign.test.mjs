@@ -86,3 +86,15 @@ test('each campaign clue offers Vietnamese feedback and an English explanation',
     }
   }
 });
+
+test('accepting a briefing persists before the first word and preserves legacy chapters in progress', async () => {
+ const {acceptStory,hasAcceptedStory}=await import('../src/lib/campaign.ts');
+ const start=freshCampaign(), first=STORY_CHAPTERS[0];
+ assert.equal(acceptStory(start,first.id,false),start);
+ assert.equal(acceptStory(start,STORY_CHAPTERS[1].id,true),start);
+ const accepted=restoreCampaign(acceptStory(start,first.id,true));
+ assert.ok(hasAcceptedStory(accepted,first));
+ assert.equal(acceptStory(accepted,first.id,true),accepted);
+ assert.ok(hasAcceptedStory(hintStory(start,first.id),first));
+ assert.equal(restoreCampaign({...start,accepted:'exhibition'}).accepted,undefined);
+});

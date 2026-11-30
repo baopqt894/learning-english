@@ -785,7 +785,7 @@
 .student-book li button:first-child { flex: 1; text-align: start; }
 .student-book li span { display: block; color: #425c49; }
 @media (hover:hover) and (pointer:fine) {
-  .world-canvas canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26' viewBox='0 0 24 26'%3E%3Cpath d='M3 2l16 11-8 1-4 8z' fill='%23f8eccb' stroke='%23213a2b' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, crosshair; }
+  .world-canvas canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 2l3 20 4-7 7 7 3-3-7-7 8-2Z' fill='%2319554d' stroke='%23fff4d5' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default; }
   .campus-shell :is(button, summary, select, .map-label) { cursor: pointer; }
   .campus-shell :is(input, textarea) { cursor: text; }
   .campus-shell button:disabled { cursor: not-allowed; }

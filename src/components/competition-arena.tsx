@@ -302,8 +302,8 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
 
   const exit = useCallback((backToDesk = false) => perform(async () => {
     if (session) {
-      try { await post({ action: 'leave', code: session.code, token: session.token }); }
-      catch { /* Disconnected online seats expire on the server. */ }
+      // Returning to campus must also work while the room server is slow.
+      void post({ action: 'leave', code: session.code, token: session.token }).catch(() => {});
       try { sessionStorage.removeItem(SEAT_KEY); } catch { /* Storage may be disabled. */ }
     }
     onView(null);
@@ -537,6 +537,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
           </div> : room.phase === 'finished'
             ? (isHost ? <button className="swim-primary" disabled={busy} onClick={() => void act('lobby')}>{t("Return everyone to lobby")}</button> : <p>Waiting for the host to open the next lobby.</p>)
             : <p>Other players are still racing. You can review your answers.</p>}
+          <button className="practice-text-action race-leave-result" disabled={busy} onClick={() => void exit()}>{t('Back to campus')}</button>
         </div>
       ) : isRacing && me ? (
         <>

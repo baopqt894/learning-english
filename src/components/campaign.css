@@ -26,3 +26,13 @@
   .story-ending-actions { flex-direction: column; }
   .story-ending-actions button { width: 100%; }
 }
+.mission-offer {padding:14px 0 4px}
+.mission-offer>small {color:#495e4d;font-weight:700}
+.mission-offer h3 {font-size:1.4rem;margin:.65rem 0}
+.mission-offer p {line-height:1.55}
+.mission-offer details {margin:8px 0 14px}
+.mission-offer summary {cursor:pointer;min-height:44px;align-content:center;text-decoration:underline}
+.mission-guide {padding-inline-start:24px;margin:12px 0}
+.mission-guide li {padding:3px 0 8px 3px}
+.mission-guide span {display:block;font-size:.9rem;line-height:1.45}
+.race-leave-result {display:block;margin-top:8px;min-height:44px}

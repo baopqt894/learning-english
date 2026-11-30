@@ -5,11 +5,14 @@ import {missionAudioPath} from '@/lib/mission-exercises';
 import {SpeechRepeat} from './speech-repeat';
 import {useStudent} from './student-support';
 import {Icon} from './icon';
+import './listening-lab.css';
 
 function Review({record}:{record:LabRecord}){
   const {t}=useStudent();
   const spoken=record.replies.every(r=>r.mode==='mic');
-  return <article>
+  return <article className="listening-review" onPlayCapture={event=>{
+    for(const player of event.currentTarget.querySelectorAll('audio')) if(player!==event.target)player.pause();
+  }}>
     <h3>{t(spoken?'Speaking result':'Practice result')} · {roundScore(record.replies)}/100</h3>
     <p>{t('Score measures how closely the words match the recording.')}</p>
     {record.best!==undefined && <p>{t('Best spoken score')} · {record.best}/100</p>}
@@ -25,24 +28,38 @@ function RepeatLine({item,next,last}:{item:ListeningLine;next:(reply:LabReply)=>
   const {t,settings}=useStudent();
   const audio=useRef<HTMLAudioElement>(null);
   const [ready,setReady]=useState(false), [playing,setPlaying]=useState(false), [mic,setMic]=useState(false);
+  const [time,setTime]=useState(0),[duration,setDuration]=useState(0);
+  const clock=(seconds:number)=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
   const [error,setError]=useState(false), [reply,setReply]=useState<LabReply|null>(null);
   useEffect(()=>{const player=audio.current;return ()=>player?.pause();},[]);
+  function play(restart=false){
+    const player=audio.current;if(!player || mic)return;
+    if(playing && !restart){player.pause();return;}
+    if(player.error)player.load();
+    if(restart || player.ended)player.currentTime=0;
+    player.playbackRate=settings.pace==='slow'?.84:1;
+    void player.play().catch(()=>setError(true));
+  }
   return <>
-    <p>{t('Listen to the whole sentence, then say it into your microphone.')}</p>
-    <audio ref={audio} src={missionAudioPath(item.id)} preload="auto" onPlaying={()=>{setError(false);setPlaying(true);}}
-      onPause={()=>setPlaying(false)} onEnded={()=>{setPlaying(false);setReady(true);}} onError={()=>{setPlaying(false);setError(true);}}/>
-    <button type="button" className="practice-audio-button" disabled={mic} onClick={()=>{
-      const player=audio.current;if(!player)return;
-      if(playing){player.pause();return;}
-      if(player.error)player.load(); if(player.ended)player.currentTime=0;
-      player.playbackRate=settings.pace==='slow'?.84:1;
-      void player.play().catch(()=>setError(true));
-    }}><Icon name="sound" size={16}/> {t(playing?'Pause audio':ready?'Listen again':'Listen')}</button>
+    <div className="listening-deck" data-playing={playing}>
+      <div className="listening-deck-title"><Icon name="headphones" size={25}/><div>
+        <small>{t('Step 1 · Listen')}</small><h3 aria-live="polite">{t(playing?'Playing the recording':time>0 && time<duration?'Audio paused':ready?'Recording complete':'Listen to the sentence')}</h3>
+      </div></div>
+      <audio ref={audio} src={missionAudioPath(item.id)} preload="auto" onLoadedMetadata={e=>setDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0)}
+        onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlaying={()=>{setError(false);setPlaying(true);}}
+        onPause={()=>setPlaying(false)} onEnded={()=>{setPlaying(false);setReady(true);}} onError={()=>{setPlaying(false);setError(true);}}/>
+      <div className="listening-timeline"><progress value={time} max={duration||1} aria-label={t('Recording progress')}/><span>{clock(time)} / {clock(duration)}</span></div>
+      <div className="listening-controls"><button type="button" className="practice-audio-button" disabled={mic} onClick={()=>play()}><Icon name="sound" size={17}/>{t(playing?'Pause audio':time>0 && time<duration?'Resume audio':ready?'Listen again':'Listen')}</button>
+      {time>0 && (playing || time<duration) && <button className="practice-text-action" type="button" disabled={mic} onClick={()=>play(true)}>{t('Restart recording')}</button>}</div>
+    </div>
     {error && <p role="status">{t('Audio couldn’t play. Try again or read the transcript to continue.')} <button onClick={()=>setReady(true)}>{t('Read transcript')}</button>{ready && <span lang="en">{item.line}</span>}</p>}
+    <section className="listening-response"><h3>{t('Step 2 · Repeat in English')}</h3>
+    {!ready && <p>{t('Listen to the end to unlock the microphone or keyboard.')}</p>}
     <SpeechRepeat expected={item.line} ready={ready} playback={playing} passed={false} onMicrophone={setMic}
       onAnswer={(text,mode)=>setReply({id:item.id,text,mode})}/>
     {reply?.mode==='typed' && <p className="practice-heard" role="status">{t('Written response')} · <span lang="en">{reply.text}</span></p>}
-    <button type="button" className="practice-primary" disabled={!reply || mic || playing}
+    </section>
+    <button type="button" className="practice-primary listening-next" disabled={!reply || mic || playing}
       onClick={()=>reply&&next(reply)}>{t(last?'Submit test':'Next')}</button>
   </>;
 }
@@ -57,8 +74,8 @@ export function ListeningLab({station,items,previous,onFinish,onExit}:{station:s
     <header><div><h2 id="listening-title">{t('Headset practice')}</h2><div className="practice-header-progress">{station} · {tier}
       {!review && current && <><span>{t('Sentence')} {replies.length+1}/{items.length}</span><progress value={replies.length} max={items.length}/></>}
     </div></div><button aria-label={t('Close')} onClick={onExit}><Icon name="close"/></button></header>
-    {review && previous ? <><Review record={previous}/><button onClick={()=>setReview(false)}>{t('Back to practice')}</button></>
-      :result ? <><Review record={result}/><button className="practice-primary" onClick={onExit}>{t('Back to classroom')}</button></>
+    {review && previous ? <><button onClick={()=>setReview(false)}>{t('Back to practice')}</button><Review record={previous}/></>
+      :result ? <><button className="practice-primary" onClick={onExit}>{t('Back to classroom')}</button><Review record={result}/></>
       :<>{previous && !replies.length && <button className="practice-text-action" onClick={()=>setReview(true)}>{t('Review last attempt')}</button>}
       <RepeatLine key={current.id} item={current} last={replies.length+1===items.length} next={reply=>{
         const answers=[...replies,reply]; setReplies(answers);
