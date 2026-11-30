@@ -37,6 +37,8 @@ import { nearbyWorkshop } from '@/lib/workshop-wing';
 import { languageLab,listeningStations,nearbyListeningStation,computerLab, examStations, nearbyExamStation } from '@/lib/learning-room-layout';
 import { nearReadingTable, READING_PAVILION } from '@/lib/reading-pavilion';
 import { campusSunFitter } from "@/lib/campus-sun";
+import { watchCampusPeers } from '@/lib/campus-peer-feed';
+import type { CampusPeer, CampusTravelGait } from '@/lib/campus-presence';
 import { createCampusPeerScene } from '@/lib/campus-peer-scene';
 import { createCompanionFollower } from '@/lib/companion-scene';
 import type { CompanionSpecies } from '@/lib/campus-companion';
@@ -84,6 +86,7 @@ export type WorldHandle = {
 type Props = {
   onNavigationReady: (world: WorldHandle | null) => void;
   initialPosition?: CampusPosition;
+  onPeers: (peers:CampusPeer[]) => void;
   pets?:PetCare;
   residentMissions?: ResidentMissionProgress;
   completedChallenges?: readonly string[];
@@ -143,7 +146,7 @@ const emptyActions = (): WorldHandle => ({
 export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   {
     companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen=false,competitionView=null,onCompetition,storyTarget,onDistrictComplete, activeEquipment, equipmentSetting, wearingHeadset=false, studying = false, fieldwork, workKind = null, workTool = "hands", onWorkCommit, onWorkFrame,
-    avatar, initialPosition, onNavigationReady,
+    avatar, initialPosition, onNavigationReady, onPeers,
     cadetRank, quizHistory, residentMissions, completedChallenges, onResidentAccept, onResidentStart, onResidentClaim,
     enabled,
     objective,
@@ -266,7 +269,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       setMapMode(false);
     } catch {
       setMapMode(true);
-      let current = initialPosition;
+      let current = initialPosition ?? {x:0,z:6,heading:0};
+      const stopPresence = watchCampusPeers(() => callbacks.current.swimOpen ? null : current, onPeers);
       actionRef.current.currentPosition = () => current;
       const practice = createMapPractice(() => callbacks.current, () => current, setDistrictFrame);
       mapPractice.current = practice;
@@ -335,6 +339,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         residentAction.current = { open: () => {}, close: () => {}, voice: () => {} };
         window.removeEventListener('blur', practice.cancel);
         document.removeEventListener('visibilitychange', onVisibility);
+        stopPresence();
         practice.dispose();
         mapPractice.current = null;
         districtTravelRef.current = () => {};
@@ -445,9 +450,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       environment.updateRooms(initialPosition);
       followPlayer = true;
     }
-    const peers = createCampusPeerScene(scene, host, () => callbacks.current.swimOpen ? null : {
-      x: player.group.position.x, z: player.group.position.z, heading: player.group.rotation.y,
-    });
+    let lastTravelGait: CampusTravelGait = 'walk';
+    const peers = createCampusPeerScene(scene, host);
+    const stopPresence = watchCampusPeers(() => callbacks.current.swimOpen ? null : {
+      x: player.group.position.x, z: player.group.position.z, heading: player.group.rotation.y, gait:lastTravelGait,
+    }, roster => { peers.sync(roster); onPeers(roster); });
     const diningHall = EXPANSION_BUILDINGS.find(building => building.kind === 'dining')!;
     const followTarget = new THREE.Vector3();
     const districts=createCampusDistricts(scene);
@@ -1149,6 +1156,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       follower.update(callbacks.current.companion,callbacks.current.companionLevel??1,pos,player.group.rotation.y,dt,time,reducedMotion.matches,!!callbacks.current.activeEquipment || !!callbacks.current.swimOpen);
       movementBlend = THREE.MathUtils.lerp(movementBlend, moving ? 1 : 0, 1 - Math.exp(-dt * 12));
       const running = keys.has("shift") || (runToDestination && route.length > 0);
+      if (moving) lastTravelGait = running ? 'run' : 'walk';
       animateCharacter(player,time/1000,false,reducedMotion.matches);
       runBlend = reducedMotion.matches ? 0 : THREE.MathUtils.damp(runBlend, running ? movementBlend : 0, 12, dt);
       if (!workKind) setRunningGrip(player, runBlend);
@@ -1512,6 +1520,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       observer.disconnect();
       environment.disposeProps();
       follower.dispose();
+      stopPresence();
       peers.dispose();
       worldLabels.dispose();
       controls.dispose();
@@ -1549,7 +1558,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       actionRef.current = emptyActions();
       districtHoldRef.current=()=>{};districtTravelRef.current=()=>{};balanceAnswerRef.current=()=>{};balanceCancelRef.current=()=>{};
     };
-  }, [avatar, charactersReady, initialPosition, onNavigationReady]);
+  }, [avatar, charactersReady, initialPosition, onNavigationReady, onPeers]);
   useEffect(() => {
     actionRef.current.setQuality(highQuality);
   }, [highQuality, avatar, charactersReady]);

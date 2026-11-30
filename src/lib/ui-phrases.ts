@@ -1,4 +1,6 @@
 export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
+  ["Open campus atlas", "Mở bản đồ toàn trường"],
+  ["Nearby students", "Học viên ở gần"],
   ["Share the six characters shown above with your friend.", "Gửi cho bạn sáu ký tự của mã phòng ở trên."],
   ["Room not found. Check the code or create a new room.", "Không tìm thấy phòng. Em kiểm tra mã hoặc tạo phòng mới nhé."],
   ["This race has started. Join after the host returns to the lobby.", "Cuộc đua đã bắt đầu. Em có thể vào khi chủ phòng mở lại sảnh."],

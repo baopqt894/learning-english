@@ -7,7 +7,8 @@ import { MAP_BOUNDS, EXPLORATION_ZONES, type MapPoint, type ZoneId } from "@/lib
 import { CHARACTER_PROFILES } from "@/lib/campus-character-profiles";
 import { RESIDENT_MISSIONS, type ResidentKind } from "@/lib/resident-missions";
 import { nextGoal, PLACES, QUESTS, type Place, type Progress } from "@/lib/game";
-import { CampusTerrain } from "./campus-minimap";
+import type { CampusPeer } from '@/lib/campus-presence';
+import { CampusTerrain, PeerMarkers } from "./campus-minimap";
 import { layoutAtlasPins, placeSymbols } from "@/lib/atlas-pins";
 import { Icon } from "./icon";
 import "./campus-atlas.css";
@@ -33,7 +34,8 @@ function PinSymbol({entry}: {entry:Entry}) {
   return <Icon name={entry.symbol} size={17}/>;
 }
 
-export function CampusMap({player, progress, storyLocation, onPlace, onZone, onResident, onClose, onOverview, onSelect}:{
+export function CampusMap({peers, player, progress, storyLocation, onPlace, onZone, onResident, onClose, onOverview, onSelect}:{
+  peers:readonly CampusPeer[];
   player:MapPoint & {heading:number;route:MapPoint[]}; progress:Progress;storyLocation?:string;
   onPlace:(id:Place)=>void;onZone:(id:ZoneId)=>void;onResident:(id:ResidentKind)=>void;onClose:()=>void;onOverview:()=>void;onSelect:(destination:AtlasDestination)=>void;
 }) {
@@ -118,6 +120,9 @@ export function CampusMap({player, progress, storyLocation, onPlace, onZone, onR
               data-district={e.person?undefined:districtOf(e.id).name} data-zone={e.person?undefined:e.id} data-npc={e.person?e.id:undefined}
               style={{left:x/size.width*100+"%",top:y/size.height*100+"%"}} onClick={()=>travel(e)} aria-label={`Walk to ${e.name}${e.status?" · "+e.status:""}`}
               title={[e.name,e.status||e.detail].join(" · ")}><PinSymbol entry={e}/>{focused.length>0&&<span className="atlas-pin-caption">{t(e.name)}</span>}</button>)}
+            {peers.length > 0 && <svg className="atlas-peers-overlay" viewBox={`${bounds.minX} ${bounds.minZ} ${frameW} ${frameH}`} aria-hidden="true">
+              <PeerMarkers peers={peers} radius={4*frameW/Math.max(1,size.width)}/>
+            </svg>}
             <span className="field-atlas-player campus-map-player" style={{left:(player.x-bounds.minX)/frameW*100+"%",top:(player.z-bounds.minZ)/frameH*100+"%",display:player.x<bounds.minX||player.x>bounds.maxX||player.z<bounds.minZ||player.z>bounds.maxZ?"none":undefined}} title={t("You")}>
               <svg viewBox="0 0 20 20" style={{transform:`rotate(${180-player.heading*180/Math.PI}deg)`}}><path d="m10 2 7 15-7-3-7 3z" fill="#17698a" stroke="#fffaf0" strokeWidth="2"/></svg>
             </span>
@@ -126,10 +131,13 @@ export function CampusMap({player, progress, storyLocation, onPlace, onZone, onR
           <div className="field-atlas-mapkey"><span>{t("▲ You")}</span>{tab==="places" ? !district && <label><input type="checkbox" checked={questPins} onChange={e=>setQuestPins(e.target.checked)}/> {t("! Quest NPCs")}</label>
             : <span><b className="atlas-legend-new">!</b> {t("New")} <b className="atlas-legend-active">!</b> {t("Active")} <i/> {t("Turn in")}</span>}<b>↑ N</b>
             <button type="button" aria-label={zoomed?t("Zoom out"):t("Zoom in")} aria-pressed={zoomed} onClick={()=>setZoomed(!zoomed)}>{zoomed?"−":"+"}</button></div>
+
         </div>
         <div className="field-atlas-directory">
           <div className="field-atlas-tabs">{(["places","people"] as const).map(id=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}}>{id==="places"?t("Places"):t("Quest NPCs")}</button>)}</div>
           <input aria-label={t("Search destinations")} type="search" placeholder={tab==="places"?t("Find a place…"):t("Find a person or mission…")} value={query} onChange={e=>setQuery(e.target.value)}/>
+          {peers.length > 0 && <details className="atlas-peer-roster"><summary>{t('Nearby students')} · {peers.length}</summary>
+            <ul>{peers.map(peer=><li key={peer.id}>{peer.name}</li>)}</ul></details>}
           {tab==="places"&&<select className="atlas-district-select" aria-label={t("District")} value={district} onChange={e=>setDistrict(e.target.value)}>
             <option value="">{t("All districts")}</option>{districtGroups.map(g=><option key={g.name} value={g.name}>{t(g.name)}</option>)}
           </select>}

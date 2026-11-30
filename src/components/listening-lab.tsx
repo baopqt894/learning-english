@@ -8,7 +8,8 @@ import {Icon} from './icon';
 import './listening-lab.css';
 
 function Review({record}:{record:LabRecord}){
-  const {t}=useStudent();
+  const {t,settings}=useStudent();
+  const [playingId,setPlayingId]=useState<string|null>(null);
   const spoken=record.replies.every(r=>r.mode==='mic');
   return <article className="listening-review" onPlayCapture={event=>{
     for(const player of event.currentTarget.querySelectorAll('audio')) if(player!==event.target)player.pause();
@@ -16,10 +17,17 @@ function Review({record}:{record:LabRecord}){
     <h3>{t(spoken?'Speaking result':'Practice result')} · {roundScore(record.replies)}/100</h3>
     <p>{t('Score measures how closely the words match the recording.')}</p>
     {record.best!==undefined && <p>{t('Best spoken score')} · {record.best}/100</p>}
-    <ol>{record.replies.map(r=>{
+    <ol>{record.replies.map((r,index)=>{
       const q=listeningBank.find(line=>line.id===r.id)!;
-      return <li key={r.id}><strong lang="en">{q.line}</strong><p>{t(r.mode==='mic'?'Heard':'Written response')} · {r.text} · {wordScore(q.line,r.text)}/100</p>
-        <audio controls preload="none" aria-label={t('Listen again')} src={missionAudioPath(q.id)} /></li>;
+      const number=index+1;
+      return <li key={r.id} data-playing={playingId===r.id}>
+        <div className="listening-review-heading"><strong>{t('Sentence')} {number}</strong><span>{wordScore(q.line,r.text)}/100</span></div>
+        <p lang="en">{q.line}</p>
+        <p><small>{t(r.mode==='mic'?'Heard':'Written response')}</small> · <span lang="en">{r.text}</span></p>
+        <audio controls preload="none" aria-label={t('Listen again')+' · '+t('Sentence')+' '+number} src={missionAudioPath(q.id)}
+          onPlay={e=>{e.currentTarget.playbackRate=settings.pace==='slow'?.84:1;setPlayingId(r.id);}}
+          onPause={()=>setPlayingId(id=>id===r.id?null:id)} onEnded={()=>setPlayingId(id=>id===r.id?null:id)}/>
+      </li>;
     })}</ol>
   </article>;
 }

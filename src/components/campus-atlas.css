@@ -84,3 +84,10 @@
 
 .atlas-pin-caption{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 6px;border-radius:4px;color:#f9f6e8;background:#293f35;font:600 10px/1.1 system-ui;pointer-events:none}
 @media(max-width:620px){.atlas-pin-caption{display:none}.field-atlas-sheet[data-zoomed=true] .atlas-pin-caption{display:block}}
+
+.atlas-peers-overlay {position:absolute;inset:0;pointer-events:none;z-index:4}
+.atlas-peer-roster {margin:6px 0;color:#f4e7fc;font-size:.85rem}
+.atlas-peer-roster summary {cursor:pointer;padding:8px 2px;font-weight:650}
+.atlas-peer-roster summary::marker {color:#e3b9f5}
+.atlas-peer-roster li {display:inline-block;margin:0 12px 4px 0;overflow-wrap:anywhere}
+.atlas-peer-roster li::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#cf96e4;margin-right:5px}

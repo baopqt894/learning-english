@@ -834,3 +834,6 @@
 .campus-map-mode[data-area="feed-fish"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-fishpond.webp'); }
 .campus-map-mode[data-area="balance"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-training.webp'); }
 .campus-map-mode[data-area="rescue-ring"] { background-image: linear-gradient(#14261b24, #14261b55), url('/art/map-mode-pool.webp'); }
+
+.mini-peer-count {display:inline-flex;align-items:center;gap:3px;font-size:11px}
+.mini-caption .mini-peer-count svg {display:block;color:#eac7f2}

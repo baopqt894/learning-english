@@ -8,14 +8,19 @@ import {Icon} from './icon';
 import './campaign.css';
 import {MissionGuide} from './mission-guide';
 type Props={progress:Progress;nearby:boolean;saveAvailable:boolean;onClose:()=>void;onAccept:(id:string)=>void;onTravel:(where:StoryLocation)=>void;onAnswer:(chapter:string,word:string)=>boolean;onHint:(chapter:string)=>void;onRetry:(chapter:string)=>void;onFinish:(chapter:string,word:string)=>boolean;onPractical:(chapter:StoryChapter)=>void};
-export function CampaignTracker({state,onOpen,onTravel,nearby,proof}:{nearby:boolean;proof:boolean;state?:CampaignProgress;onOpen:()=>void;onTravel:(location:StoryLocation)=>void}){
+export function CampaignTracker({state,onOpen,onTravel,onPractical,nearby,proof}:{onPractical:(chapter:StoryChapter)=>void;nearby:boolean;proof:boolean;state?:CampaignProgress;onOpen:()=>void;onTravel:(location:StoryLocation)=>void}){
   const { t } = useStudent();
  const index=storyChapterIndex(state), chapter=STORY_CHAPTERS[index];
  const accepted = chapter && hasAcceptedStory(state,chapter);
  const solved = chapter && state && storySolved(state,chapter) && storyScore(state,chapter)>=80;
  const action = !nearby ? 'Walk to mission' : !accepted ? 'Accept mission' : solved ? (proof?'Turn in mission':'Go to the practical task') : 'Continue mission';
+ function followMission() {
+   if (chapter && !nearby) onTravel(chapter.location);
+   else if (chapter && accepted && solved && !proof) onPractical(chapter);
+   else onOpen();
+ }
  return <section className="quest-tracker story-tracker story-tracker-compact" aria-label={t("Story mission")}>
-   <button className="quest-heading" onClick={()=>chapter && !nearby ? onTravel(chapter.location) : onOpen()}>
+   <button className="quest-heading" onClick={followMission}>
      <Icon name={chapter?'book':'trophy'} size={18}/>
      <span><strong>{index===0&&!accepted?t('First mission'):chapter?t(chapter.title):t('Discovery Day is open!')}</strong><small>{chapter ? t(action)+' · '+t(chapter.place) : t('Story complete')}</small></span>
    </button>

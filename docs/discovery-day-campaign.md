@@ -137,3 +137,11 @@ Prompt dùng để tạo nền:
 Trong chương sân tập, A1 có ba điểm dừng, A2 có bốn và B1 có năm. Học sinh có lần lượt 18, 16 và 14 giây để đọc mỗi câu, tính từ khi nhân vật tới điểm dừng. Nhân vật chậm lại trước khi dừng và gập gối theo bước. Khi ngã hoặc hết giờ, em được thử lại. Sau khi qua hết cầu, mục **Xem lại câu trả lời** hiển thị từng câu tiếng Anh, đáp án và giải thích.
 
 Sảnh thi theo ngôn ngữ học sinh đã chọn. Với giao diện tiếng Việt, em thấy mã phòng, yêu cầu cấp, thời gian cho bài đọc, nghe và điền từ, cùng tiến độ về đích. Nếu trình duyệt chặn sao chép, em vẫn có thể gửi sáu ký tự trên màn hình. Phím Esc đóng hướng dẫn đang mở, rời sảnh hoặc rời bảng kết quả. Trong lúc đang đua, phím này mở hướng dẫn.
+
+### Thực hành, nghe lại và gặp bạn cùng lớp
+
+Khi đã giải đủ từ và tới đúng khu, nút **Đến chỗ thực hành** dưới tên nhân vật đưa học sinh vào bước thực hành của chương. Biểu tượng quyển sách bên cạnh vẫn mở nhật ký. Bài nghe đã nộp có một dòng cho mỗi câu, gồm câu mẫu, lời đáp, điểm và nút nghe lại. Bản ghi phát theo tốc độ học sinh đã chọn. Chọn câu khác sẽ tạm dừng câu đang phát.
+
+Học viên dùng bản đồ nhẹ và học viên dùng sân trường 3D nhìn thấy vị trí của nhau. Mở bản đồ để xem tên những bạn ở gần. Trong sân 3D, An có động tác riêng cho đi bộ và chạy. Khi dừng, nhân vật trở về dáng đứng.
+
+Trong phép đo WebGL trên Chrome ở khung nhìn 390 × 844, thêm sáu An và sáu Linh vào cùng khung cảnh cần ghi 1.151.760 byte vào bộ đệm, so với 6.910.560 byte trước khi dùng chung hình học. Cả 12 nhân vật đều xuất hiện. Số liệu đo riêng lúc thêm nhân vật mô phỏng, chưa đo FPS trên điện thoại thật.

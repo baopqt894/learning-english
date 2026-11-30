@@ -4,7 +4,7 @@ import { ACCOUNT_USERNAME, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Accoun
 import { defaultStudent, type StudentSettings } from './student-support.ts';
 import { freshProgress, restoreProgress } from './game.ts';
 import { restoreCampusPosition, type CampusPosition } from './campus-map.ts';
-import { MAX_VISIBLE_PEERS, PRESENCE_RADIUS, PRESENCE_TTL, type CampusPeer } from './campus-presence.ts';
+import { MAX_VISIBLE_PEERS, PRESENCE_RADIUS, PRESENCE_TTL, restorePresencePoint, type CampusPeer } from './campus-presence.ts';
 import { campusDatabase } from './mongodb.ts';
 
 export const ACCOUNT_COOKIE = 'campus_session';
@@ -198,7 +198,7 @@ let presenceIndex: Promise<string> | undefined;
 export async function nearbyCadets(cookie: string | undefined, value: unknown, now = Date.now()) {
   const session = cookieParts(cookie);
   if (!session) throw new AccountError('Please sign in.', 401);
-  const point = restoreCampusPosition(value);
+  const point = restorePresencePoint(value);
   if (value !== null && !point) throw new AccountError('Invalid campus position.');
   const collection = accounts();
   const written = await collection.updateOne({
@@ -227,6 +227,6 @@ export async function nearbyCadets(cookie: string | undefined, value: unknown, n
     { $match: { distance: { $lte: PRESENCE_RADIUS ** 2 } } },
     { $sort: { distance: 1, _id: 1 } },
     { $limit: MAX_VISIBLE_PEERS },
-    { $project: { _id: 0, id: '$_id', name: 1, avatar: 1, x: '$p.x', z: '$p.z', heading: '$p.heading' } },
+    { $project: { _id: 0, id: '$_id', name: 1, avatar: 1, x: '$p.x', z: '$p.z', heading: '$p.heading', gait: '$p.gait' } },
   ]).toArray();
 }

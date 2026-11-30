@@ -76,6 +76,7 @@ import { CampusActivities } from './campus-activities';
 import { ACTIVITIES, ACTIVITY_IDS, finishActivity, type ActivityId } from '@/lib/activities';
 import { Icon } from "./icon";
 import { NpcPortrait } from "./npc-portrait";
+import type { CampusPeer } from '@/lib/campus-presence';
 import { CampusMinimap } from "./campus-minimap";
 import { CampusLeaderboards } from "./campus-leaderboards";
 import { CampusMap, type AtlasDestination } from "./campus-map";
@@ -174,6 +175,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [storyOpen,setStoryOpen]=useState(false);
   const [positionTracker] = useState(() => campusPositionTracker(account));
   const { initialPosition } = positionTracker;
+  const [nearbyPeers,setNearbyPeers] = useState<CampusPeer[]>([]);
   const [playerPosition,setPlayerPosition]=useState({...(initialPosition ?? {x:0,z:6,heading:0}),route:[] as MapPoint[]});
   const [returnToStory,setReturnToStory]=useState(false);
   const campaign=progress.campaign||freshCampaign();
@@ -914,6 +916,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           <World
             ref={worldRef}
             onNavigationReady={onNavigationReady}
+            onPeers={setNearbyPeers}
             initialPosition={initialPosition}
             swimOpen={!!competitionView}
             competitionView={competitionView}
@@ -962,7 +965,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 </span>
                 <span className="player-journal" aria-hidden="true"><Icon name="book" size={16} /></span>
               </button>
-                <CampaignTracker proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
+                <CampaignTracker onPractical={practicalStory} proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
               <button ref={mobileHudTrigger} className="mobile-hud-toggle"
                 aria-expanded={mobileHudOpen} aria-controls="campus-hud-activities"
                 onClick={() => setMobileHudOpen(open => !open)}>
@@ -992,7 +995,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 <button className="hud-button" onClick={() => navigate("menu")} aria-label={t("Mở menu")} title={t("Menu")}><Icon name="menu" size={20} /></button>
               </div>
               {mapVisible && (
-                <CampusMinimap player={playerPosition} waypoint={atlasDestination} area={areaName} missionName={storyChapter?.place ?? (goal && PLACES[goal.place].english)} onOpen={()=>setAtlasOpen(true)}
+                <CampusMinimap peers={nearbyPeers} player={playerPosition} waypoint={atlasDestination} area={areaName} missionName={storyChapter?.place ?? (goal && PLACES[goal.place].english)} onOpen={()=>setAtlasOpen(true)}
                   target={playerPosition.route.at(-1) ?? (storyChapter ? storyPosition(storyChapter.location) : goal ? storyPosition(goal.place) : undefined)}/>
               )}
             </div>
@@ -1522,7 +1525,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
       {reviewOpen && <div className="modal-backdrop"><section className="learning-review" role="dialog" aria-modal="true" aria-labelledby="review-title" lang="en"><button className="modal-close icon-button" aria-label={t("Close review")} onClick={()=>setReviewOpen(false)}><Icon name="close" /></button><span className="review-book"><Icon name="book" size={28}/></span><h2 id="review-title">{t("Before your next adventure")}</h2><p>{lesson.question}</p><div className="review-choices">{lesson.choices.map((choice,i)=><button key={choice} aria-pressed={reviewChoice===i} onClick={()=>setReviewChoice(i)} className={reviewChoice===i ? i===lesson.answer ? "review-correct":"review-retry":""}>{choice}</button>)}</div>{reviewChoice!==null && <p className="review-explanation" role="status">{reviewChoice===lesson.answer ? `That’s right. ${lesson.tip}` : "Not quite. Think about the details you heard in the conversation, then try again."}</p>}<div className="review-takeaway"><strong>{t("Keep this phrase")}</strong><p>{lesson.pattern}</p></div><button className="primary-button full-width" disabled={reviewChoice!==lesson.answer} onClick={completeMission}>{t("Collect")} {quest.xp} {t("XP & continue")} <Icon name="arrow" size={18}/></button></section></div>}
 
       {rankingsOpen && <CampusLeaderboards avatar={progress.avatar} nickname={progress.name} onVenue={venue=>{setRankingsOpen(false);walkToRegistration(venue);}} flush={flush} onClose={()=>setRankingsOpen(false)}/>}
-      {atlasOpen && <CampusMap player={playerPosition} progress={progress} onSelect={setAtlasDestination}
+      {atlasOpen && <CampusMap peers={nearbyPeers} player={playerPosition} progress={progress} onSelect={setAtlasDestination}
         storyLocation={storyChapter?.location ?? goal?.place} onPlace={goTo} onZone={goToZone}
         onResident={id=>{
           setAtlasOpen(false);setMobileHudOpen(false);setStudyTravel(false);setLevelMissionTravel(null);

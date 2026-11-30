@@ -34,6 +34,17 @@ test('17 portable GLBs retain articulation, identity, LOD and independent scene 
     assert.equal(rig.group.userData.kind, asset.kind);
     assert.equal(rig.group.userData.source, 'tripo-h31');
     assert.notEqual(rig.head, clone.head);
+    if (asset.kind === 'cadet' || asset.kind === 'linh') {
+      const pool = new Map();
+      const first = createCampusCharacter(asset.kind, true, pool);
+      const second = createCampusCharacter(asset.kind, true, pool);
+      const meshOf = character => character.group.getObjectByProperty('isSkinnedMesh', true);
+      assert.equal(meshOf(first).geometry, meshOf(second).geometry);
+      assert.notEqual(meshOf(first).geometry, meshOf(rig).geometry);
+      assert.notEqual(meshOf(first).skeleton, meshOf(second).skeleton);
+      assert.notEqual(meshOf(first).material, meshOf(second).material);
+      assert.notEqual(first.head, second.head);
+    }
     if(asset.kind==='cadet'){
       const imported=gltf.animations.find(clip=>clip.name==='Mixamo_Standard_Walk');
       assert.ok(imported);
