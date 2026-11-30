@@ -971,7 +971,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
           />
         </div>
         {progress.name && !talking && !photoOpen && !physicalWork && !classStudy && !swimOpen && !placePractice && !exam?.equipment && (
-          <div className={`campus-hud${mapVisible ? " hud-has-map" : ""}`} inert={modalOpen}>
+          <div className={`campus-hud${mapVisible ? " hud-has-map" : ""}`} hidden={!!lab || !!exam} inert={modalOpen}>
             <div className="hud-left">
               <button className="player-badge" onClick={() => navigate("journey")} aria-label={t("Mở nhật ký và xem tiến độ")}>
                 <Cadet variant={progress.avatar} small />
