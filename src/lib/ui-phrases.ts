@@ -392,6 +392,7 @@ export const UI_PHRASES: ReadonlyArray<readonly [string, string]> = [
   ["Campus tools", "Công cụ khuôn viên"],
   ["Open camera", "Mở máy ảnh"],
   ["Camera", "Máy ảnh"],
+  ["Play on the lightweight map", "Vào chơi bằng bản đồ nhẹ"],
   ["Open campus map", "Mở bản đồ toàn trường"],
   ["Campus map", "Bản đồ toàn trường"],
   ["Open menu", "Mở menu"],

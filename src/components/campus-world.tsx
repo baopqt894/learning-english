@@ -183,6 +183,14 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const [mapMode, setMapMode] = useState(false);
   const mapPractice = useRef<ReturnType<typeof createMapPractice> | null>(null);
   const [charactersReady, setCharactersReady] = useState(false);
+  const [offerMap, setOfferMap] = useState(false);
+  function enterLightweightMap() {
+    mapOnly.current = true;
+    const canvas = preparedCanvas.current;
+    preparedCanvas.current = null;
+    canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    setCharactersReady(true);
+  }
   useEffect(() => {
     let active = true;
     const canvas = document.createElement('canvas');
@@ -190,9 +198,14 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     mapOnly.current = !context;
     preparedCanvas.current = context ? canvas : null;
     const ready = context ? preloadCampusCharacters() : Promise.resolve();
-    ready.then(() => { if (active) setCharactersReady(true); });
+    const timer = window.setTimeout(() => setOfferMap(true), 4000);
+    ready.then(() => {
+      window.clearTimeout(timer);
+      if (active) setCharactersReady(true);
+    });
     return () => {
       active = false;
+      window.clearTimeout(timer);
       if (preparedCanvas.current === canvas) {
         context?.getExtension('WEBGL_lose_context')?.loseContext();
         preparedCanvas.current = null;
@@ -1623,7 +1636,10 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         </button>
           : !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
       </div>}
-      {!charactersReady && <div className="world-fallback" role="status">{t('Preparing your campus…')}</div>}
+      {!charactersReady && <div className="world-fallback">
+        <span role="status">{t('Preparing your campus…')}</span>
+        {offerMap && <button className="outline-button" onClick={enterLightweightMap}>{t('Play on the lightweight map')}</button>}
+      </div>}
       <div className="world-labels" ref={labelsRef} inert={!!conversation || photoMode}>
         {DISTRICT_STATIONS.map(s=><button key={s.id} data-station={s.id} className="map-label district-world-label" onClick={()=>districtTravelRef.current(s.id)}>{s.title}<small>{t('Walk here to practise')}</small></button>)}
         {SPORTS_VENUE_IDS.map(id=><button key={id} className="map-label zone-world-label competition-world-label" data-competition={id} onClick={()=>actionRef.current.goToRegistration(id)}>{t(SPORTS_VENUES[id].name)}<small>{t('Walk to registration')}</small></button>)}
