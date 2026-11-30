@@ -1,4 +1,4 @@
-type WordsEvent = { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }>> };
+type WordsEvent = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> };
 type Recognizer = {
   lang: string;
   continuous: boolean;
@@ -20,7 +20,10 @@ export type MicPhase = 'idle' | 'starting' | 'listening' | 'checking';
 type Callbacks = {
   phase: (value: MicPhase) => void;
   words: (alternatives: string[]) => void;
-  error: (reason: string) => void;
+  error: (reason: string, partial?: string) => void;
+  // Repetition exercises may span pauses. Finish early if the whole prompt was recognised.
+  complete?: (words: string) => boolean;
+  preview?: (words: string) => void;
 };
 
 export const micMessages: Record<string, string> = {
@@ -48,6 +51,7 @@ export function createEnglishMicrophone() {
     let recognition: Recognizer;
     try { recognition = new Engine(); }
     catch { callbacks.error('start'); return; }
+    let alternatives: string[] = [];
     let live = true;
     let phase: MicPhase = 'starting';
     let timer: number;
@@ -63,17 +67,19 @@ export function createEnglishMicrophone() {
     function fail(reason: string) {
       if (!live) return;
       release();
-      callbacks.error(reason);
+      callbacks.error(reason, alternatives[0]);
     }
     function background() {
-      if (document.hidden && live) release();
+      if (!document.hidden || !live) return;
+      if (alternatives.length) fail('interrupted');
+      else release();
     }
     function deadline(ms: number) {
       clearTimeout(timer);
       timer = window.setTimeout(() => fail('timeout'), ms);
     }
     recognition.lang = 'en-US';
-    recognition.continuous = false;
+    recognition.continuous = !!callbacks.complete;
     recognition.interimResults = false;
     recognition.maxAlternatives = 3;
     recognition.onstart = () => {
@@ -82,21 +88,39 @@ export function createEnglishMicrophone() {
       callbacks.phase(phase);
       deadline(35000);
     };
-    recognition.onresult = event => {
+    function finish() {
       if (!live) return;
-      const alternatives = Array.from(event.results[event.resultIndex] ?? [], item => item.transcript.trim()).filter(Boolean);
-      if (!alternatives.length) { fail('no-speech'); return; }
+      if (!alternatives.length) { fail('end'); return; }
       release();
       callbacks.words(alternatives);
+    }
+    recognition.onresult = event => {
+      if (!live) return;
+      // The results list is cumulative. resultIndex marks the first change, not the full utterance.
+      const segments = Array.from(event.results)
+        .filter(segment => segment.isFinal !== false)
+        .map(segment => Array.from(segment, item => item.transcript.trim()).filter(Boolean))
+        .filter(segment => segment.length);
+      if (!segments.length) return;
+      const first = segments.map(segment => segment[0]);
+      alternatives = [first.join(' ')];
+      for (const [i, segment] of segments.entries()) {
+        for (const variant of segment.slice(1)) {
+          alternatives.push(first.map((word, index) => index === i ? variant : word).join(' '));
+        }
+      }
+      if (!callbacks.complete || alternatives.some(callbacks.complete)) { finish(); return; }
+      callbacks.preview?.(alternatives[0]);
     };
     recognition.onerror = event => fail(event.error);
-    recognition.onend = () => fail('end');
+    recognition.onend = finish;
     function stop() {
       if (phase === 'starting') { release(); return; }
       if (phase === 'checking') return;
       phase = 'checking';
       callbacks.phase(phase);
-      deadline(5000);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => alternatives.length ? finish() : fail('timeout'), 5000);
       try { recognition.stop(); } catch { fail('interrupted'); }
     }
     current = { cancel: release, stop };

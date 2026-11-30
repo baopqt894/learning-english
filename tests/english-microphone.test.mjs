@@ -71,3 +71,34 @@ test('finishing without a browser result times out and can be retried', t => {
   b.sessions[1].onresult(b.result('second try'));
   assert.deepEqual(b.words,[['second try']]);
 });
+
+test('a pause between clauses does not submit half of a repetition or duplicate earlier results', t => {
+  const b = browser(t), previews = [];
+  b.capture.start({phase:()=>{}, words:w=>b.words.push(w), error:e=>b.errors.push(e),
+    complete:text=>text==='It is windy. Look at the flag.', preview:text=>previews.push(text)});
+  const mic = b.sessions[0];
+  assert.equal(mic.continuous,true);
+  const first = [{transcript:'It is windy.'}];
+  mic.onresult({results:[first]});
+  assert.deepEqual(b.words,[]);
+  assert.deepEqual(previews,['It is windy.']);
+  mic.onresult({resultIndex:1,results:[first,[{transcript:'Look at a flag.'},{transcript:'Look at the flag.'}]]});
+  assert.deepEqual(b.words,[['It is windy. Look at a flag.','It is windy. Look at the flag.']]);
+  assert.ok(mic.aborted);
+});
+
+test('finish uses the final segments, while an interrupted take is available only as an editable draft', t => {
+  const b = browser(t);
+  const run=()=>b.capture.start({phase:()=>{}, complete:()=>false, words:w=>b.words.push(w),error:(e,s)=>b.errors.push([e,s])});
+  run();
+  b.sessions.at(-1).onresult(b.result('My first words'));
+  b.sessions.at(-1).onerror({error:'network'});
+  assert.deepEqual(b.errors,[['network','My first words']]);
+  assert.deepEqual(b.words,[]);
+  run();
+  const mic = b.sessions.at(-1);
+  mic.onresult(b.result('My second try'));
+  b.capture.stop();
+  mic.onend();
+  assert.deepEqual(b.words,[['My second try']]);
+});

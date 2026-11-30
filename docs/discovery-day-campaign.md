@@ -210,3 +210,9 @@ Trong **Bảng xếp hạng**, mở mục thời gian đua, chọn môn và đ�
 Khi đã về đích, chọn **Xem lại câu trả lời**. Nếu có lượt sai hoặc hết giờ, mục **Lượt cần ôn** hiện trước. Chọn **Tất cả lượt** để xem cả câu trả lời đúng và lần thử lại theo thứ tự. Với bài điền từ, em có thể so sánh từ mình gõ với đáp án. Từ đã gõ được giữ riêng trong tab hiện tại cho cuộc đua đó.
 
 Với bài nghe, phát lại đoạn ghi âm rồi chọn **Đọc lời thoại** để đối chiếu. Khi đóng mục ôn hoặc mở một đoạn khác, âm thanh đang phát sẽ dừng.
+
+### Nghe và nói lại ở bàn tai nghe
+
+Sau khi nghe mẫu, chọn **Dùng mic**. Với một câu dài, học sinh có thể ngắt hơi và đọc tiếp. Màn hình hiện phần đã nghe. Khi đọc đủ câu mẫu, game tự kiểm tra. Học sinh cũng có thể bấm **Nói xong** để nộp phần đã đọc và xem điểm theo số từ khớp. Chẳng hạn, “four centimetres” và “4 cm” được tính như nhau.
+
+Nếu micro bị từ chối, ô nhập mở để học sinh tiếp tục. Nếu kết nối ngắt sau vài từ, học sinh có thể sửa phần đã nghe rồi nộp bằng bàn phím. Khi đã có nội dung đang gõ, học sinh tự chọn giữ nội dung ấy hay dùng phần đã nói. Kết quả ghi rõ cách trả lời từng câu. Thành tích nói chỉ ghi nhận lượt có đủ bốn câu trả lời bằng micro.
