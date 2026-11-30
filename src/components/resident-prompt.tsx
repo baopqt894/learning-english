@@ -76,27 +76,27 @@ export function ResidentPrompt({ resident, open, status, onOpen, onClose, onVoic
     const action = reporting ? 'Turn in mission' : !status ? 'Accept mission'
       : status === 'active' ? 'Continue mission' : 'Talk';
     return <button type="button" className="resident-open" data-mission-state={status ?? 'new'}
-      aria-label={`${action} · ${name} · ${t(mission.title)}`} onClick={onOpen}>
+      aria-label={`${t(action)} · ${name} · ${t(mission.title)}`} onClick={onOpen}>
       {reporting || !status ? <b className="resident-quest-sign" aria-hidden="true">!</b>
         : <Icon name={status === 'active' ? 'clock' : 'chat'} size={20}/>}
-      <span><strong lang="en">{t(action)}</strong><small>{name} · {t(mission.title)}</small></span>
+      <span><strong>{t(action)}</strong><small>{name} · {t(mission.title)}</small></span>
       <kbd>E</kbd><Icon name="chevron" size={16}/>
     </button>;
   }
 
-  return <aside className="resident-card" aria-label={`Trò chuyện với ${name}`}>
+  return <aside className="resident-card" aria-label={t('Talk to')+' '+name}>
     <div className="resident-card-heading">
-      <span><strong>{name}</strong><small>{resident.role}</small></span>
+      <span><strong>{name}</strong><small>{t(resident.role)}</small></span>
       <button type="button" className="resident-close" ref={closeButton} onClick={onClose} aria-label={t("Đóng trò chuyện")}><Icon name="close" size={19}/></button>
     </div>
     <div className="resident-mission-heading">
-      <h3 lang="en">{t(mission.title)}</h3>
+      <h3>{t(mission.title)}</h3>
       <span>{reporting ? t('Báo cáo') : status === 'active' ? t('Đang làm') : status === 'complete' && !review ? t('Đã hoàn thành') : `${step + 1}/2`}</span>
     </div>
     {dialogue || status === 'active' ? <>
       <blockquote lang="en">{prompt}</blockquote>
-      {translation && <p>{meaning}</p>}
-      {audioStatus && <p role="status">{audioStatus}</p>}
+      {translation && <p lang="vi">{meaning}</p>}
+      {audioStatus && <p role="status">{t(audioStatus)}</p>}
       <div className="resident-actions">
         <button type="button" onClick={listen}><Icon name="sound" size={17}/> {t("Nghe")}</button>
         <button type="button" aria-expanded={translation} onClick={() => {if (!translation) remember({en:prompt,vi:meaning});setTranslation(!translation);}}>
@@ -111,7 +111,7 @@ export function ResidentPrompt({ resident, open, status, onOpen, onClose, onVoic
       </div>
       {answer && <p className="resident-feedback" role="status">{correct ? t('Đúng rồi.') : t('Thử lại. Câu trả lời cần khớp với lời của nhân vật.')}</p>}
       {correct && <button type="button" className="resident-primary" onClick={next}>
-        {reporting ? `Nhận ${mission.xp} XP` : step === 0 ? t('Tiếp tục') : review ? t('Kết thúc ôn tập') : t('Nhận nhiệm vụ')}
+        {reporting ? t('Collect')+' '+mission.xp+' XP' : step === 0 ? t('Tiếp tục') : review ? t('Kết thúc ôn tập') : t('Nhận nhiệm vụ')}
       </button>}
     </>}
     {status === 'active' && <>

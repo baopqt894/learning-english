@@ -23,7 +23,7 @@ import { createFieldworkScene } from "@/lib/fieldwork-scene";
 import { DORMITORY_B } from "@/lib/dormitory-layout";
 import { applyWork, freshFieldwork, nextWorkTask, WORK_STATIONS, type Fieldwork, type WorkKind, type Tool, type WorkFrame } from "@/lib/fieldwork";
 import { ResidentPrompt } from "./resident-prompt";
-import { CAMPUS_RESIDENTS, residentApproaches, residentMeetingPoint, type CampusResident } from "@/lib/campus-residents";
+import { CAMPUS_RESIDENTS, RESIDENT_TALK_RADIUS, nearbyMapResident, residentApproaches, residentMeetingPoint, type CampusResident } from "@/lib/campus-residents";
 import type { ResidentKind, ResidentMissionProgress } from '@/lib/resident-missions';
 import { animateCharacter, setRunningGrip, updateCharacterDetail } from "@/lib/campus-character";
 import {fieldworkMotion, loadAnMotion, playAnMotion} from '@/lib/an-game-motion';
@@ -43,7 +43,7 @@ import { createCampusPeerScene } from '@/lib/campus-peer-scene';
 import { createCompanionFollower } from '@/lib/companion-scene';
 import type { CompanionSpecies } from '@/lib/campus-companion';
 import { createCampusWorldLabels } from "@/lib/campus-world-labels";
-import { PLACES, type Place } from "@/lib/game";
+import { PLACES, nearbyConversationPlace, type Place } from "@/lib/game";
 import { PHOTO_LIGHTS, photoCrop, type PhotoAdjustment, type PhotoCapture, type PhotoFormat, type PhotoLight } from "@/lib/campus-photo";
 import {
   EXPANSION_BUILDINGS, MAP_BOUNDS, STUDY_POSITION,
@@ -84,7 +84,7 @@ export type WorldHandle = {
   capturePhoto: (format: PhotoFormat) => Promise<PhotoCapture | null>;
 };
 type Props = {
-  onNavigationReady: (world: WorldHandle | null) => void;
+  onNavigationReady: (world: WorldHandle | null, has3D?: boolean) => void;
   initialPosition?: CampusPosition;
   onPeers: (peers:CampusPeer[]) => void;
   pets?:PetCare;
@@ -278,24 +278,25 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       window.addEventListener('blur', practice.cancel);
       document.addEventListener('visibilitychange', onVisibility);
       let visitor: CampusResident | null = null;
+      let speakingWithResident = false;
+      let nearbyPlace: Place | null = null;
       let desk: SportsVenueId | undefined;
-      const arrive = (point: MapPoint, place: Place | null = null, resident: CampusResident | null = null) => {
-        current = {x:point.x,z:point.z,heading:0};
+      const arrive = (point: MapPoint, place?: Place, resident?: CampusResident, heading = 0) => {
+        current = {x:point.x,z:point.z,heading};
         practice.arrive(point);
-        visitor = resident;
         desk = nearbySportsVenue(point.x, point.z);
+        nearbyPlace = resident ? null : place ?? nearbyConversationPlace(point);
+        const atStation = DISTRICT_STATIONS.some(s => Math.hypot(point.x-s.x,point.z-s.z)<1.15);
+        const atLearningDesk = nearbyListeningStation(point) || nearbyExamStation(point) || nearbyEquipment(point) || nearReadingTable(point);
+        visitor = resident ?? (nearbyPlace || desk || atStation || atLearningDesk ? null : nearbyMapResident(point));
+        speakingWithResident = false;
         setTalkingResident(null);
-        setNearResident(resident);
-        callbacks.current.onNear(place);
-        callbacks.current.onMove?.(point.x, point.z, 0, []);
+        setNearResident(visitor);
+        callbacks.current.onNear(nearbyPlace);
+        callbacks.current.onMove?.(point.x, point.z, heading, []);
         callbacks.current.onAreaChange?.(campusAreaName(point));
       };
-      if (initialPosition) {
-        practice.arrive(initialPosition);
-        desk = nearbySportsVenue(initialPosition.x,initialPosition.z);
-        callbacks.current.onMove?.(initialPosition.x,initialPosition.z,initialPosition.heading,[]);
-        callbacks.current.onAreaChange?.(campusAreaName(initialPosition));
-      }
+      arrive(current, undefined, undefined, current.heading);
       actionRef.current.goToEquipment = name => {
         const bay=demonstrationBays.find(b=>b.name===name);
         if(bay) arrive(bay.approach);
@@ -310,7 +311,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       };
       actionRef.current.goToResident = id => {
         const resident = CAMPUS_RESIDENTS.find(person => person.kind === id);
-        if (resident) arrive(residentMeetingPoint(resident), null, resident);
+        if (resident) arrive(residentMeetingPoint(resident), undefined, resident);
       };
       actionRef.current.fieldworkAvailable = () => true;
       actionRef.current.goToWork = id => {
@@ -332,11 +333,37 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         callbacks.current.onCompetition?.(desk);
         return true;
       };
-      residentAction.current = { open: () => setTalkingResident(visitor), close: () => setTalkingResident(null), voice: () => {} };
+      residentAction.current = {
+        open: () => { speakingWithResident=!!visitor; setTalkingResident(visitor); },
+        close: () => { speakingWithResident=false; setTalkingResident(null); },
+        voice: () => {},
+      };
+      const interact = (event: KeyboardEvent) => {
+        const state=callbacks.current;
+        if (!state.enabled || state.conversation || state.workKind || state.swimOpen ||
+          event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (speakingWithResident) {
+          if (event.key==='Escape') { event.preventDefault(); residentAction.current.close(); }
+          return;
+        }
+        if (event.key.toLowerCase()!=='e' || (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest('input,textarea,select,[role="dialog"]')))) return;
+        if (visitor) residentAction.current.open();
+        else if (desk) actionRef.current.openRegistration();
+        else if (nearbyEquipment(current)) state.onInteract('equipment');
+        else if (nearbyListeningStation(current)) state.onInteract('listening');
+        else if (nearbyExamStation(current)) state.onInteract('computer');
+        else if (nearReadingTable(current)) state.onInteract('reading');
+        else if (nearbyPlace) state.onInteract();
+        else return;
+        event.preventDefault();
+      };
+      window.addEventListener('keydown',interact);
       onNavigationReady(actionRef.current);
       return () => {
         onNavigationReady(null);
         residentAction.current = { open: () => {}, close: () => {}, voice: () => {} };
+        window.removeEventListener('keydown',interact);
         window.removeEventListener('blur', practice.cancel);
         document.removeEventListener('visibilitychange', onVisibility);
         stopPresence();
@@ -1391,19 +1418,13 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         }
         lastMapUpdate = time;
       }
-      let current: Place | null = null;
-      for (const [id, place] of Object.entries(PLACES))
-        if (
-          Math.hypot(pos.x - place.position[0], pos.z - place.position[1]) <
-          2.15
-        )
-          current = id as Place;
+      const current = nearbyConversationPlace(pos);
       if (current !== nearest) {
         nearest = current;
         callbacks.current.onNear(current);
       }
       let closestResident: CampusResident | null = null;
-      let closestDistance = 2.35 ** 2;
+      let closestDistance = RESIDENT_TALK_RADIUS ** 2;
       const canMeet = canPractise && !districtNear && !districtActive && !current && !nearbySportsVenue(pos.x, pos.z);
       camera.updateWorldMatrix(true, false);
       residentView.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1512,7 +1533,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       renderFrame(time);
     });
 
-    onNavigationReady(actionRef.current);
+    onNavigationReady(actionRef.current, true);
     return () => {
       onNavigationReady(null);
       renderer.setAnimationLoop(null);

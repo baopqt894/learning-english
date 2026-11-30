@@ -64,6 +64,7 @@ import type { InvitedRace } from '@/lib/friends';
 import { COMPETITIONS } from '@/lib/competition-catalog';
 import { cadetLevel, completeChallenge } from '@/lib/challenge-xp';
 import { CHARACTER_PROFILES } from '@/lib/campus-character-profiles';
+import { CAMPUS_RESIDENTS, residentMeetingPoint } from '@/lib/campus-residents';
 import { RESIDENT_MISSIONS, matchResidentProof, startResidentMission, type ResidentKind, type ResidentProof } from '@/lib/resident-missions';
 import { drawQuestions, shuffled } from '@/lib/question-rotation';
 import type { DistrictStationId } from '@/lib/campus-districts-layout';
@@ -147,7 +148,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const { progress, saveProgress, saveAvailable, sync, flush, resolveConflict } = useProgress(account, onExpired);
   const {settings: deviceSettings, change: changeDevice} = useStudent();
   const settings = progress.student ?? deviceSettings;
-  const t = (text: string) => translate(settings.language, text);
+  const t = useCallback((text: string) => translate(settings.language, text), [settings.language]);
   const studentContext = useMemo(() => {
     function change(value: StudentSettings) {
       if (value.language !== deviceSettings.language) changeDevice({...deviceSettings, language:value.language});
@@ -265,6 +266,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [areaName, setAreaName] = useState("Khu trung tâm");
   const worldRef = useRef<WorldHandle>(null);
+  const [has3D,setHas3D] = useState(false);
   const navigation = useRef<WorldHandle | null>(null);
   const pendingWalk = useRef<StoryLocation | null>(null);
   const walkToMission = useCallback((location: StoryLocation) => {
@@ -274,7 +276,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (Object.hasOwn(PLACES,location)) world.goTo(location as Place);
     else world.goToZone(location as ZoneId);
   }, []);
-  const onNavigationReady = useCallback((world: WorldHandle | null) => {
+  const onNavigationReady = useCallback((world: WorldHandle | null, has3D=false) => {
+    setHas3D(has3D);
     navigation.current = world;
     if (world && pendingWalk.current) walkToMission(pendingWalk.current);
   }, [walkToMission]);
@@ -403,6 +406,15 @@ export function CampusGame({ account, onExpired, onLogout }: {
     }
   }
 
+  const reportResident = CAMPUS_RESIDENTS.find(r=>progress.residentMissions?.[r.kind]==='ready');
+  function walkToResident(id:ResidentKind) {
+    const resident=CAMPUS_RESIDENTS.find(r=>r.kind===id);
+    if (!resident) return;
+    setAtlasOpen(false);setMobileHudOpen(false);setStudyTravel(false);setLevelMissionTravel(null);
+    setAtlasDestination({...residentMeetingPoint(resident),name:CHARACTER_PROFILES[id].name});
+    requestAnimationFrame(()=>worldRef.current?.goToResident(id));
+  }
+
   function claimResidentMission(id: ResidentKind) {
     if (progress.residentMissions?.[id] !== 'ready') return;
     const residentMissions = { ...progress.residentMissions };
@@ -414,8 +426,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
     const id = matchResidentProof(base.residentMissions, proof);
     const updated = id ? { ...base, residentMissions: { ...base.residentMissions, [id]: 'ready' as const } } : base;
     saveReward(updated);
-    if (id) setNotice(`Quay lại gặp ${CHARACTER_PROFILES[id].name} để báo cáo.`);
-  }, [saveReward]);
+    if (id) setNotice(t("Report to")+" "+CHARACTER_PROFILES[id].name);
+  }, [saveReward,t]);
 
   function openListeningLab() {
     const position=worldRef.current?.currentPosition();
@@ -639,7 +651,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
     setSportsJournal(null);
     setMobileHudOpen(false);
     setAtlasOpen(false);
-    setNotice(`Follow the path to the ${SPORTS_VENUES[venue].name} desk. Press E or tap Register when you arrive.`);
+    const destination=SPORTS_VENUES[venue];
+    setAtlasDestination({...destination.approach,name:destination.name});
+    setNotice(t(destination.name)+' · '+t('Register when you reach the desk.'));
     requestAnimationFrame(()=>worldRef.current?.goToRegistration(venue));
   };
   const room = nearbyWorkshop(playerPosition);
@@ -660,7 +674,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     stopSpeech();
     requestAnimationFrame(()=>worldRef.current?.goToZone(zoneId));
     setNotice(
-      zoneId === 'language' ? t('Walk to a headset, then listen and repeat.') : zoneId === 'computer' ? t("Walk to a computer, then use it to take an English test.") : WORKSHOPS.some(b => b.kind === zoneId) ? t("Follow the path inside and start the lesson.") : zoneId === "garden" ? "Walk through the pavilion door, then read at the table." : `Walking to ${zone.english}. ${['livestock','training','swimming','fish-pond'].includes(zone.id)?'Use the marked practice spots to interact.':'Open Cadet activities to practise school tasks.'}`,
+      zoneId === 'language' ? t('Walk to a headset, then listen and repeat.') : zoneId === 'computer' ? t("Walk to a computer, then use it to take an English test.") : WORKSHOPS.some(b => b.kind === zoneId) ? t("Follow the path inside and start the lesson.") : zoneId === "garden" ? t("Walk through the pavilion door, then read at the table.") : t('Walk to')+' '+t(zone.english)+(['livestock','training','fish-pond'].includes(zone.id)?' · '+t('Use the marked practice stations.'):''),
     );
   };
 
@@ -973,6 +987,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 <span className="player-journal" aria-hidden="true"><Icon name="book" size={16} /></span>
               </button>
                 <CampaignTracker onPractical={practicalStory} proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
+              {reportResident && <button className="resident-report-link" onClick={()=>walkToResident(reportResident.kind)}>
+                <Icon name="flag" size={16}/>{t('Report to')} {CHARACTER_PROFILES[reportResident.kind].name}
+              </button>}
               <button ref={mobileHudTrigger} className="mobile-hud-toggle"
                 aria-expanded={mobileHudOpen} aria-controls="campus-hud-activities"
                 onClick={() => setMobileHudOpen(open => !open)}>
@@ -997,7 +1014,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
             <div className="hud-right">
               <div className="hud-actions" aria-label={t("Công cụ khuôn viên")}>
                 <FriendsButton muted={modalOpen} onOpen={() => setFriendsOpen(true)}/>
-                <button className="hud-button photo-launch" ref={photoTrigger} onClick={openPhoto} aria-label={t("Mở máy ảnh")} title={t("Máy ảnh")}><Icon name="camera" size={20} /></button>
+                {has3D && <button className="hud-button photo-launch" ref={photoTrigger} onClick={openPhoto} aria-label={t("Mở máy ảnh")} title={t("Máy ảnh")}><Icon name="camera" size={20} /></button>}
                 <button className="hud-button" onClick={() => setAtlasOpen(true)} aria-label={t("Mở bản đồ toàn trường")} title={t("Bản đồ toàn trường")}><Icon name="map" size={20} /></button>
                 <button className="hud-button" onClick={() => navigate("menu")} aria-label={t("Mở menu")} title={t("Menu")}><Icon name="menu" size={20} /></button>
               </div>
@@ -1051,11 +1068,11 @@ export function CampusGame({ account, onExpired, onLogout }: {
                 <kbd>E</kbd><Icon name="chat" size={19} /> {t(storyAction)} · {PLACES[near].npc}
               </button>
             )}
-            <div className="camera-tools" aria-label={t("Camera")}>
-              <button className="hud-button" onClick={() => worldRef.current?.zoom(0.15)} aria-label="Phóng to cảnh" title={t("Phóng to")}><Icon name="plus" size={18} /></button>
-              <button className="hud-button" onClick={() => worldRef.current?.zoom(-0.15)} aria-label="Thu nhỏ cảnh" title={t("Thu nhỏ")}><Icon name="minus" size={18} /></button>
+            {has3D && <div className="camera-tools" aria-label={t("Camera")}>
+              <button className="hud-button" onClick={() => worldRef.current?.zoom(0.15)} aria-label={t("Phóng to cảnh")} title={t("Phóng to")}><Icon name="plus" size={18} /></button>
+              <button className="hud-button" onClick={() => worldRef.current?.zoom(-0.15)} aria-label={t("Thu nhỏ cảnh")} title={t("Thu nhỏ")}><Icon name="minus" size={18} /></button>
               <button className="hud-button" onClick={() => worldRef.current?.recenter()} aria-label={t("Đặt lại camera")} title={t("Đặt lại camera")}><Icon name="target" size={18} /></button>
-            </div>
+            </div>}
             <p className="travel-notice" role="status">{t(notice)}</p>
           </div>
         )}
@@ -1167,13 +1184,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
         onFinish={(chapter,word)=>{const next=finishStory(campaign,chapter,word,storyNearby,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported});if(next===campaign)return false;saveProgress({...progress,campaign:next});return true;}}/>}
       {activityOpen&&<CampusActivities onStudy={setClassStudy} onFieldwork={prepareFieldwork} inClassroom={atClassroom} onStudyTravel={()=>{closeActivities();setLevelMissionTravel(null);setStudyTravel(true);goToZone('classrooms');}}
         level={level.level} onLevelMission={startLevelMission} quizHistory={quizHistory}
-        onWalkToResident={id=>{
-          closeActivities();
-          setMobileHudOpen(false);
-          setStudyTravel(false);
-          setLevelMissionTravel(null);
-          requestAnimationFrame(()=>worldRef.current?.goToResident(id));
-        }}
+        onWalkToResident={id=>{closeActivities();walkToResident(id);}}
         onWalkToBeam={()=>{
           closeActivities();
           setMobileHudOpen(false);
@@ -1201,9 +1212,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
               <button onClick={() => navigate("teacher")}><Icon name="school" /> {t("Góc giáo viên")}</button>
               <Link href="/character-study" className="character-study-link"><Icon name="users" /> {t("Dàn nhân vật 3D")}</Link>
               <button onClick={() => { setTab("explore"); setArtGallery(true); }}><Icon name="image" /> {t("Bộ sưu tập hình ảnh")}</button>
-              <button onClick={() => { navigate("explore"); setMobileHudOpen(false); worldRef.current?.overview(); }}><Icon name="compass" /> {t("Xem toàn cảnh 3D")}</button>
+              <button onClick={() => { navigate("explore"); setMobileHudOpen(false); if(has3D) worldRef.current?.overview(); else setAtlasOpen(true); }}><Icon name="compass" /> {t(has3D?"Xem toàn cảnh 3D":"Campus atlas")}</button>
               <button className="minimap-setting" onClick={() => setMapVisible(!mapVisible)} aria-pressed={mapVisible}><Icon name="map" /> {t("Bản đồ nhỏ")} <span>{mapVisible ? t("Bật") : t("Tắt")}</span></button>
-              <button onClick={() => setHighQuality((quality) => !quality)}><Icon name="leaf" /> {t("Đồ họa")} <span>{highQuality ? t("Chi tiết") : t("Nhẹ")}</span></button>
+              {has3D && <button onClick={() => setHighQuality((quality) => !quality)}><Icon name="leaf" /> {t("Đồ họa")} <span>{highQuality ? t("Chi tiết") : t("Nhẹ")}</span></button>}
               <button onClick={toggleFullscreen}><Icon name="fullscreen" /> {fullscreen ? t("Thoát toàn màn hình") : t("Bật toàn màn hình")}</button>
             </div>
             </details>
@@ -1534,13 +1545,10 @@ export function CampusGame({ account, onExpired, onLogout }: {
       {rankingsOpen && <CampusLeaderboards avatar={progress.avatar} nickname={progress.name} onVenue={venue=>{setRankingsOpen(false);walkToRegistration(venue);}} flush={flush} onClose={()=>setRankingsOpen(false)}/>}
       {atlasOpen && <CampusMap peers={nearbyPeers} player={playerPosition} progress={progress} onSelect={setAtlasDestination}
         storyLocation={storyChapter?.location ?? goal?.place} onPlace={goTo} onZone={goToZone}
-        onResident={id=>{
-          setAtlasOpen(false);setMobileHudOpen(false);setStudyTravel(false);setLevelMissionTravel(null);
-          requestAnimationFrame(()=>worldRef.current?.goToResident(id));
-        }}
-        onClose={()=>setAtlasOpen(false)} onOverview={()=>{
+        onResident={walkToResident}
+        onClose={()=>setAtlasOpen(false)} onOverview={has3D?()=>{
           setAtlasOpen(false);setMobileHudOpen(false);worldRef.current?.overview();
-        }}/>}
+        }:undefined}/>}
 
       {artGallery && (
         <div className="modal-backdrop gallery-backdrop">

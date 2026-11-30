@@ -837,3 +837,9 @@
 
 .mini-peer-count {display:inline-flex;align-items:center;gap:3px;font-size:11px}
 .mini-caption .mini-peer-count svg {display:block;color:#eac7f2}
+
+.campus-hud .resident-report-link {
+  display:flex; align-items:center; gap:8px; align-self:flex-start; min-height:44px; max-width:100%;
+  padding:6px 12px; border:1px solid #e1bd77; border-radius:8px;
+  background:#2c4639; color:#ffe6a6; font-weight:650; text-align:start;
+}

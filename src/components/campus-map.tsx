@@ -1,5 +1,6 @@
 "use client";
 import { useStudent } from './student-support';
+import { translate } from '@/lib/student-support';
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { CAMPUS_RESIDENTS, residentMeetingPoint } from "@/lib/campus-residents";
@@ -37,9 +38,9 @@ function PinSymbol({entry}: {entry:Entry}) {
 export function CampusMap({peers, player, progress, storyLocation, onPlace, onZone, onResident, onClose, onOverview, onSelect}:{
   peers:readonly CampusPeer[];
   player:MapPoint & {heading:number;route:MapPoint[]}; progress:Progress;storyLocation?:string;
-  onPlace:(id:Place)=>void;onZone:(id:ZoneId)=>void;onResident:(id:ResidentKind)=>void;onClose:()=>void;onOverview:()=>void;onSelect:(destination:AtlasDestination)=>void;
+  onPlace:(id:Place)=>void;onZone:(id:ZoneId)=>void;onResident:(id:ResidentKind)=>void;onClose:()=>void;onOverview?:()=>void;onSelect:(destination:AtlasDestination)=>void;
 }) {
-  const { t } = useStudent();
+  const { t, settings } = useStudent();
   const [tab,setTab] = useState<"places"|"people">("places");
   const [zoomed,setZoomed] = useState(false);
   const [district,setDistrict]=useState("");
@@ -65,9 +66,9 @@ export function CampusMap({peers, player, progress, storyLocation, onPlace, onZo
     ...EXPLORATION_ZONES.map(z=>({...z,symbol:placeSymbols[z.id],name:z.english,detail:z.name,status:z.id===storyLocation?"Story mission":"",walk:()=>onZone(z.id)})),
     ...(Object.keys(PLACES) as Place[]).map(id=>{
       const p=PLACES[id];
-      return {id,symbol:placeSymbols[id],x:p.position[0],z:p.position[1],name:p.english,detail:p.name+" · "+p.npc,status:id===storyLocation?"Story mission":"",walk:()=>onPlace(id)};
+      return {id,symbol:placeSymbols[id],x:p.position[0],z:p.position[1],name:p.english,detail:p.npc,status:id===storyLocation?"Story mission":"",walk:()=>onPlace(id)};
     }),
-  ].sort((a,b)=>Number(!!b.status)-Number(!!a.status)||a.name.localeCompare(b.name));
+  ].sort((a,b)=>Number(!!b.status)-Number(!!a.status)||t(a.name).localeCompare(t(b.name),settings.language));
   const quest=QUESTS[progress.active];
   const goal=progress.completed.includes(progress.active) ? undefined : nextGoal(progress);
   const reportPlace=!goal && !progress.completed.includes(progress.active) ? quest.goals.at(-1)?.place : undefined;
@@ -80,8 +81,15 @@ export function CampusMap({peers, player, progress, storyLocation, onPlace, onZo
   }), ...(Object.keys(PLACES) as Place[]).map(id=>{
     const p=PLACES[id], current=goal?.place===id;
     return {id,person:true,symbol:"chat",name:p.npc,detail:current?goal.label:id===reportPlace?quest.title:p.english,keywords:p.role,x:p.position[0],z:p.position[1],status:id===reportPlace?"Report back":current?"Story mission":"Conversation",walk:()=>onPlace(id)};
-  })].sort((a,b)=>statusOrder.indexOf(a.status)-statusOrder.indexOf(b.status)||a.name.localeCompare(b.name));
-  const visible=(tab==="places"?places:people).filter(e=>(tab!=="places"||!district||districtOf(e.id).name===district)&&(showCompleted||e.status!=="Completed")&&searchable([e.name,e.detail,e.status,e.keywords,t(e.name),t(e.status)].join(" ")).includes(searchable(query.trim())));
+  })].sort((a,b)=>statusOrder.indexOf(a.status)-statusOrder.indexOf(b.status)||t(a.name).localeCompare(t(b.name),settings.language));
+  const terms=searchable(query.trim()).split(/\s+/).filter(Boolean);
+  function matches(entry:Entry) {
+    if (!terms.length) return true;
+    const words=[entry.name,entry.detail,entry.status,entry.keywords ?? ''];
+    const text=searchable(words.flatMap(word=>[translate('en',word),translate('vi',word)]).join(' '));
+    return terms.every(term=>text.includes(term));
+  }
+  const visible=(tab==="places"?places:people).filter(e=>(tab!=="places"||!district||districtOf(e.id).name===district)&&(showCompleted||e.status!=="Completed")&&matches(e));
   const overlay=tab==="places" && questPins && !district && !query.trim()
     ? people.filter(e=>["Report back","Story mission","New mission","In progress"].includes(e.status)) : [];
   const focused=tab==='places'&&district ? places.filter(e=>districtOf(e.id).name===district) : [];
@@ -108,7 +116,7 @@ export function CampusMap({peers, player, progress, storyLocation, onPlace, onZo
         <div className="field-atlas-sheet" data-zoomed={zoomed}>
           <div className="atlas-map-scroll">
           <div ref={sheet} className="campus-map-large field-atlas-map" style={{aspectRatio:`${width}/${height}`}}>
-            <svg viewBox={`${bounds.minX} ${bounds.minZ} ${frameW} ${frameH}`} aria-label="Campus terrain">
+            <svg viewBox={`${bounds.minX} ${bounds.minZ} ${frameW} ${frameH}`} aria-label={t("Campus terrain")}>
               <CampusTerrain/>
               {player.route.length>0&&<polyline points={[player,...player.route].map(p=>p.x+","+p.z).join(" ")} fill="none" stroke="#346f6a" strokeWidth="1" strokeDasharray="1.2 1.5"/>}
             </svg>
@@ -118,8 +126,8 @@ export function CampusMap({peers, player, progress, storyLocation, onPlace, onZo
             </svg>
             {pins.map(({entry:e,x,y})=><button key={(e.person?"npc-":"zone-")+e.id} className="field-atlas-pin" data-status={e.status}
               data-district={e.person?undefined:districtOf(e.id).name} data-zone={e.person?undefined:e.id} data-npc={e.person?e.id:undefined}
-              style={{left:x/size.width*100+"%",top:y/size.height*100+"%"}} onClick={()=>travel(e)} aria-label={`Walk to ${e.name}${e.status?" · "+e.status:""}`}
-              title={[e.name,e.status||e.detail].join(" · ")}><PinSymbol entry={e}/>{focused.length>0&&<span className="atlas-pin-caption">{t(e.name)}</span>}</button>)}
+              style={{left:x/size.width*100+"%",top:y/size.height*100+"%"}} onClick={()=>travel(e)} aria-label={[t("Walk to")+" "+t(e.name),t(e.status)].filter(Boolean).join(" · ")}
+              title={[t(e.name),t(e.status||e.detail)].join(" · ")}><PinSymbol entry={e}/>{focused.length>0&&<span className="atlas-pin-caption">{t(e.name)}</span>}</button>)}
             {peers.length > 0 && <svg className="atlas-peers-overlay" viewBox={`${bounds.minX} ${bounds.minZ} ${frameW} ${frameH}`} aria-hidden="true">
               <PeerMarkers peers={peers} radius={4*frameW/Math.max(1,size.width)}/>
             </svg>}
@@ -143,12 +151,12 @@ export function CampusMap({peers, player, progress, storyLocation, onPlace, onZo
           </select>}
           {tab==="people"&&<label className="atlas-show-done"><input type="checkbox" checked={showCompleted} onChange={e=>setShowCompleted(e.target.checked)}/> {t("Show completed missions")}</label>}
           <nav aria-label={t("Destinations")}>{visible.map(e=><button key={e.id} onClick={()=>travel(e)}>
-            <span className="field-atlas-symbol" data-district={e.person?undefined:districtOf(e.id).name} data-status={e.status}><PinSymbol entry={e}/></span><span><strong>{t(e.name)}</strong>{(e.person || e.detail.includes(" · ")) && <small>{t(e.detail)}</small>}{e.status&&<em>{t(e.status)}</em>}</span><Icon name="arrow" size={15}/></button>)}
+            <span className="field-atlas-symbol" data-district={e.person?undefined:districtOf(e.id).name} data-status={e.status}><PinSymbol entry={e}/></span><span><strong>{t(e.name)}</strong>{(e.person || Object.hasOwn(PLACES,e.id)) && <small>{t(e.detail)}</small>}{e.status&&<em>{t(e.status)}</em>}</span><Icon name="arrow" size={15}/></button>)}
             {!visible.length&&<p role="status">{query?t("No matching destinations."):t("No unfinished missions.")}</p>}
           </nav>
         </div>
       </div>
-      <footer><button onClick={onOverview}><Icon name="compass" size={16}/> {t("3D overview")}</button></footer>
+      {onOverview && <footer><button onClick={onOverview}><Icon name="compass" size={16}/> {t("3D overview")}</button></footer>}
     </section>
   </div>;
 }

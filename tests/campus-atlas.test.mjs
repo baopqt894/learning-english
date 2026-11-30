@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMPUS_RESIDENTS, residentMeetingPoint } from '../src/lib/campus-residents.ts';
+import { CAMPUS_RESIDENTS, nearbyMapResident, residentMeetingPoint } from '../src/lib/campus-residents.ts';
 import { EXPLORATION_ZONES, findCampusPath } from '../src/lib/campus-map.ts';
 import { areaQuestions } from '../src/lib/campus-question-bank.ts';
-import { PLACES } from '../src/lib/game.ts';
+import { nearbyConversationPlace, PLACES } from '../src/lib/game.ts';
 import { PLACE_PRACTICE } from '../src/lib/place-practice.ts';
 import { RESIDENT_MISSIONS } from '../src/lib/resident-missions.ts';
 
@@ -52,4 +52,16 @@ test('area icons and nearby NPC quest pins stay individually tappable on a phone
         assert.ok(Math.hypot(pin.x-other.x,pin.y-other.y) >= diameter);
     }
   }
+});
+
+test('restored map positions identify the resident or conversation beside the student', () => {
+  for (const resident of CAMPUS_RESIDENTS) {
+    assert.equal(nearbyMapResident(residentMeetingPoint(resident))?.kind, resident.kind);
+  }
+  for (const [id, {position:[x,z]}] of Object.entries(PLACES)) {
+    assert.equal(nearbyConversationPlace({x,z:z+1}), id);
+  }
+  const unrelated={x:0,z:-90};
+  assert.equal(nearbyMapResident(unrelated),null);
+  assert.equal(nearbyConversationPlace(unrelated),null);
 });

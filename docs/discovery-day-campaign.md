@@ -153,3 +153,11 @@ Sau khi học sinh xác nhận lời đáp bằng mic hoặc nút **Kiểm tra**
 Nếu yêu cầu lưu gặp lỗi mạng hoặc máy chủ tạm thời, game giữ tiến độ đang chờ trên thiết bị và tự gửi lại. Khi hai thiết bị có thay đổi khác nhau, game dừng đồng bộ để học sinh chọn bản muốn giữ trong menu tài khoản.
 
 Kiểm tra trên Vercel với hai phiên Chrome cảm ứng giả lập: ở bản cũ, tải lại sau câu 2 đưa học sinh về câu 1 với bản ghi khác. Ở bản sửa, đăng nhập cùng tài khoản và ngồi bàn khác mở đúng câu 3 sau khi học sinh xác nhận và chuyển tiếp câu 2. Khi nộp bài, màn xem lại có đủ bốn lời đáp theo thứ tự. Trong một lượt thử riêng, trình duyệt giả lập hai phản hồi 503 cho thao tác lưu Hint. Lần gửi thứ ba ghi thành công và Hint còn nguyên sau khi tải lại. Khi phiên thứ hai đã thay đổi tiến độ, máy chủ trả về xung đột phiên bản và bản trên máy chủ được giữ nguyên.
+
+### Tìm người giao việc và quay lại báo cáo
+
+Trong **Bản đồ trường → Người giao nhiệm vụ**, học sinh có thể tìm bằng tên người, vai trò hoặc tên nhiệm vụ trong cả hai ngôn ngữ. Ví dụ, gõ **tung buoc qua cau** để tìm nhiệm vụ của thầy Hải, chạm vào tên thầy để di chuyển, rồi chọn **Nhận nhiệm vụ**. Lời thoại và câu trả lời trong bài tập vẫn dùng tiếng Anh.
+
+Sau khi làm xong việc, nút **Báo cáo với** dưới nhiệm vụ chính dẫn về người đã giao. Với nhiệm vụ của Nam, học sinh xác nhận đường tới phòng A1, trở về nói cho Nam biết kết quả và nhận 40 XP. Nhiệm vụ đã trả có thể tìm lại bằng tùy chọn hiển thị nhiệm vụ đã hoàn thành.
+
+Nếu quay lại ngay bên nhân vật trên bản đồ nhẹ, game dùng vị trí đã lưu để hiện lại thao tác nhận, tiếp tục hoặc trả nhiệm vụ. Có thể chạm nút hoặc nhấn **E** để trò chuyện, nhấn **Esc** để đóng. Ở chế độ này, mục bản đồ trong menu mở sơ đồ toàn trường. Sân 3D có thêm góc nhìn toàn cảnh.

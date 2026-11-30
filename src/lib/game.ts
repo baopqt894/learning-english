@@ -28,6 +28,16 @@ export const PLACES: Record<Place, { name: string; english: string; npc: string;
   canteen: { name: "Căng tin", english: "Canteen", npc: "Chú Hùng", role: "Nhân viên căng tin", color: "#b79039", position: [6, 1], greeting: "Hello! What would you like today? You have 30,000 dong to spend." },
 };
 
+const conversationPlaces = Object.keys(PLACES) as Place[];
+
+export function nearbyConversationPlace(point: {x:number;z:number}): Place | null {
+  for (const id of conversationPlaces) {
+    const [x,z] = PLACES[id].position;
+    if (Math.hypot(point.x-x,point.z-z) < 2.15) return id;
+  }
+  return null;
+}
+
 export const QUESTS: Quest[] = [
   { title: "01 · A new teammate", description: "Meet Minh in the courtyard. Practise introducing yourself to a teammate for English Discovery Day.", minutes: "2–3 min", xp: 50, badge: "Người bạn mới", goals: [
     { id: "intro", label: "Introduce yourself", hint: "Hi! My name is An. I'm a new student.", place: "courtyard" },
