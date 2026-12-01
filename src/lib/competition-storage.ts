@@ -1,4 +1,5 @@
-import { MongoServerError } from 'mongodb';
+import { MongoServerError, type Collection } from 'mongodb';
+import { createRoomChangeFeed } from './room-change-feed.ts';
 import { createCompetitionEngine, ROOM_IDLE_MS, RoomError, seatHash, type Room } from './competition-server.ts';
 import { campusDatabase } from './mongodb.ts';
 
@@ -157,36 +158,35 @@ export async function changeCompetitionRoom(input: Record<string, unknown>, acco
   throw new RoomError('Could not reserve a room code. Try again.', 503);
 }
 
-/** Read the shared MongoDB change stream without sending credentials or seat metadata to clients. */
+type RoomChange = { documentKey: { _id: string }; fullDocument?: RoomDocument | null; operationType: string };
+
+function collectionFeed(rooms: Collection<RoomDocument>) {
+  return createRoomChangeFeed<RoomChange>(
+    () => rooms.watch<RoomDocument, RoomChange>([
+      { $match: { operationType: { $in: ['update', 'replace', 'delete'] } } },
+    ], { fullDocument: 'updateLookup', maxAwaitTimeMS: 2000 }),
+    change => change.documentKey._id,
+  );
+}
+let roomFeed: ReturnType<typeof collectionFeed> | undefined;
+
+/** Deliver only the current view of the room and seat authorised for this connection. */
 export async function watchCompetitionRoom(
   code: string, token: string, accountId: string, signal: AbortSignal,
   onChange: (room: Room['view'] | null) => void,
 ) {
   const hash = seatHash(token), rooms = await roomsCollection();
-  if (signal.aborted) return;
-  const changes = rooms.watch([
-    { $match: { 'documentKey._id': code } },
-  ], { fullDocument: 'updateLookup', maxAwaitTimeMS: 2000 });
-  const close = () => { void changes.close().catch(() => {}); };
-  signal.addEventListener('abort', close, { once: true });
-  try {
-    for await (const change of changes) {
-      if (signal.aborted) return;
-      if (change.operationType === 'delete') { onChange(null); return; }
-      if (!('fullDocument' in change)) continue;
-      const stored = change.fullDocument;
-      if (!stored) { onChange(null); return; }
-      const seat = stored.state.tokens.find(([, tokenHash]) => tokenHash === hash)?.[0];
-      if (!seat || !stored.state.accountSeats.some(([id, owner]) => id === seat && owner === accountId)) {
-        onChange(null);
-        return;
-      }
-      onChange(stored.state.view);
+  roomFeed ??= collectionFeed(rooms);
+  await roomFeed(code, signal, change => {
+    const state = change.fullDocument?.state;
+    if (!state || change.operationType === 'delete') { onChange(null); return; }
+    const seat = state.tokens.find(([, tokenHash]) => tokenHash === hash)?.[0];
+    if (!seat || !state.accountSeats.some(([id, owner]) => id === seat && owner === accountId)) {
+      onChange(null);
+      return;
     }
-  } finally {
-    signal.removeEventListener('abort', close);
-    await changes.close();
-  }
+    onChange(state.view);
+  });
 }
 
 /** A room invitation may only point to an open lobby owned by its sender. */
