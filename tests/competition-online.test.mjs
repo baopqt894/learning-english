@@ -163,3 +163,30 @@ test('written race review resumes only for the same round and learner in this ta
     else delete globalThis.sessionStorage;
   }
 });
+
+test('independent lane commits preserve the game score and require the same account, seat and question', async () => {
+ const {planSeatAnswers}=await import('../src/lib/race-seat-answers.ts');
+ const rooms=new Map(),{roomAction:act}=createCompetitionEngine(rooms),time=1_800_000_000_000;
+ const seats=[act({action:'create',mode:'swimming'},time,'a')],code=seats[0].room.code;
+ for(const owner of ['b','c','d']){
+   const seat=act({action:'join',code},time,owner);
+   seats.push(seat);act({action:'ready',code,token:seat.token,ready:true},time,owner);
+ }
+ const room=act({action:'start',code,token:seats[0].token},time,'a').room;
+ const entries=seats.map((seat,i)=>({owner:'abcd'[i],arrived:time+3500,input:{
+   action:'answer',code,token:seat.token,questionIndex:0,roundId:room.round.id,
+   ...reply(raceQuestion(room,room.members[i]),i!==0),
+ }}));
+ const state=rooms.get(code),patch=planSeatAnswers(state,entries);
+ assert.equal(Object.keys(patch.append).length,4);
+ assert.equal(planSeatAnswers(state,[entries[0],entries[0]]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],owner:'b'}]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],arrived:time+100}]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],arrived:time+60000}]),undefined);
+ for(const [i,e] of entries.entries()){
+   assert.deepEqual(patch.match['state.view.members.'+i+'.answers.0'],{$exists:false});
+   const actual=act(e.input,e.arrived,e.owner).room.members[i].answers[0];
+   assert.deepEqual(patch.append['state.view.members.'+i+'.answers'],actual);
+ }
+ assert.equal(planSeatAnswers(state,entries),undefined);
+});

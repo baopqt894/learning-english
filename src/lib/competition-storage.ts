@@ -1,4 +1,6 @@
 import { MongoServerError } from 'mongodb';
+import { openedAt } from './competition-engine.ts';
+import { planSeatAnswers } from './race-seat-answers.ts';
 import { createRoomChangeFeed } from './room-change-feed.ts';
 import { createCompetitionEngine, ROOM_IDLE_MS, RoomError, seatHash, type Room } from './competition-server.ts';
 import { campusDatabase } from './mongodb.ts';
@@ -109,6 +111,28 @@ const answerQueues = new Map<string, AnswerSubmission[]>();
 async function commitAnswers(code: string, batch: AnswerSubmission[]) {
   batch.sort((a,b) => a.arrived-b.arrived);
   try {
+    const cached = recentRooms.get(code);
+    if (cached && cached.state.updated >= batch[0].arrived - 8000) {
+      const plan = planSeatAnswers(deserialize(cached.state),batch);
+      if (plan) {
+        const rooms = await roomsCollection();
+        // Compare each seat, credential and preceding answer, so a concurrent
+        // answer in another lane never forces a retry. The returned document
+        // contains every lane as actually committed, including concurrent writes.
+        const doc = await rooms.findOneAndUpdate(
+          { _id:code, expiresAt:{ $gt:new Date(batch[0].arrived) }, ...plan.match },
+          { $push: plan.append, $inc: { version:1, 'state.view.revision':batch.length },
+            $max: { ...plan.maximum, 'state.updated':plan.now, 'state.view.serverNow':plan.now,
+              expiresAt:new Date(plan.now + ROOM_IDLE_MS) } },
+          { returnDocument:'after' },
+        );
+        if (doc) {
+          remember(doc);
+          for (const entry of batch) entry.resolve({room:doc.state.view});
+          return;
+        }
+      }
+    }
     // Retry the entire group on a version conflict across Function instances.
     // Acknowledge each answer only after its authoritative state has committed.
     const outcomes = await updateRoom(code,batch[0].arrived,batch[0].owner,async(engine,now) => {
@@ -179,12 +203,19 @@ const roomFeed = createRoomChangeFeed<RoomDocument>(async versions => {
   return rooms.find({ $or: versions.map(({code,version}) => ({
     _id: code, version: { $gt: version },
   })) }).toArray();
+}, 350, doc => {
+  const room = doc.state.view;
+  if (room.phase !== 'racing' || room.round?.swimPacing !== 3 || room.members.some(m=>m.kind==='bot')) return 0;
+  // Between earned segments no human can submit yet. The animation uses
+  // the committed timestamps and needs no network refresh during that gap.
+  const next = Math.min(...room.members.filter(m=>m.finishedAt === null).map(m=>openedAt(m,room)));
+  return Math.min(Date.now()+750, room.round.startedAt + 3000 + next*1000);
 });
 
 /** Verify the seat again before sending any new snapshot to a connected player. */
 export function watchCompetitionRoom(
   code: string, token: string, accountId: string, signal: AbortSignal,
-  onChange: (room: Room['view'] | null) => void,
+  onChange: (room: Room['view'] | null, seenAt?: number) => void,
 ) {
   const hash = seatHash(token);
   roomFeed.subscribe(code,signal,doc => {
@@ -196,7 +227,7 @@ export function watchCompetitionRoom(
       return;
     }
     remember(doc);
-    onChange(state.view);
+    onChange(state.view,state.seen.find(([id])=>id===seat)?.[1]);
   },recentRooms.get(code));
 }
 

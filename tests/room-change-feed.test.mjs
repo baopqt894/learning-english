@@ -53,3 +53,22 @@ test('late database responses cannot rewind a local answer or affect a reopened 
   assert.deepEqual(reopened,[3]);
   a.abort();c.abort();
 });
+
+test('during a movement segment local changes still arrive and the next eligible tick reads the database', async t => {
+  t.mock.timers.enable({apis:['setTimeout','Date'], now:1000});
+  let reads=0;
+  const feed=createRoomChangeFeed(async()=>{reads++;return []},100,doc=>doc.open);
+  const controller=new AbortController(), delivered=[];
+  feed.subscribe('race',controller.signal,d=>delivered.push(d.version),{_id:'race',version:1,open:1250});
+  t.mock.timers.tick(100);
+  await turn();
+  feed.publish('race',{_id:'race',version:2,open:1250});
+  t.mock.timers.tick(100);
+  await turn();
+  assert.equal(reads,0);
+  assert.deepEqual(delivered,[1,2]);
+  t.mock.timers.tick(100);
+  await turn();
+  assert.equal(reads,1);
+  controller.abort();
+});

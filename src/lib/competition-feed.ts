@@ -32,8 +32,9 @@ export function competitionFeed(initial: CompetitionRoom, token: string, account
         controller.enqueue(encoder.encode(JSON.stringify(message) + '\n'));
       };
       const expired = () => { emit({ expired: true }); stop(); };
-      const send = (room: CompetitionRoom | null) => {
+      const send = (room: CompetitionRoom | null, seenAt?: number) => {
         if (!room) { expired(); return; }
+        if (seenAt !== undefined) lastRead = Math.max(lastRead, Math.min(Date.now(),seenAt));
         if (room.revision <= revision) return;
         revision = room.revision;
         latest = room;
