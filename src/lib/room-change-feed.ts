@@ -1,60 +1,67 @@
-// All seats on a function instance share one change-stream cursor. An idle
-// cursor can hold a MongoDB pool connection for the entire getMore interval.
-type Cursor<T> = AsyncIterable<T> & { close(): Promise<void> };
-type Subscription<T> = { send(event: T): void; end(error?: unknown): void };
+type VersionedRoom = { _id: string; version: number };
+type Subscriber<T> = { send(document: T | null): void; end(): void };
+type Channel<T> = { version: number; seats: Set<Subscriber<T>> };
+type Version = { code: string; version: number };
 
-export function createRoomChangeFeed<T>(open: () => Cursor<T>, roomCode: (event: T) => string) {
-  const rooms = new Map<string, Set<Subscription<T>>>();
-  let active: Cursor<T> | undefined;
+// Local writes are delivered immediately. One short indexed read also covers
+// rooms updated on other function instances, without holding a pool connection.
+export function createRoomChangeFeed<T extends VersionedRoom>(
+  readChanges: (versions: Version[]) => Promise<T[]>, intervalMs = 350,
+) {
+  const rooms = new Map<string, Channel<T>>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let reading = false;
 
-  async function dispatch(cursor: Cursor<T>) {
-    let failure: unknown;
-    try {
-      for await (const event of cursor) {
-        if (cursor !== active) break;
-        const seats = rooms.get(roomCode(event));
-        if (!seats) continue;
-        for (const seat of seats) {
-          try { seat.send(event); } catch (error) { seat.end(error); }
-        }
-      }
-    } catch (error) {
-      failure = error;
-    } finally {
-      if (cursor === active) {
-        active = undefined;
-        for (const seats of rooms.values()) {
-          for (const seat of seats) seat.end(failure ?? new Error('Room updates interrupted.'));
-        }
-      }
+  function publish(code: string, doc: T | null) {
+    const channel = rooms.get(code);
+    if (!channel || (doc && doc.version <= channel.version)) return;
+    if (doc) channel.version = doc.version;
+    for (const seat of channel.seats) {
+      try { seat.send(doc); } catch { seat.end(); }
     }
   }
 
-  return function subscribe(code: string, signal: AbortSignal, send: (event: T) => void) {
-    if (signal.aborted) return Promise.resolve();
-    return new Promise<void>((resolve, reject) => {
-      const cursor = active ?? open();
-      const seats = rooms.get(code) ?? new Set<Subscription<T>>();
-      const abort = () => end();
-      const end = (error?: unknown) => {
-        if (!seats.delete(seat)) return;
-        signal.removeEventListener('abort', abort);
-        if (!seats.size) rooms.delete(code);
-        if (!rooms.size && active === cursor) {
-          active = undefined;
-          void cursor.close().catch(() => {});
-        }
-        if (error === undefined) resolve();
-        else reject(error);
-      };
-      const seat = { send, end };
-      seats.add(seat);
-      rooms.set(code, seats);
-      signal.addEventListener('abort', abort, { once: true });
-      if (!active) {
-        active = cursor;
-        void dispatch(cursor);
+  function schedule() {
+    if (!rooms.size || timer || reading) return;
+    timer = setTimeout(refresh, intervalMs);
+  }
+
+  async function refresh() {
+    timer = undefined;
+    reading = true;
+    const snapshot = new Map(rooms);
+    try {
+      const versions = Array.from(snapshot, ([code, channel]) => ({code, version:channel.version}));
+      for (const doc of await readChanges(versions)) {
+        if (rooms.get(doc._id) === snapshot.get(doc._id)) publish(doc._id, doc);
       }
-    });
-  };
+    } catch {
+      // The authenticated seat heartbeat independently handles missing rooms and
+      // connection failures. Keep the next refresh available after a transient error.
+    } finally {
+      reading = false;
+      schedule();
+    }
+  }
+
+  function subscribe(code: string, signal: AbortSignal, send: Subscriber<T>['send'], initial?: T) {
+    if (signal.aborted) return;
+    const channel = rooms.get(code) ?? { version: -1, seats: new Set<Subscriber<T>>() };
+    const end = () => {
+      signal.removeEventListener('abort', end);
+      if (!channel.seats.delete(seat)) return;
+      if (!channel.seats.size) rooms.delete(code);
+      if (!rooms.size) { clearTimeout(timer); timer = undefined; }
+    };
+    const seat = { send, end };
+    rooms.set(code, channel);
+    channel.seats.add(seat);
+    signal.addEventListener('abort', end, {once:true});
+    if (initial) {
+      if (initial.version > channel.version) publish(code, initial);
+      else if (initial.version === channel.version) send(initial);
+    }
+    schedule();
+  }
+  return { subscribe, publish };
 }

@@ -65,7 +65,7 @@ export function competitionFeed(initial: CompetitionRoom, token: string, account
       lifetime = setTimeout(stop, lifetimeMs);
       send(initial);
       tick = setTimeout(maintain, 1000);
-      void watchCompetitionRoom(initial.code, token, accountId, abort.signal, send).catch(stop);
+      watchCompetitionRoom(initial.code, token, accountId, abort.signal, send);
     },
     cancel() { stop(); },
   });

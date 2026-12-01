@@ -1,4 +1,4 @@
-import { MongoServerError, type Collection } from 'mongodb';
+import { MongoServerError } from 'mongodb';
 import { createRoomChangeFeed } from './room-change-feed.ts';
 import { createCompetitionEngine, ROOM_IDLE_MS, RoomError, seatHash, type Room } from './competition-server.ts';
 import { campusDatabase } from './mongodb.ts';
@@ -42,6 +42,7 @@ function remember(doc: RoomDocument) {
   if ((recentRooms.get(doc._id)?.version ?? -1) >= doc.version) return;
   recentRooms.delete(doc._id);
   recentRooms.set(doc._id, doc);
+  roomFeed.publish(doc._id,doc);
   if (recentRooms.size > 128) recentRooms.delete(recentRooms.keys().next().value!);
 }
 
@@ -71,7 +72,7 @@ async function updateRoom<T>(code: unknown, requestedAt: number, account: RoomAc
     const result = await run(engine, now, accountId);
     const filter = { _id, version: stored.version, ...(optimistic && { 'state.view.round.id': stored.state.view.round?.id ?? null }) };
     if (!map.has(_id)) {
-      if ((await rooms.deleteOne(filter)).deletedCount) { recentRooms.delete(_id); return result; }
+      if ((await rooms.deleteOne(filter)).deletedCount) { recentRooms.delete(_id); roomFeed.publish(_id,null); return result; }
     } else if (version === room.view.revision && updated === room.updated) {
       // A stale cached view must never reject a valid answer or authorise a read.
       if (attempt === 0 && initial.cached) continue;
@@ -79,8 +80,6 @@ async function updateRoom<T>(code: unknown, requestedAt: number, account: RoomAc
       return result;
     } else {
       const next: RoomDocument = { _id, version: stored.version + 1, state: serialize(room), expiresAt: expiry(room) };
-      // A replacement carries its committed document in the change event.
-      // Update events require a separate MongoDB lookup for each watcher.
       if ((await rooms.replaceOne(filter, next)).matchedCount) {
         remember(next);
         return result;
@@ -175,36 +174,30 @@ export async function changeCompetitionRoom(input: Record<string, unknown>, acco
   throw new RoomError('Could not reserve a room code. Try again.', 503);
 }
 
-type RoomChange = { documentKey: { _id: string }; fullDocument?: RoomDocument | null; operationType: string };
+const roomFeed = createRoomChangeFeed<RoomDocument>(async versions => {
+  const rooms = await roomsCollection();
+  return rooms.find({ $or: versions.map(({code,version}) => ({
+    _id: code, version: { $gt: version },
+  })) }).toArray();
+});
 
-function collectionFeed(rooms: Collection<RoomDocument>) {
-  return createRoomChangeFeed<RoomChange>(
-    () => rooms.watch<RoomDocument, RoomChange>([
-      { $match: { operationType: { $in: ['update', 'replace', 'delete'] } } },
-    ], { fullDocument: 'updateLookup', maxAwaitTimeMS: 2000 }),
-    change => change.documentKey._id,
-  );
-}
-let roomFeed: ReturnType<typeof collectionFeed> | undefined;
-
-/** Deliver only the current view of the room and seat authorised for this connection. */
-export async function watchCompetitionRoom(
+/** Verify the seat again before sending any new snapshot to a connected player. */
+export function watchCompetitionRoom(
   code: string, token: string, accountId: string, signal: AbortSignal,
   onChange: (room: Room['view'] | null) => void,
 ) {
-  const hash = seatHash(token), rooms = await roomsCollection();
-  roomFeed ??= collectionFeed(rooms);
-  await roomFeed(code, signal, change => {
-    if (change.fullDocument) remember(change.fullDocument);
-    const state = change.fullDocument?.state;
-    if (!state || change.operationType === 'delete') { onChange(null); return; }
+  const hash = seatHash(token);
+  roomFeed.subscribe(code,signal,doc => {
+    const state = doc?.state;
+    if (!state) { onChange(null); return; }
     const seat = state.tokens.find(([, tokenHash]) => tokenHash === hash)?.[0];
     if (!seat || !state.accountSeats.some(([id, owner]) => id === seat && owner === accountId)) {
       onChange(null);
       return;
     }
+    remember(doc);
     onChange(state.view);
-  });
+  },recentRooms.get(code));
 }
 
 /** A room invitation may only point to an open lobby owned by its sender. */
