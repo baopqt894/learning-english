@@ -67,8 +67,8 @@ test('expanded language and computer labs have clear floor space and room-wide a
 });
 
 test('every group station has a clear approach and leaves the teaching aisle open for groups', () => {
-  // The standing kitchen has its own measured-island/navigation suite.
-  for (const kind of WORKSHOPS.filter(room=>room.kind!=='kitchen').map(room => room.kind)) {
+  // The standing kitchen and optics lab have their own measured navigation suites.
+  for (const kind of WORKSHOPS.filter(room=>room.kind!=='kitchen'&&room.kind!=='light-lab').map(room => room.kind)) {
     const room = EXPANSION_BUILDINGS.find(b => b.kind === kind);
     const entrance = {x: room.x, z: room.z + room.d / 2 + 1};
     const groups = studyGroups.filter(f => f.subject === kind);

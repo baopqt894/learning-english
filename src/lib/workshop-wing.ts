@@ -1,9 +1,9 @@
+import {LIGHT_LAB} from './light-lab-layout.ts';
 import {KITCHEN} from './kitchen-layout.ts';
 // World units use the same metre scale as campus doorways and furniture.
 export const WORKSHOPS = [
   KITCHEN,
-  { kind: 'light-lab', x: 143, z: 1, w: 50, d: 30, h: 6.1, roof: 0x517778,
-    name: 'Nhà thực hành ánh sáng', english: 'Light lab', title: 'Follow the light signals', color: '#72a6a4', icon: 'target' },
+  LIGHT_LAB,
   { kind: 'plant-lab', x: 138, z: 40, w: 50, d: 29, h: 5.1, roof: 0x607f53,
     name: 'Nhà thực hành cây trồng', english: 'Plant science lab', title: 'Keep a plant diary', color: '#9bae78', icon: 'sprout' },
   { kind:'weather', x:204.5,z:-38,w:46,d:29,h:5.5,roof:0x587c85,name:'Trạm khí tượng',english:'Weather station',title:'Read the forecast',color:'#79a5b5',icon:'weather' },
@@ -34,10 +34,8 @@ type Plan={tables:Points;shelves:Points;fixtures:Points;project:Points;rack:Poin
 export const workshopPlans:Record<WorkshopId,Plan>={
   // Kitchen furniture and interactive bays now share kitchen-layout.ts; no legacy overlays remain.
   kitchen:{tables:[],shelves:[],fixtures:[],project:[],rack:[],island:[],bench:[],bays:[]},
-  // Parallel optical rails, with a dark observation gallery down one side.
-  'light-lab':{tables:[[-19.5,4.4],[-14.5,4.4],[-9.5,4.4],[-19.5,7.8],[-14.5,7.8],[-9.5,7.8],[-4.5,7.8]],shelves:[[-20,-5],[-14.3,12],[-9.6,12],[-5,12]],
-    fixtures:[[6,-8],[13,-8],[19,-8]],project:[[7,2],[14,2]],rack:[[-9,-10]],island:[[20,3]],bench:[[8,11],[18,11]],
-    bays:[[-17,-1],[-7,-4]]},
+  // The measured optical laboratory owns its apparatus, booths and interactive footprints.
+  'light-lab':{tables:[],shelves:[],fixtures:[],project:[],rack:[],island:[],bench:[],bays:[]},
   // Three growing rows and a separate potting and recording corner.
   'plant-lab':{tables:[[5.5,5.4],[10.5,5.4],[15.5,5.4],[20.5,5.4],[5.5,8.8],[10.5,8.8],[15.5,8.8]],shelves:[[19.8,10],[5.7,12.6],[10.4,12.6]],
     fixtures:[[5,-5],[12,-5],[19,-5]],project:[[-19,1],[-13,1],[-7,1]],rack:[[19,-10]],island:[[20,0]],bench:[[-14,11]],
@@ -55,14 +53,14 @@ export const workshopPlans:Record<WorkshopId,Plan>={
     fixtures:[[-16,-6],[-9,-7],[9,-7]],project:[],rack:[[-19,12]],island:[[19,-4]],bench:[[-18,0]],
     bays:[[-6,-1],[7,-1]]},
 };
-export const workshopFixtures=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>workshopPlans[b.kind].fixtures.map(([x,z])=>({
+export const workshopFixtures=WORKSHOPS.filter(b=>b.kind!=='kitchen'&&b.kind!=='light-lab').flatMap(b=>workshopPlans[b.kind].fixtures.map(([x,z])=>({
   kind:b.kind as WorkshopId,x:b.x+x,z:b.z+z,w:4.2,d:1.5,
 })));
 export function doorwayHalfWidth(kind?:string) {
   if(kind==='language'||kind==='computer')return 2.5;
   return WORKSHOPS.some(b=>b.kind===kind)?2.65:1.3;
 }
-export const workshopFittings=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>{
+export const workshopFittings=WORKSHOPS.filter(b=>b.kind!=='kitchen'&&b.kind!=='light-lab').flatMap(b=>{
   const plan=workshopPlans[b.kind];
   return (['project','rack','island','bench'] as const).flatMap(unit=>plan[unit].map(([dx,dz])=>{
     const [w,d]=unit==='project'?[2.45,b.d*.42]:unit==='rack'?[5.2,1.25]:unit==='island'?[2.3,6]:[3.3,.75];
@@ -71,6 +69,6 @@ export const workshopFittings=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=
 });
 
 // Paired exhibits sit against the rear wall; entrances and central aisles stay clear.
-export const workshopDisplays=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>[-1,1].map(side=>({
+export const workshopDisplays=WORKSHOPS.filter(b=>b.kind!=='kitchen'&&b.kind!=='light-lab').flatMap(b=>[-1,1].map(side=>({
   kind:b.kind as WorkshopId,x:b.x+side*b.w*.28,z:b.z-b.d/2+1.36,w:5.82,d:1.88,
 })));

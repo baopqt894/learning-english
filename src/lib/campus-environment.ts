@@ -1,3 +1,4 @@
+import {createLightLaboratory} from './light-lab-room';
 import {campusFieldEquipment} from './campus-field-equipment';
 import { outdoorLearningDisplays,roomLearningDisplay } from './campus-learning-displays';
 import { createLearningStudio } from './learning-studio-scene';
@@ -484,6 +485,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
       const customRoom=b.kind==='computer' ? createComputerClassroom(finish)
         : b.kind==='dining' ? createDiningRoom(b,finish)
         : b.kind==='kitchen' ? createTeachingKitchen(finish)
+        : b.kind==='light-lab' ? createLightLaboratory(finish)
         : b===CLASSROOM_A2 ? createClassroomA2(finish)
         : b===CLASSROOM_A1 ? createClassroomA1(finish)
         : b===DORMITORY_B ? createDormitoryRoom(finish) : undefined;

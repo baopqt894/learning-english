@@ -21,7 +21,7 @@ function studyLayout(subject: StudySubject, room: Room, tables: readonly Locatio
 
 // Chairs are included in each table's footprint. Render and navigation share these anchors.
 export const studyGroups = [
-  ...WORKSHOPS.filter(room=>room.kind!=='kitchen').flatMap(room => studyLayout(room.kind, room,
+  ...WORKSHOPS.filter(room=>room.kind!=='kitchen'&&room.kind!=='light-lab').flatMap(room => studyLayout(room.kind, room,
     workshopPlans[room.kind].tables, workshopPlans[room.kind].shelves)),
 ];
 

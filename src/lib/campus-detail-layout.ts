@@ -1,3 +1,4 @@
+import {LIGHT_CARTS,LIGHT_INTERACTIONS,lightWorld} from './light-lab-layout.ts';
 import { WORKSHOPS,workshopPlans,type WorkshopId } from './workshop-wing.ts';
 import {KITCHEN_CARTS,KITCHEN_INTERACTIONS,kitchenWorld} from './kitchen-layout.ts';
 
@@ -8,7 +9,7 @@ export const equipmentNames = {
 } as const;
 export type EquipmentName=typeof equipmentNames[WorkshopId][number];
 type EquipmentBay={room:WorkshopId;name:EquipmentName;side:number;x:number;z:number;w:number;d:number;approach:{x:number;z:number}};
-export const demonstrationBays=WORKSHOPS.flatMap<EquipmentBay>(room=>room.kind==='kitchen'?KITCHEN_INTERACTIONS.map(s=>({...s,...kitchenWorld(s),room:'kitchen' as const,approach:kitchenWorld(s.approach)})):workshopPlans[room.kind].bays.map(([dx,dz],i)=>{
+export const demonstrationBays=WORKSHOPS.flatMap<EquipmentBay>(room=>room.kind==='kitchen'?KITCHEN_INTERACTIONS.map(s=>({...s,...kitchenWorld(s),room:'kitchen' as const,approach:kitchenWorld(s.approach)})):room.kind==='light-lab'?LIGHT_INTERACTIONS.map(s=>({...s,...lightWorld(s),room:'light-lab' as const,approach:lightWorld(s.approach)})):workshopPlans[room.kind].bays.map(([dx,dz],i)=>{
   const x=room.x+dx,z=room.z+dz;
   return {room:room.kind,name:equipmentNames[room.kind][i],side:i===0?-1:1,x,z,w:5,d:2.4,approach:{x,z:z+2.12}};
 }));
@@ -37,10 +38,10 @@ export const detailShadeTrees=[
 
 // Portable supplies and instruments next to work groups. Keep their solid footprints in navigation.
 const supportPositions:Record<WorkshopId,[number,number][]>={
-  kitchen:[],'light-lab':[[-13,-7],[-6,2],[10.8,8.4]],
+  kitchen:[],'light-lab':[],
   'plant-lab':[[5,-10],[-20,9],[16,1]],weather:[[-5,-4],[5,-4],[-13,-1]],
   art:[[-13,-7],[12,-3.8],[-5,1]],music:[[-12,-2],[13,-1],[-5.5,-9.2]],
 };
-export const workshopSupplies=WORKSHOPS.flatMap<{room:WorkshopId;index:number;x:number;z:number;w:number;d:number}>(b=>b.kind==='kitchen'?KITCHEN_CARTS.map((p,index)=>({...kitchenWorld(p),room:'kitchen' as const,index})):supportPositions[b.kind].map(([x,z],index)=>({
+export const workshopSupplies=WORKSHOPS.flatMap<{room:WorkshopId;index:number;x:number;z:number;w:number;d:number}>(b=>b.kind==='kitchen'?KITCHEN_CARTS.map((p,index)=>({...kitchenWorld(p),room:'kitchen' as const,index})):b.kind==='light-lab'?LIGHT_CARTS.map((p,index)=>({...lightWorld(p),room:'light-lab' as const,index})):supportPositions[b.kind].map(([x,z],index)=>({
   room:b.kind,index,x:b.x+x,z:b.z+z,w:3.1,d:1.56,
 })));
