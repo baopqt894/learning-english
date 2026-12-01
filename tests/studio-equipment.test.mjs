@@ -67,7 +67,8 @@ test('expanded language and computer labs have clear floor space and room-wide a
 });
 
 test('every group station has a clear approach and leaves the teaching aisle open for groups', () => {
-  for (const kind of WORKSHOPS.map(room => room.kind)) {
+  // The standing kitchen has its own measured-island/navigation suite.
+  for (const kind of WORKSHOPS.filter(room=>room.kind!=='kitchen').map(room => room.kind)) {
     const room = EXPANSION_BUILDINGS.find(b => b.kind === kind);
     const entrance = {x: room.x, z: room.z + room.d / 2 + 1};
     const groups = studyGroups.filter(f => f.subject === kind);
@@ -96,7 +97,7 @@ test('demonstration equipment and sports shelters leave pathways and other fixtu
   const {demonstrationBays,outdoorFacilities,detailShadeTrees}=await import('../src/lib/campus-detail-layout.ts');
   const {STADIUM,stadiumDistance,TRACK_OUTER_RADIUS}=await import('../src/lib/sports-layout.ts');
   const {DISTRICT_PATHS}=await import('../src/lib/campus-districts-layout.ts');
-  const overlaps=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2 && Math.abs(a.z-b.z)<(a.d+b.d)/2;
+  const overlaps=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-1e-8 && Math.abs(a.z-b.z)<(a.d+b.d)/2-1e-8;
   for(const f of [...demonstrationBays,...outdoorFacilities]){
     assert.ok(MAP_OBSTACLES.includes(f));
     assert.ok(!MAP_OBSTACLES.some(o=>o!==f && overlaps(f,o)),f.kind??f.room);

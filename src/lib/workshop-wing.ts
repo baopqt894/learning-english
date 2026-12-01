@@ -1,7 +1,7 @@
+import {KITCHEN} from './kitchen-layout.ts';
 // World units use the same metre scale as campus doorways and furniture.
 export const WORKSHOPS = [
-  { kind: 'kitchen', x: 137, z: -38, w: 48, d: 29, h: 5.2, roof: 0xa55e41,
-    name: 'Bếp thực hành', english: 'Teaching kitchen', title: 'Prepare a class lunch', color: '#c79264', icon: 'food' },
+  KITCHEN,
   { kind: 'light-lab', x: 143, z: 1, w: 50, d: 30, h: 6.1, roof: 0x517778,
     name: 'Nhà thực hành ánh sáng', english: 'Light lab', title: 'Follow the light signals', color: '#72a6a4', icon: 'target' },
   { kind: 'plant-lab', x: 138, z: 40, w: 50, d: 29, h: 5.1, roof: 0x607f53,
@@ -32,10 +32,8 @@ type Points=readonly (readonly [number,number])[];
 type Plan={tables:Points;shelves:Points;fixtures:Points;project:Points;rack:Points;island:Points;bench:Points;bays:Points};
 // Local metres, with the door at positive Z. Each plan also drives furniture collision and routing.
 export const workshopPlans:Record<WorkshopId,Plan>={
-  // The left production line ends at the ovens; tasting groups occupy the other half.
-  kitchen:{tables:[[5.5,-6],[10.5,-6],[15.5,-6],[5.5,-2.6],[10.5,-2.6],[15.5,-2.6],[7.5,4.5],[12.5,4.5],[17.5,4.5]],shelves:[[18,10],[5,-10],[9.7,-10],[19.7,-1.4]],
-    fixtures:[[-13,-6],[-13,-1],[-13,4]],project:[[-6,1]],rack:[[-19,-10]],island:[[-19,1]],bench:[[12,11]],
-    bays:[[-13,9],[19.3,-8.9]]},
+  // Kitchen furniture and interactive bays now share kitchen-layout.ts; no legacy overlays remain.
+  kitchen:{tables:[],shelves:[],fixtures:[],project:[],rack:[],island:[],bench:[],bays:[]},
   // Parallel optical rails, with a dark observation gallery down one side.
   'light-lab':{tables:[[-19.5,4.4],[-14.5,4.4],[-9.5,4.4],[-19.5,7.8],[-14.5,7.8],[-9.5,7.8],[-4.5,7.8]],shelves:[[-20,-5],[-14.3,12],[-9.6,12],[-5,12]],
     fixtures:[[6,-8],[13,-8],[19,-8]],project:[[7,2],[14,2]],rack:[[-9,-10]],island:[[20,3]],bench:[[8,11],[18,11]],
@@ -57,22 +55,22 @@ export const workshopPlans:Record<WorkshopId,Plan>={
     fixtures:[[-16,-6],[-9,-7],[9,-7]],project:[],rack:[[-19,12]],island:[[19,-4]],bench:[[-18,0]],
     bays:[[-6,-1],[7,-1]]},
 };
-export const workshopFixtures=WORKSHOPS.flatMap(b=>workshopPlans[b.kind].fixtures.map(([x,z])=>({
-  kind:b.kind,x:b.x+x,z:b.z+z,w:4.2,d:1.5,
+export const workshopFixtures=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>workshopPlans[b.kind].fixtures.map(([x,z])=>({
+  kind:b.kind as WorkshopId,x:b.x+x,z:b.z+z,w:4.2,d:1.5,
 })));
 export function doorwayHalfWidth(kind?:string) {
   if(kind==='language'||kind==='computer')return 2.5;
   return WORKSHOPS.some(b=>b.kind===kind)?2.65:1.3;
 }
-export const workshopFittings=WORKSHOPS.flatMap(b=>{
+export const workshopFittings=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>{
   const plan=workshopPlans[b.kind];
   return (['project','rack','island','bench'] as const).flatMap(unit=>plan[unit].map(([dx,dz])=>{
     const [w,d]=unit==='project'?[2.45,b.d*.42]:unit==='rack'?[5.2,1.25]:unit==='island'?[2.3,6]:[3.3,.75];
-    return {kind:b.kind,unit,x:b.x+dx,z:b.z+dz,w,d};
+    return {kind:b.kind as WorkshopId,unit,x:b.x+dx,z:b.z+dz,w,d};
   }));
 });
 
 // Paired exhibits sit against the rear wall; entrances and central aisles stay clear.
-export const workshopDisplays=WORKSHOPS.flatMap(b=>[-1,1].map(side=>({
-  kind:b.kind,x:b.x+side*b.w*.28,z:b.z-b.d/2+1.36,w:5.82,d:1.88,
+export const workshopDisplays=WORKSHOPS.filter(b=>b.kind!=='kitchen').flatMap(b=>[-1,1].map(side=>({
+  kind:b.kind as WorkshopId,x:b.x+side*b.w*.28,z:b.z-b.d/2+1.36,w:5.82,d:1.88,
 })));

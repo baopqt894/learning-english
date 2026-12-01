@@ -9,6 +9,7 @@ import { createWorkshopInterior } from './workshop-interiors';
 import { createRecreationPark } from './recreation-park-scene';
 import { createReadingRoom } from './reading-room';
 import { createDiningRoom } from './dining-room';
+import {createTeachingKitchen} from './kitchen-room';
 import { createDormitoryRoom } from './dormitory-room';
 import { DORMITORY_B } from './dormitory-layout';
 import { CLASSROOM_A1 } from './classroom-a1-layout';
@@ -482,6 +483,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
       }
       const customRoom=b.kind==='computer' ? createComputerClassroom(finish)
         : b.kind==='dining' ? createDiningRoom(b,finish)
+        : b.kind==='kitchen' ? createTeachingKitchen(finish)
         : b===CLASSROOM_A2 ? createClassroomA2(finish)
         : b===CLASSROOM_A1 ? createClassroomA1(finish)
         : b===DORMITORY_B ? createDormitoryRoom(finish) : undefined;
