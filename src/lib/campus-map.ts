@@ -5,7 +5,7 @@ import { landscapeObstacles,glasshouseEquipment,nurseryPens } from './campus-lan
 import { PARK_ZONES, nearbyPark, parkObstacles } from './recreation-park.ts';
 import { WORKSHOPS, workshopZones, workshopDisplays, workshopFixtures, workshopFittings, doorwayHalfWidth, nearbyWorkshop, type WorkshopId } from './workshop-wing.ts';
 import { READING_PAVILION, READING_APPROACH, READING_TABLES, READING_SEATS, BOOKCASES } from './reading-pavilion.ts';
-import { diningLayout } from './dining-layout.ts';
+import { DINING_HALL, diningLayout } from './dining-layout.ts';
 import { PITCH_APPROACH, SPORTS_OBSTACLES, STADIUM, STADIUM_FLOORS, TRACK_OUTER_RADIUS, nearbySportsVenue, stadiumDistance } from './sports-layout.ts';
 import { CAMPUS_EXTENT, DISTRICT_OBSTACLES, NEW_DISTRICT_ZONES, DISTRICT_AREAS } from './campus-districts-layout.ts';
 import { FARM_LAYOUT, FARM_OBSTACLES, SITE_STATIC_OBSTACLES, ADDITIONAL_STATIC_OBSTACLES, FIXED_SITE_OBSTACLES } from './campus-spaces.ts';
@@ -54,16 +54,7 @@ export const EXPANSION_BUILDINGS: Building[] = [
   CLASSROOM_A2,
   computerLab,
   languageLab,
-  {
-    x: -29,
-    z: 15,
-    w: 19,
-    d: 13,
-    h: 3.8,
-    name: "NHÀ ĂN HỌC VIÊN",
-    roof: 0xac6744,
-    kind: "dining",
-  },
+  DINING_HALL,
   MULTIPURPOSE_HALL,
   READING_PAVILION,
   ...WORKSHOPS,
@@ -346,7 +337,8 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
       departureRoom !== CLASSROOM_A2 && arrivalRoom !== CLASSROOM_A2 &&
       departureRoom !== computerLab && arrivalRoom !== computerLab &&
       departureRoom !== languageLab && arrivalRoom !== languageLab &&
-      departureRoom !== LIBRARY && arrivalRoom !== LIBRARY) {
+      departureRoom !== LIBRARY && arrivalRoom !== LIBRARY &&
+      departureRoom !== DINING_HALL && arrivalRoom !== DINING_HALL) {
     const route = findGridPath(from, to);
     if (route.length || (!departureRoom && !arrivalRoom)) return route;
   }
@@ -361,9 +353,9 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab | typeof LIBRARY;
+type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab | typeof LIBRARY | typeof DINING_HALL;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab, LIBRARY].find(room =>
+  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab, LIBRARY, DINING_HALL].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }

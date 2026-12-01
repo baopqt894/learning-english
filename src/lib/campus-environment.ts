@@ -481,6 +481,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
         return;
       }
       const customRoom=b.kind==='computer' ? createComputerClassroom(finish)
+        : b.kind==='dining' ? createDiningRoom(b,finish)
         : b===CLASSROOM_A2 ? createClassroomA2(finish)
         : b===CLASSROOM_A1 ? createClassroomA1(finish)
         : b===DORMITORY_B ? createDormitoryRoom(finish) : undefined;
@@ -492,7 +493,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
         return;
       }
       roomShells.push({building:b,shell,furnish:()=>{
-        const interior=b.kind==="dining" ? createDiningRoom(b) : b.kind==="pavilion" ? createReadingRoom()
+        const interior=b.kind==="pavilion" ? createReadingRoom()
           : createLearningStudio(b) ?? createWorkshopInterior(b.kind) ?? new THREE.Group();
         const displays=roomLearningDisplay(b);
         displays.position.set(b.x-interior.position.x,0,b.z-interior.position.z);

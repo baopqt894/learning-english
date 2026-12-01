@@ -5,6 +5,7 @@ import { addCampusRoofs } from './campus-roofs.ts';
 import { A1_FLOOR, A1_REAR_HEIGHT, CLASSROOM_A1 } from './classroom-a1-layout.ts';
 import { A2_FLOOR, A2_REAR_HEIGHT, CLASSROOM_A2 } from './classroom-a2-layout.ts';
 import { COMPUTER_FLOOR, COMPUTER_REAR_HEIGHT, LANGUAGE_FLOOR, LANGUAGE_REAR_HEIGHT } from './learning-room-layout.ts';
+import {DINING_FLOOR,DINING_REAR_HEIGHT} from './dining-layout.ts';
 
 type Room={x:number;z:number;w:number;d:number;h:number;roof:number;name:string;kind?:string};
 export function roomContainsPlayer(b:Room,point:{x:number;z:number},wasInside=false){
@@ -65,6 +66,10 @@ export function createRoomShell(b:Room){
   }
   if (b.kind === 'library') {
     const cutawayTop=.31+2.62;
+    box(b.w,top-cutawayTop,.2,b.x,(top+cutawayTop)/2,b.z-b.d/2,stucco);
+  }
+  if(b.kind==='dining'){
+    const cutawayTop=DINING_FLOOR+DINING_REAR_HEIGHT;
     box(b.w,top-cutawayTop,.2,b.x,(top+cutawayTop)/2,b.z-b.d/2,stucco);
   }
   box(b.w+.45,.17,b.d+.45,b.x,top+.06,b.z,trim);
