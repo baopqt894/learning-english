@@ -18,6 +18,8 @@ import { createClassroomA2 } from './classroom-a2';
 import { createComputerClassroom } from './computer-classroom-scene';
 import { createLanguageClassroom } from './language-classroom-scene';
 import { createMultipurposeHall } from './multipurpose-hall';
+import { LIBRARY } from './library-layout';
+import { createLibraryRoom } from './library-room';
 import { workshopFixtures, doorwayHalfWidth } from './workshop-wing';
 import * as THREE from "three";
 import { READING_PLANTERS, PERGOLA, CAMPUS_BENCHES, CAMPUS_TREES, COURTYARD_PLANTERS, EDGE_PLANTERS, BICYCLE_RACK } from "./campus-spaces";
@@ -49,7 +51,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
   const random = seededRandom(49257);
   const roofs: Parameters<typeof addCampusRoofs>[1] = [];
   const characterGroups: THREE.Group[] = [];
-  const roomShells: {building:(typeof EXPANSION_BUILDINGS)[number];shell:THREE.Group; interior?:THREE.Group; furnish?:()=>THREE.Group}[]=[];
+  const roomShells: {building:(typeof EXPANSION_BUILDINGS)[number] | typeof LIBRARY;shell:THREE.Group; interior?:THREE.Group; furnish?:()=>THREE.Group}[]=[];
   const mat = (color: number, roughness = 0.8, metalness = 0) => {
     const key = `${color}/${roughness}/${metalness}`;
     if (!palette.has(key))
@@ -250,6 +252,15 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
   };
 
   BUILDINGS.forEach((b, index) => {
+    if(b===LIBRARY){
+      // Shell wall centre lines are inset so their outer faces retain the original footprint.
+      const shell=createRoomShell({...LIBRARY,w:LIBRARY.w-.20,d:LIBRARY.d-.20});
+      const room=createLibraryRoom(finish);
+      scene.add(shell,room.structure);
+      shell.attach(sign('THƯ VIỆN · LIBRARY',5.2,.34,b.x,b.h-.15,b.z+b.d/2+.08,'#8b3c2d'));
+      roomShells.push({building:LIBRARY,shell,furnish:room.furnish});
+      return;
+    }
     box(b.w + 0.65, 0.22, b.d + 0.65, 0xc2bba4, b.x, 0.15, b.z);
     surfaceBox(b.w, b.h, b.d, finish("stucco", 0xf1d49d), b.x, b.h / 2 + 0.25, b.z, 2.6);
     surfaceBox(b.w + 0.09, 0.51, b.d + 0.09, finish("stone", 0xbaa986), b.x, 0.42, b.z, 2.8);
@@ -739,8 +750,10 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
   for(const b of CAMPUS_BENCHES)bench(b.x,b.z,b.angle);
   for (const x of [-10, 10])
     for (const z of [-3, 7]) {
-      cylinder(0.055, 0.09, 3.4, 0x4e614b, x, 1.7, z);
-      box(0.45, 0.1, 0.45, 0x556b50, x, 3.43, z, scene, true);
+      const lampX=x===-10&&z===-3 ? -13.4 : x;
+      const lampZ=x===-10&&z===-3 ? -1.8 : z;
+      cylinder(0.055, 0.09, 3.4, 0x4e614b, lampX, 1.7, lampZ);
+      box(0.45, 0.1, 0.45, 0x556b50, lampX, 3.43, lampZ, scene, true);
       mesh(
         new THREE.SphereGeometry(0.16, 12, 8),
         new THREE.MeshStandardMaterial({
@@ -748,7 +761,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
           emissive: 0xffcb68,
           emissiveIntensity: 0.5,
         }),
-        [x, 3.2, z],
+        [lampX, 3.2, lampZ],
       );
     }
   // Flag cloth is subdivided so its silhouette moves in the wind.
@@ -983,16 +996,12 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPr
   sign("READING GARDEN · READ & SHARE", 4.5, 0.44, 0, 2.5, 22.15, "#416f64");
   // Discovery Day dressing belongs on existing building faces, clear of walking routes.
   sign("ENGLISH DISCOVERY DAY",7.4,.55,0,3.15,-6.94,"#315845");
-  sign("READ · SHARE · DISCOVER",3.7,.4,-7,2.15,-3.39,"#5d6d48");
+  // The library's exterior sign belongs to its hideable shell, above the real door.
   for(const x of [-3,-1.5,0,1.5,3]) {
     const pennant=new THREE.Shape();pennant.moveTo(-.2,0);pennant.lineTo(.2,0);pennant.lineTo(0,-.35);pennant.closePath();
     mesh(new THREE.ShapeGeometry(pennant),mat(x%3 ? 0xd8bb77:0xa45e45),[x,2.75,-6.9]);
   }
-  for(const x of [-10,-8,-6]) {
-    box(.55,.08,.4,0x527453,x,.55,-3.3,scene,true);
-    box(.5,.07,.35,0xe4d9ba,x+.02,.63,-3.3,scene,true);
-    box(.52,.07,.37,0xa96f49,x-.02,.71,-3.3,scene,true);
-  }
+  // Loose lending-window books moved onto the fitted library cabinets.
   // Batch static meshes by material. Architecture keeps its geometry detail while
   // avoiding a separate GPU draw for every tile, frame, branch and flowerpot.
   const protectedObjects = new Set<THREE.Object3D>([

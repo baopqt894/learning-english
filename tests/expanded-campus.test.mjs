@@ -5,8 +5,12 @@ import {DISTRICT_STATIONS,NEW_DISTRICT_ZONES,FISH_POND,SWIMMING_POOL,LIVESTOCK_P
 import {sculptCadetHead,sculptCadetHair,sculptLoft} from '../src/lib/cadet-sculpt.ts';
 import {DORMITORY_B,DORMITORY_CLEAR,DORMITORY_LAYOUT,DORMITORY_CHAIRS,DORMITORY_DUTY,dormitoryPoint} from '../src/lib/dormitory-layout.ts';
 import { A1_CHAIRS, A1_DESKS, A1_FIXTURES, A1_WALL, CLASSROOM_A1, a1World } from '../src/lib/classroom-a1-layout.ts';
+import {LIBRARY} from '../src/lib/library-layout.ts';
 test('broad-phase collision matches every solid footprint, including cell boundaries',()=>{
-  const reference=(x,z)=>x>MAP_BOUNDS.minX&&x<MAP_BOUNDS.maxX&&z>MAP_BOUNDS.minZ&&z<MAP_BOUNDS.maxZ&&!MAP_OBSTACLES.some(b=>Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4);
+  const reference=(x,z)=>{
+    const body=Math.abs(x-LIBRARY.x)<LIBRARY.w/2&&Math.abs(z-LIBRARY.z)<LIBRARY.d/2?.30:.4;
+    return x>MAP_BOUNDS.minX&&x<MAP_BOUNDS.maxX&&z>MAP_BOUNDS.minZ&&z<MAP_BOUNDS.maxZ&&!MAP_OBSTACLES.some(b=>Math.abs(x-b.x)<b.w/2+body&&Math.abs(z-b.z)<b.d/2+body);
+  };
   for(let i=0;i<6000;i++){const x=MAP_BOUNDS.minX+(i*1.718)%(MAP_BOUNDS.maxX-MAP_BOUNDS.minX),z=MAP_BOUNDS.minZ+(i*2.419)%(MAP_BOUNDS.maxZ-MAP_BOUNDS.minZ);assert.equal(canWalkCampus(x,z),reference(x,z),`${x},${z}`);}
   for(const b of MAP_OBSTACLES)for(const x of [b.x-b.w/2-.4,b.x+b.w/2+.4])assert.equal(canWalkCampus(x,b.z),reference(x,b.z));
 });

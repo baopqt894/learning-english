@@ -18,17 +18,6 @@ function drinks(k:Kit,x:number,z:number,base:number){
   k.drum(x,base+.39,z,.62,.77,.62,orange);k.drum(x,base+.81,z,.66,.09,.66,cream);
   k.block(x,base+.25,z+.34,.10,.08,.12,steel);k.hoop(x,base+.91,z,.34,.24,.23,steel);
 }
-function sparrow(k:Kit,x:number,y:number,z:number,yaw:number){
-  const sn=Math.sin(yaw),cs=Math.cos(yaw);
-  k.globe(x,y+.17,z,.20,.19,.33,0x927454,0,yaw);
-  k.globe(x+.105*sn,y+.30,z+.105*cs,.15,.16,.16,0x755d45);
-  k.leaf(x+.215*sn,y+.29,z+.215*cs,.054,.049,.13,0xd9aa6d,0,yaw);
-  for(const side of [-1,1]){
-    k.leaf(x+side*.073*cs,y+.20,z-side*.073*sn,.066,.13,.23,0x655b4b,0,yaw);
-    k.drum(x+side*.045*cs,y+.051,z-side*.045*sn,.017,.093,.017,0x775d42);
-  }
-  k.leaf(x-.18*sn,y+.17,z-.18*cs,.12,.05,.24,0x685f50,0,yaw);
-}
 function scoreDigit(k:Kit,x:number,y:number,z:number,digit:number){
   const segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'][digit];
   for(const [i,id] of [...'abcdefg'].entries()){
@@ -150,14 +139,7 @@ export function campusFieldEquipment(){
     for(let j=0;j<6;j++){const side=j%2?1:-1;const x=bed.x+side*1.35,z=bed.z+(Math.floor(j/2)-1)*1.44;
       flowerClump(k,x,1.56,z,.55,0xe1ab57,j);k.leaf(x,.96,z,.52,1.05,.44,0x688741);}
   }
-  // The lending window and the school snack counter each have a different street frontage.
-  const kiosk=cell(-9,-3);
-  for(let i=0;i<10;i++)kiosk.block(-9+(i-4.5)*.55,2.75,-2.57,.555,.11,1.12,i%2?0x67877c:cream,0,0,-.12);
-  for(let i=0;i<7;i++){const h=.44+(i%3)*.07,x=-10.6+i*.43;
-    kiosk.block(x,.95,-2.62,.34,h,.13,[0xad755f,0x6e8d90,0xc3a258][i%3],(i%3-1)*.10);
-    kiosk.block(x,1.03,-2.545,.19,.055,.018,cream);
-  }
-  sparrow(kiosk,-10.85,2.81,-2.47,.78);sparrow(kiosk,-10.35,2.81,-2.54,-.6);
+  // Book lending now happens inside the enterable library; keep its doorway clear.
   const cafe=cell(9.5,-4.2);
   for(let i=0;i<11;i++)cafe.block(9.5+(i-5)*.43,2.83,-1.34,.435,.11,1.1,i%2?0xb86f4c:cream,0,0,-.12);
   for(const side of [-1,1]){

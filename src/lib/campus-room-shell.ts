@@ -23,7 +23,7 @@ export function createRoomShell(b:Room){
   const box=(w:number,h:number,d:number,x:number,y:number,z:number,m:THREE.Material)=>{
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;shell.add(mesh);return mesh;
   };
-  const halfDoor=doorwayHalfWidth(b.kind);
+  const halfDoor=b.kind==='library' ? .60 : doorwayHalfWidth(b.kind);
   const front=b.z+b.d/2,top=b.h+.25;
   // Front wall has a 2.6 m doorway and two broad, recessed windows.
   for(const side of [-1,1]){
@@ -62,6 +62,10 @@ export function createRoomShell(b:Room){
   if (b.kind === 'language') {
     const cutawayTop = LANGUAGE_FLOOR + LANGUAGE_REAR_HEIGHT;
     box(b.w, top - cutawayTop, .2, b.x, (top + cutawayTop) / 2, b.z - b.d / 2, stucco);
+  }
+  if (b.kind === 'library') {
+    const cutawayTop=.31+2.62;
+    box(b.w,top-cutawayTop,.2,b.x,(top+cutawayTop)/2,b.z-b.d/2,stucco);
   }
   box(b.w+.45,.17,b.d+.45,b.x,top+.06,b.z,trim);
   const run=b.d/2+.4, rise=1.3, eave=top+.16;

@@ -57,7 +57,7 @@ export const SITE_STATIC_OBSTACLES=[
   ...CAMPUS_BENCHES.map(b=>({x:b.x,z:b.z,w:b.angle? .8:2.2,d:b.angle?2.2:.8})),
   ...DISTRICT_TREES.map(([x,z])=>({x,z,w:.65,d:.65})),
 ];
-export const CORE_TREES=[[-14.5,-9],[-11,-1],[-11,5],[-8,9],[-4.7,9],[4.7,9],[9,8],[11.5,3],[11,-8],[-3.1,-5],[3.1,-5]].map(([x,z],i)=>({x,z,scale:.78+(i%3)*.14,flowering:i===3||i===8}));
+export const CORE_TREES=[[-14.5,-9],[-14.8,1],[-11,5],[-8,9],[-4.7,9],[4.7,9],[9,8],[11.5,3],[11,-8],[-3.1,-5],[3.1,-5]].map(([x,z],i)=>({x,z,scale:.78+(i%3)*.14,flowering:i===3||i===8}));
 export const PERIMETER_TREES=Array.from({length:64},(_,i)=>{const edge=i%4,t=Math.floor(i/4)/15;const x=edge===0?CAMPUS_EXTENT.minX-2:edge===1?CAMPUS_EXTENT.maxX+2:CAMPUS_EXTENT.minX+t*(CAMPUS_EXTENT.maxX-CAMPUS_EXTENT.minX);const z=edge===2?CAMPUS_EXTENT.minZ-2:edge===3?CAMPUS_EXTENT.maxZ+2:CAMPUS_EXTENT.minZ+t*(CAMPUS_EXTENT.maxZ-CAMPUS_EXTENT.minZ);return {x,z,scale:1.25+(i%3)*.18,flowering:i%11===0};});
 export const CAMPUS_TREES=[...detailShadeTrees,...EXPANDED_TREES,...CORE_TREES,...PERIMETER_TREES,...DISTRICT_TREES.map(([x,z])=>({x,z,scale:.85+(Math.abs(x)%3)*.13,flowering:z>15}))];
 export const COURTYARD_PLANTERS=[-10.7,10.7].flatMap(x=>[-.6,6].map(z=>({x,z,w:1.4,d:2.5})));

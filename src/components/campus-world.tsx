@@ -21,6 +21,7 @@ import { DISTRICT_STATIONS, BALANCE_START, BALANCE_END, BALANCE_BEAM, DISTRICT_T
 import { FARM_LAYOUT } from "@/lib/campus-spaces";
 import { createFieldworkScene } from "@/lib/fieldwork-scene";
 import { MULTIPURPOSE_HALL } from "@/lib/multipurpose-hall-layout";
+import { LIBRARY } from "@/lib/library-layout";
 import { DORMITORY_B } from "@/lib/dormitory-layout";
 import { CLASSROOM_A1 } from "@/lib/classroom-a1-layout";
 import { CLASSROOM_A2 } from "@/lib/classroom-a2-layout";
@@ -1476,14 +1477,15 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       const inClassroomA2 = interior === CLASSROOM_A2.name;
       const inComputerLab = interior === computerLab.name;
       const inLanguageLab = interior === languageLab.name;
+      const inLibraryRoom = interior === LIBRARY.name;
       workScene.showDormitory(inDormitory);
       if (
         !equipment && !districtActive && !studying && !workKind && !photoSession && !conversationPlace && !returningFromConversation && !overviewMode &&
-        (followPlayer || Math.abs(pos.x) > 10 || Math.abs(pos.z) > 9)
+        (inLibraryRoom || followPlayer || Math.abs(pos.x) > 10 || Math.abs(pos.z) > 9)
       ) {
         followPlayer = true;
         followTarget.set(pos.x, 0, pos.z);
-        const room = inHall ? MULTIPURPOSE_HALL : inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : inComputerLab ? computerLab : inLanguageLab ? languageLab : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
+        const room = inLibraryRoom ? LIBRARY : inHall ? MULTIPURPOSE_HALL : inDormitory ? DORMITORY_B : inClassroomA1 ? CLASSROOM_A1 : inClassroomA2 ? CLASSROOM_A2 : inComputerLab ? computerLab : inLanguageLab ? languageLab : interior === diningHall.name ? diningHall : interior === READING_PAVILION.name ? READING_PAVILION : null;
         if (room) {
           followTarget.x = THREE.MathUtils.lerp(pos.x, room.x, inHall ? .32 : .6);
           followTarget.z = THREE.MathUtils.lerp(pos.z, room.z, inHall ? .42 : .75);
@@ -1615,7 +1617,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       }
       storyMarker.visible=!!callbacks.current.storyTarget&&!photoSession&&!workKind&&!conversationPlace;
       if(callbacks.current.storyTarget){const target=callbacks.current.storyTarget;storyMarker.position.set(target.x,campusFloorHeight(target)+.03,target.z);storyMarker.scale.setScalar(reducedMotion.matches?1:1+Math.sin(time*.002)*.05);}
-      worldLabels.show(!inHall && !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && !inLanguageLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
+      worldLabels.show(!inLibraryRoom && !inHall && !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && !inLanguageLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
       selection.visible = !conversationPlace && !photoSession;
       destination.visible = !photoSession && route.length > 0;
       worldLabels.paint(camera, pos);

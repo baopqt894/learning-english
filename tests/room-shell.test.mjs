@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {EXPANSION_BUILDINGS,isOpenRoom} from '../src/lib/campus-map.ts';
 import {createRoomShell,roomContainsPlayer} from '../src/lib/campus-room-shell.ts';
+import {LIBRARY} from '../src/lib/library-layout.ts';
 
 test('closed room roofs block the exterior view, while the doorway stays open and cutaway removes the roof',()=>{
- for(const b of EXPANSION_BUILDINGS.filter(isOpenRoom)){
+ for(const b of [...EXPANSION_BUILDINGS.filter(isOpenRoom),LIBRARY]){
   const shell=createRoomShell(b);shell.updateMatrixWorld(true);
   const ray=new THREE.Raycaster(new THREE.Vector3(b.x,30,b.z),new THREE.Vector3(0,-1,0));
   const hits=ray.intersectObject(shell,true);

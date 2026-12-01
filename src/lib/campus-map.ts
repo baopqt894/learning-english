@@ -13,11 +13,12 @@ import { DORMITORY_B, DORMITORY_OBSTACLES, DORMITORY_WALL } from './dormitory-la
 import { HALL_OBSTACLES, MULTIPURPOSE_HALL, hallFloorHeight, hallPoint } from './multipurpose-hall-layout.ts';
 import { A1_DESKS, A1_FIXTURES, A1_STUDY_CHAIR, A1_STUDY_DESK, CLASSROOM_A1, a1World } from './classroom-a1-layout.ts';
 import { A2_FIXTURES, A2_TABLES, CLASSROOM_A2, a2World } from './classroom-a2-layout.ts';
+import { LIBRARY, LIBRARY_OBSTACLES, LIBRARY_FLOOR, inLibrary } from './library-layout.ts';
 export type MapPoint = { x: number; z: number };
 export const MAP_BOUNDS = CAMPUS_EXTENT;
 export const CORE_BUILDINGS = [
   { x: 0, z: -11.5, w: 13.5, d: 5, h: 4.6, roof: 0x9f4936 },
-  { x: -9, z: -5.5, w: 7.5, d: 5.5, h: 3.5, roof: 0xb96442 },
+  LIBRARY,
   { x: 9.5, z: -4.2, w: 7.5, d: 5.5, h: 3.2, roof: 0x526f50 },
 ];
 type Building = {
@@ -187,7 +188,7 @@ export const STUDY_DESK = a1World(A1_STUDY_DESK);
 export const STUDY_POSITION = a1World({ x: A1_STUDY_CHAIR.x, z: A1_STUDY_CHAIR.z });
 export const STUDY_APPROACH = a1World({ x: -.38, z: A1_STUDY_CHAIR.z });
 export const ROOM_FIXTURES=EXPANSION_BUILDINGS.filter(isOpenRoom).flatMap(b=>b===CLASSROOM_A2?A2_FIXTURES:b===CLASSROOM_A1?A1_FIXTURES:b.kind==='dining'?Object.values(diningLayout(b).stations):b.kind==='classroom'?[{x:b.x,z:b.z-b.d/2+.9,w:1.5,d:.7}]:[]);
-export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[1].x+1.8,z:CORE_BUILDINGS[1].z+CORE_BUILDINGS[1].d/2+.25,w:1.15,d:.35},{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
+export const CORE_FRONT_FIXTURES=[{x:CORE_BUILDINGS[2].x,z:CORE_BUILDINGS[2].z+CORE_BUILDINGS[2].d/2+.5,w:2.85,d:.85}];
 export const MAP_OBSTACLES = [
   ...demonstrationBays,...workshopSupplies,...outdoorFacilities,
   ...computerObstacles,
@@ -199,7 +200,7 @@ export const MAP_OBSTACLES = [
   ...DISTRICT_OBSTACLES,
   ...SITE_STATIC_OBSTACLES, ...ADDITIONAL_STATIC_OBSTACLES, ...FIXED_SITE_OBSTACLES,
   ...FARM_OBSTACLES, ...DORMITORY_OBSTACLES,
-  ...CORE_BUILDINGS,
+  ...CORE_BUILDINGS.filter(b=>b!==LIBRARY), ...LIBRARY_OBSTACLES,
   ...EXPANSION_BUILDINGS.filter((b) => !isOpenRoom(b)),
   ...EXPANSION_BUILDINGS.filter(b => isOpenRoom(b) && b.kind !== "hall").flatMap((b) => [
     { x: b.x - b.w / 2, z: b.z, w: b === DORMITORY_B ? DORMITORY_WALL : .2, d: b.d },
@@ -217,6 +218,7 @@ export const MAP_OBSTACLES = [
 
 /** Rendered open-room floors are raised above the outdoor paths. */
 export function campusFloorHeight(point:MapPoint){
+  if(inLibrary(point)) return LIBRARY_FLOOR;
   const arenaFloor = hallFloorHeight(point.x, point.z);
   if (arenaFloor !== undefined) return arenaFloor;
   for(const b of EXPANSION_BUILDINGS){
@@ -236,6 +238,8 @@ export function campusFloorHeight(point:MapPoint){
 const obstacleCells=new Map<string,(typeof MAP_OBSTACLES)[number][]>();
 for(const b of MAP_OBSTACLES){for(let x=Math.floor((b.x-b.w/2-.4)/4);x<=Math.floor((b.x+b.w/2+.4)/4);x++)for(let z=Math.floor((b.z-b.d/2-.4)/4);z<=Math.floor((b.z+b.d/2+.4)/4);z++){const key=`${x},${z}`;if(!obstacleCells.has(key))obstacleCells.set(key,[]);obstacleCells.get(key)!.push(b);}}
 export function canWalkCampus(x: number, z: number) {
+  // The cadet's body fits the approved 0.8 m library aisles; outdoor steering keeps its wider margin.
+  const clearance=inLibrary({x,z}) ? .30 : .4;
   return (
     Number.isFinite(x) &&
     Number.isFinite(z) &&
@@ -245,7 +249,7 @@ export function canWalkCampus(x: number, z: number) {
     z < MAP_BOUNDS.maxZ &&
     !(obstacleCells.get(`${Math.floor(x/4)},${Math.floor(z/4)}`)||[]).some(
       (b) =>
-        Math.abs(x - b.x) < b.w / 2 + 0.4 && Math.abs(z - b.z) < b.d / 2 + 0.4,
+        Math.abs(x - b.x) < b.w / 2 + clearance && Math.abs(z - b.z) < b.d / 2 + clearance,
     )
   );
 }
@@ -262,7 +266,8 @@ export function canWalkSegment(a: MapPoint, b: MapPoint) {
   const dx = b.x - a.x, dz = b.z - a.z;
   function crosses(box: (typeof MAP_OBSTACLES)[number]) {
     const x = a.x - box.x, z = a.z - box.z;
-    const halfW = box.w / 2 + .4, halfD = box.d / 2 + .4;
+    const clearance = inLibrary(a) && inLibrary(b) ? .30 : .4;
+    const halfW = box.w / 2 + clearance, halfD = box.d / 2 + clearance;
     if ((!dx && Math.abs(x) >= halfW) || (!dz && Math.abs(z) >= halfD)) return false;
     const tx1 = dx ? (-halfW - x) / dx : -Infinity, tx2 = dx ? (halfW - x) / dx : Infinity;
     const tz1 = dz ? (-halfD - z) / dz : -Infinity, tz2 = dz ? (halfD - z) / dz : Infinity;
@@ -340,7 +345,8 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
       departureRoom !== CLASSROOM_A1 && arrivalRoom !== CLASSROOM_A1 &&
       departureRoom !== CLASSROOM_A2 && arrivalRoom !== CLASSROOM_A2 &&
       departureRoom !== computerLab && arrivalRoom !== computerLab &&
-      departureRoom !== languageLab && arrivalRoom !== languageLab) {
+      departureRoom !== languageLab && arrivalRoom !== languageLab &&
+      departureRoom !== LIBRARY && arrivalRoom !== LIBRARY) {
     const route = findGridPath(from, to);
     if (route.length || (!departureRoom && !arrivalRoom)) return route;
   }
@@ -355,9 +361,9 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab;
+type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab | typeof LIBRARY;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab].find(room =>
+  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab, LIBRARY].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }
@@ -483,6 +489,7 @@ function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom, maxExpa
   return [];
 }
 export function campusAreaName(point: MapPoint) {
+  if(inLibrary(point)) return 'Thư viện';
   for(const [room,area] of [[languageLab,'Phòng ngoại ngữ'],[computerLab,'Phòng tin học']] as const){
     if(Math.abs(point.x-room.x)<room.w/2 && Math.abs(point.z-room.z)<room.d/2)return area;
   }
