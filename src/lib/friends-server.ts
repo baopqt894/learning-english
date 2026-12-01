@@ -43,7 +43,7 @@ function prepareFriends() {
 const pairKey = (a: string, b: string) => [a, b].sort().join(':');
 
 async function cadet(value: unknown) {
-  const username = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  const username = typeof value === 'string' ? value.trim().replace(/^@/, '').toLowerCase() : '';
   if (!ACCOUNT_USERNAME.test(username)) throw new FriendsError('Enter a valid username (3–24 letters, numbers or underscores).');
   return findCadetProfile(username);
 }
@@ -145,7 +145,7 @@ export async function friendsAction(account: Account, input: Record<string, unkn
       const race = await invitableRace(input.code, account.id, other.id, now);
       const id = createHash('sha256').update(JSON.stringify([account.id, other.id, race.code])).digest('hex').slice(0, 32);
       await invitations().updateOne({ _id: id }, { $set: {
-        from: account.id, to: other.id, ...race, expiresAt: new Date(now + 15 * 60_000),
+        from: account.id, to: other.id, mode: race.mode, code: race.code, expiresAt: new Date(now + 15 * 60_000),
       } }, { upsert: true });
       break;
     }

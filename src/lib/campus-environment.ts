@@ -23,7 +23,7 @@ import * as THREE from "three";
 import { READING_PLANTERS, PERGOLA, CAMPUS_BENCHES, CAMPUS_TREES, COURTYARD_PLANTERS, EDGE_PLANTERS, BICYCLE_RACK } from "./campus-spaces";
 import { createCampusCharacter, type CharacterKind } from "./campus-character";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { batchStaticMeshes } from './static-campus-batches';
 import { CAMPUS_RESIDENTS } from "./campus-residents";
 import { PLACES, type Place } from "./game";
 import { createCampusSurfaces, createContactMaterial, seededRandom, worldAlignedUV } from "./campus-surfaces";
@@ -42,14 +42,14 @@ import {
 const BUILDINGS = CORE_BUILDINGS;
 
 /** The playable campus, with batched architecture and articulated characters. */
-export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
+export function createCampusEnvironment(scene: THREE.Scene, avatar: number, onPropsReady?: () => void) {
   const palette = new Map<string, THREE.MeshStandardMaterial>();
   const windUniform = { value: 0 };
   const finish = createCampusSurfaces();
   const random = seededRandom(49257);
   const roofs: Parameters<typeof addCampusRoofs>[1] = [];
   const characterGroups: THREE.Group[] = [];
-  const roomShells: {building:(typeof EXPANSION_BUILDINGS)[number];shell:THREE.Group; interior?:THREE.Group}[]=[];
+  const roomShells: {building:(typeof EXPANSION_BUILDINGS)[number];shell:THREE.Group; interior?:THREE.Group; furnish?:()=>THREE.Group}[]=[];
   const mat = (color: number, roughness = 0.8, metalness = 0) => {
     const key = `${color}/${roughness}/${metalness}`;
     if (!palette.has(key))
@@ -469,39 +469,25 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
         shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#41655b"));
         return;
       }
-      if (b.kind === 'computer') {
-        const { structure, interior } = createComputerClassroom(finish);
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#345b65"));
+      const customRoom=b.kind==='computer' ? createComputerClassroom(finish)
+        : b===CLASSROOM_A2 ? createClassroomA2(finish)
+        : b===CLASSROOM_A1 ? createClassroomA1(finish)
+        : b===DORMITORY_B ? createDormitoryRoom(finish) : undefined;
+      shell.attach(sign(b.name,Math.min(6,b.w*.65),.42,b.x,b.h-.15,b.z+b.d/2+.15,
+        b.kind==='computer' ? "#345b65" : "#476345"));
+      if (customRoom) {
+        scene.add(customRoom.structure);
+        roomShells.push({building:b,shell,furnish:customRoom.furnish});
         return;
       }
-      if (b === CLASSROOM_A2) {
-        const { structure, interior } = createClassroomA2(finish);
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
-        return;
-      }
-      if (b === CLASSROOM_A1) {
-        const { structure, interior } = createClassroomA1(finish);
-        interior.visible = false;
-        scene.add(structure, interior);
-        roomShells.push({ building: b, shell, interior });
-        shell.attach(sign(b.name, 6, .42, b.x, b.h - .15, b.z + b.d / 2 + .15, "#476345"));
-        return;
-      }
-      const dormitory = b === DORMITORY_B ? createDormitoryRoom(finish) : null;
-      const interior=dormitory?.interior ?? (b.kind==="dining" ? createDiningRoom(b) : b.kind==="pavilion" ? createReadingRoom() : createLearningStudio(b) ?? createWorkshopInterior(b.kind) ?? new THREE.Group());
-      interior.visible=false;scene.add(interior);
-      roomShells.push({building:b,shell,interior});
-      shell.attach(sign(b.name,Math.min(6,b.w*.65),.42,b.x,b.h-.15,b.z+b.d/2+.15,"#476345"));
-      if (dormitory) {
-        scene.add(dormitory.structure);
-        return;
-      }
-      const displays=roomLearningDisplay(b); displays.position.set(b.x-interior.position.x,0,b.z-interior.position.z);
-      interior.add(displays);
+      roomShells.push({building:b,shell,furnish:()=>{
+        const interior=b.kind==="dining" ? createDiningRoom(b) : b.kind==="pavilion" ? createReadingRoom()
+          : createLearningStudio(b) ?? createWorkshopInterior(b.kind) ?? new THREE.Group();
+        const displays=roomLearningDisplay(b);
+        displays.position.set(b.x-interior.position.x,0,b.z-interior.position.z);
+        interior.add(displays);
+        return interior;
+      }});
       box(
         b.w,
         0.06,
@@ -1011,7 +997,9 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
   // avoiding a separate GPU draw for every tile, frame, branch and flowerpot.
   const protectedObjects = new Set<THREE.Object3D>([
     ...characterGroups,
-    ...roomShells.flatMap(r=>r.interior?[r.shell,r.interior]:[r.shell]),
+    ...roomShells.map(room=>room.shell),
+    // Prebuilt room contents must keep their parent for the interior visibility toggle.
+    ...roomShells.flatMap(room=>room.interior ? [room.interior] : []),
     ...butterflies,
     ...ripples,
     ...Object.values(npcMarkers),
@@ -1020,8 +1008,7 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
     destination,
     floor,
   ]);
-  const buckets = new Map<string, THREE.Mesh[]>();
-  const batchCentre=new THREE.Vector3();
+  const staticMeshes: THREE.Mesh[] = [];
   scene.updateMatrixWorld(true);
   scene.traverse((object) => {
     if (
@@ -1035,38 +1022,29 @@ export function createCampusEnvironment(scene: THREE.Scene, avatar: number) {
       if (protectedObjects.has(ancestor)) return;
       ancestor = ancestor.parent;
     }
-    object.geometry.computeBoundingBox();object.geometry.boundingBox!.getCenter(batchCentre).applyMatrix4(object.matrixWorld);
-    const key = `${object.material.uuid}/${object.castShadow}/${object.receiveShadow}/${Math.floor(batchCentre.x/24)},${Math.floor(batchCentre.z/24)}`;
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key)!.push(object);
+    staticMeshes.push(object);
   });
-  for (const batch of buckets.values()) {
-    if (batch.length < 2) continue;
-    const prepared = batch.map((object) => {
-      const cloned = object.geometry.clone();
-      const geometry = cloned.index ? cloned.toNonIndexed() : cloned;
-      if (geometry !== cloned) cloned.dispose();
-      return geometry.applyMatrix4(object.matrixWorld);
-    });
-    const merged = mergeGeometries(prepared, false);
-    prepared.forEach((g) => g.dispose());
-    if (!merged) continue;
-    const result = new THREE.Mesh(merged, batch[0].material);
-    result.castShadow = batch[0].castShadow;
-    result.receiveShadow = batch[0].receiveShadow;
-    scene.add(result);
-    batch.forEach((object) => {
-      object.removeFromParent();
-      object.geometry.dispose();
-    });
-  }
+  batchStaticMeshes(scene, staticMeshes);
+  const schoolProps=loadSchoolProps(scene,onPropsReady);
   return {
-    disposeProps: loadSchoolProps(scene),
+    disposeProps: schoolProps.dispose,
     updateRooms(point:{x:number;z:number},overview=false){
       let interior="outside";
-      for(const {building:b,shell,interior:details} of roomShells){
-        const inside=!overview&&roomContainsPlayer(b,point,!shell.visible);
-        shell.visible=!inside;if(details)details.visible=inside;if(inside)interior=b.name;
+      for(const room of roomShells){
+        const {building,shell}=room;
+        const inside=!overview && roomContainsPlayer(building,point,!shell.visible);
+        // A student approaching the front step should see a furnished room as the roof opens.
+        const nearDoor=!overview && room.furnish && Math.abs(point.x-building.x)<3 &&
+          Math.abs(point.z-(building.z+building.d/2))<4;
+        if (room.furnish && (inside || nearDoor)) {
+          room.interior=room.furnish();
+          room.furnish=undefined;
+          scene.add(room.interior);
+          schoolProps.populate(room.interior);
+        }
+        shell.visible=!inside;
+        if(room.interior)room.interior.visible=inside;
+        if(inside)interior=building.name;
       }
       return interior;
     },

@@ -1,12 +1,14 @@
 'use client';
+import { RaceAnswerReview } from './race-answer-review';
+import { createRaceWrittenReview } from '@/lib/race-written-review';
 import { useStudent } from './student-support';
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { TIER_LEVEL } from '@/lib/cadet-tiers';
 import type { QuizHistory } from '@/lib/browser-quiz-history';
-import { COMPETITIONS, competitionQuestions, DIFFICULTIES, DIFFICULTY_IDS, MIXED_RACE_SETS, RACE_QUESTION_COUNT, RECORD_MIN_CORRECT, venueCompetitions, type CompetitionId, type RaceDifficulty } from '@/lib/competition-catalog';
+import { COMPETITIONS, competitionQuestions, DIFFICULTIES, DIFFICULTY_IDS, MIXED_RACE_SETS, RACE_QUESTION_COUNT, RECORD_MIN_CORRECT, venueCompetitions, type CompetitionId, type RaceDifficulty, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import { raceTime, raceDistance, raceQuestion, raceTeamProgress, openedAt, standings, racePaceMultiplier, questionsComplete, questionSeconds, type CompetitionRoom, type CompetitionMember } from '@/lib/competition-engine';
-import { followRaceSocket, SocketUnavailable, type SendRoomAnswer } from '@/lib/race-socket-client';
+import { followRaceSocket, QuestionNotOpen, raceRequestError, SocketUnavailable, type SendRoomAnswer } from '@/lib/race-socket-client';
 import type { FeedMessage } from '@/lib/competition-feed';
 import type { DailyEvent } from '@/lib/daily-missions';
 import { SPORTS_VENUES, type SportsVenueId } from '@/lib/sports-layout';
@@ -21,7 +23,6 @@ export type CompetitionView = { mode: CompetitionId; room: CompetitionRoom; play
 type Session = { code: string; token: string; playerId: string; venue: SportsVenueId };
 type Packet = { room: CompetitionRoom; receivedAt?: number };
 type NewSeat = Packet & Pick<Session, 'token' | 'playerId'>;
-type Format = 'practice' | 'online';
 const SEAT_KEY = 'campus-competition-seat';
 
 function savedSeat(venue: SportsVenueId): Session | null {
@@ -33,7 +34,7 @@ function savedSeat(venue: SportsVenueId): Session | null {
 
 async function getPacket<T extends Packet>(response: Response): Promise<T> {
   const packet = await response.json();
-  if (!response.ok) throw new Error(packet.error || 'Please try again.');
+  if (!response.ok) throw raceRequestError(packet);
   return packet;
 }
 
@@ -53,7 +54,7 @@ function snapshot(seat: Session, signal: AbortSignal, stream = false) {
 const recordMessages = {
   'personal-best': 'New personal best. Your time is on the campus board.',
   'kept-best': 'Your faster personal best stays on the board.',
-  'not-qualified': `Answer at least ${RECORD_MIN_CORRECT} questions correctly to post a time.`,
+  'not-qualified': 'Answer at least {n} questions correctly to post a time.',
   retrying: 'The server is retrying your record save. Stay here to see the result.',
 };
 
@@ -65,7 +66,7 @@ function difficultyLabel(id: RaceDifficulty, t: (value:string)=>string) {
   return id === 'basic' || id === 'elementary' ? t(item.label) : `${t(item.label)} (${item.level})`;
 }
 
-export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, onInvitationJoined, onView, onExit, onFinish }: {
+export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress, quizHistory, invitation, registrationSelection, onInvitationJoined, onBrowseEvents, onView, onExit, onFinish }: {
   name: string;
   avatar: number;
   venue: SportsVenueId;
@@ -73,7 +74,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   syncProgress: () => Promise<boolean>;
   quizHistory: QuizHistory;
   invitation: InvitedRace | null;
+  registrationSelection: RaceRegistrationSelection | null;
   onInvitationJoined: (id: string) => void;
+  onBrowseEvents: () => void;
   onView: (view: CompetitionView | null) => void;
   onExit: () => void;
   onFinish: (event: DailyEvent, at: number, challenge?: string) => void;
@@ -81,9 +84,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const { t, settings } = useStudent();
   const venueInfo = SPORTS_VENUES[venue];
   const events = venueCompetitions(venue);
-  const [selected, setSelected] = useState(invitation?.mode ?? events[0]);
-  const [difficulty, setDifficulty] = useState<RaceDifficulty>('beginner');
-  const [format, setFormat] = useState<Format>(invitation ? 'online' : 'practice');
+  const [selected, setSelected] = useState(invitation?.mode ?? registrationSelection?.mode ?? events[0]);
+  const [difficulty, setDifficulty] = useState<RaceDifficulty>(registrationSelection?.difficulty ?? 'beginner');
+  const [format, setFormat] = useState<RaceRegistrationSelection['format']>(invitation ? 'online' : registrationSelection?.format ?? 'practice');
   const [boardOpen, setBoardOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [room, setRoom] = useState<CompetitionRoom | null>(null);
@@ -107,7 +110,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   const offsetRef = useRef(0);
   const calibrated = useRef(false);
   const socketAnswer = useRef<SendRoomAnswer|null>(null);
+  const seatSignal = useRef<AbortSignal|null>(null);
   const actionPending = useRef(false);
+  const [writtenReview] = useState(createRaceWrittenReview);
   const creditedRound = useRef<string | null>(null);
 
   useEffect(() => {
@@ -144,6 +149,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
     let timer: ReturnType<typeof setTimeout>;
     let stop = false, nextStream = 0, nextSocket = 0;
     const abort = new AbortController();
+    seatSignal.current = abort.signal;
     const expireSeat = () => {
       stop = true;
       try { sessionStorage.removeItem(SEAT_KEY); } catch { /* Storage may be disabled. */ }
@@ -259,13 +265,35 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
   }, []);
   const act = useCallback((action: string, extra: Record<string, unknown> = {}) => perform(async () => {
     if (!session) return;
-    const sent = Date.now();
-    if (action==='answer' && socketAnswer.current) {
-      try { receive(await socketAnswer.current(extra),sent); return; }
-      catch (reason) { if (!(reason instanceof SocketUnavailable)) throw reason; }
+    const signal = seatSignal.current;
+    let sent = Date.now();
+    const send = async (): Promise<Packet> => {
+      sent = Date.now();
+      if (action==='answer' && socketAnswer.current) {
+        try { return await socketAnswer.current(extra); }
+        catch (reason) { if (!(reason instanceof SocketUnavailable)) throw reason; }
+        sent = Date.now();
+      }
+      return post({ action, code: session.code, token: session.token, ...extra });
+    };
+    let packet: Packet;
+    try { packet = await send(); }
+    catch (reason) {
+      if (action !== 'answer' || !(reason instanceof QuestionNotOpen)) throw reason;
+      // UI clocks are estimates. Keep this exact attempt until the server opens its question.
+      await new Promise(resolve => setTimeout(resolve,reason.retryAfterMs));
+      if (signal?.aborted) return;
+      packet = await send();
     }
-    receive(await post({ action, code: session.code, token: session.token, ...extra }), sent);
-  }), [session, receive, perform]);
+    if (signal?.aborted) return;
+    const {roundId, questionIndex, text} = extra;
+    if (action === 'answer' && typeof text === 'string' && typeof roundId === 'string' &&
+        packet.room.round?.id === roundId && typeof questionIndex === 'number') {
+      const answer = packet.room.members.find(member => member.id === session.playerId)?.answers[questionIndex];
+      if (answer && answer.choice !== null) writtenReview.remember(roundId, session.playerId, questionIndex, text);
+    }
+    receive(packet, sent);
+  }), [session, receive, perform, writtenReview]);
 
   const enter = (action: 'practice' | 'create' | 'join') => perform(async () => {
     if (action !== 'join' && !unlocked) throw new Error(`Reach Level ${TIER_LEVEL[tier]} to unlock ${tier} racing.`);
@@ -274,7 +302,9 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
     const sent = Date.now();
     lastRevision.current = -1;
     calibrated.current = false;
-    const packet = await post<NewSeat>({ action, mode: selected, difficulty, venue, code, name: displayName, avatar, previous });
+    const packet = await post<NewSeat>({ action, mode: selected, difficulty, venue, code, name: displayName, avatar, previous,
+      ...(action === 'join' && invitation && { invitedHostId: invitation.hostId }),
+    });
     const seat = { code: packet.room.code, token: packet.token, playerId: packet.playerId, venue };
     setSession(seat);
     setResume(null);
@@ -299,6 +329,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
       setSession(seat);
       setResume(null);
       receive(packet, sent);
+      if (invitation?.code === seat.code) onInvitationJoined(invitation.id);
       heading.current?.focus();
     });
   }
@@ -402,7 +433,7 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
           <h2 ref={heading} tabIndex={-1} id="competition-title">{title}</h2>
           <p>{room
             ? `${t(definition.subtitle)} · ${t(DIFFICULTIES[level].label)} · ${isPractice ? t('Solo practice') : `${t('Room')} ${room.code}${live ? ' · '+t('Live') : ''}`}`
-            : t('Choose an event and mode')}</p>
+            : t(invitation ? 'Race invitation' : 'Choose an event and mode')}</p>
         </div>
         <div className="swim-header-actions">
           <button onClick={() => { setBoardOpen(false); setHelp(!help); }} aria-expanded={help}>{t("How to play")}</button>
@@ -414,17 +445,38 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         <div className="swim-panel competition-help">
           <h3>{t("How to play")}</h3>
           <ol>
-            <li>{t("Pick an event and a difficulty at the desk. Harder levels ask different questions and give you less time.")}</li>
-            <li>{t("In solo practice, you have the course to yourself.")} {earnedDistance ? t('Answer all 10 questions correctly to post a time.') : `Get at least ${RECORD_MIN_CORRECT} answers right to post a time.`} {t("The board keeps your fastest time for each event and level.")}</li>
-            <li>{t("For online racing, create a room and share the code and venue. Friends join from the same venue and use the host’s difficulty. Everyone presses Ready.")}</li>
-            <li>{t("The host can add bots with the + button. Empty seats fill when the race starts.")}</li>
+            {!room && <li>{t("Pick an event and a difficulty at the desk. Harder levels ask different questions and give you less time.")}</li>}
+            {(room?.format ?? format) === 'online' && !room?.round && <>
+              <li>{t("For online racing, create a room and share the code and venue. Friends join from the same venue and use the host’s difficulty. Everyone presses Ready.")}</li>
+              <li>{t("The host can add bots with the + button. Empty seats fill when the race starts.")}</li>
+            </>}
             <li>{t("Tap an answer or use keys 1–4. For listening questions, play the clip and choose an answer. For word gaps, type the missing word and press Check.")}</li>
-            <li>{earnedDistance ? t('Each correct answer moves you {distance} m. A streak makes each segment faster. A miss or timeout keeps you in place, and you can retry the question later.').replace('{distance}',String(segmentMetres)) : 'Cross the finish line to end your race. Quick correct answers give you a bigger boost. Two correct answers in a row increase your pace. Reach five in a row for double speed. A mistake or timeout resets your pace.'}</li>
+            <li>{earnedDistance
+              ? t('Each correct answer moves you {distance} m. A streak makes each segment faster. A miss or timeout keeps you in place, and you can retry the question later.').replace('{distance}', String(segmentMetres))
+              : t('Quick correct answers increase your pace. Cross the finish line to end the race.')}</li>
+            {(room?.format ?? format) === 'practice' && <li>{earnedDistance
+              ? t('Answer all {n} questions correctly to post a time.').replace('{n}', String(RACE_QUESTION_COUNT))
+              : t('Answer at least {n} questions correctly to post a time.').replace('{n}', String(RECORD_MIN_CORRECT))} {t("The board keeps your fastest time for each event and level.")}</li>}
           </ol>
-          <button className="swim-primary" onClick={() => setHelp(false)}>{t("Got it")}</button>
+          {isRacing && <p role="status">{t('The race clock keeps running while this guide is open.')}</p>}
+          <button className="swim-primary" onClick={() => setHelp(false)}>{t(isRacing ? 'Back to race' : 'Got it')}</button>
         </div>
       ) : boardOpen ? (
         <CompetitionRecordBoard key={`${mode}-${level}`} mode={mode} difficulty={level} avatar={avatar} nickname={name} onBack={() => setBoardOpen(false)}/>
+      ) : !room && invitation ? (
+        <div className="swim-panel competition-desk invited-registration">
+          <h3>{t(COMPETITIONS[invitation.mode].title)}</h3>
+          <p>{t('Host')} · <strong>{invitation.hostName}</strong></p>
+          <p>{t('Room code')} · <strong className="invited-code">{invitation.code}</strong></p>
+          <p>{t('Join your friend, then press Ready in the lobby.')}</p>
+          {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
+          <div className="swim-result-actions">
+            <button className="swim-primary" disabled={busy} onClick={() => resume?.code === invitation.code ? resumeSeat(resume) : void enter('join')}>
+              {t(resume?.code === invitation.code ? 'Resume previous race' : 'Join room')} <Icon name="arrow" size={16}/>
+            </button>
+            <button disabled={busy} onClick={() => { onBrowseEvents(); setCode(''); setError(''); }}>{t('Other events')}</button>
+          </div>
+        </div>
       ) : !room ? (
         <div className="swim-panel competition-desk">
           <fieldset className="race-event-picker">
@@ -462,7 +514,6 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
             <button disabled={busy} onClick={() => setBoardOpen(true)}>{t("Campus records")}</button>
           </div>
           {format === 'online' && <>
-          {invitation && code === invitation.code && <p className="level-note">{t('Your friend’s room code is ready. Press Join room to enter.')}</p>}
           <form className="competition-join" onSubmit={event => { event.preventDefault(); void enter('join'); }}>
             <label>{t("Join a friend’s room")}
               <input aria-label={t("Room code")} maxLength={6} value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABC123" autoComplete="off" disabled={busy} aria-describedby="race-join-note"/>
@@ -522,22 +573,14 @@ export function CompetitionArena({ name, avatar, venue, cadetRank, syncProgress,
         <div className="swim-panel swim-results">
           <h3>{t(isPractice ? 'Practice complete' : room.phase === 'finished' && ranking[0]?.id === me.id ? 'You won!' : 'Finish line reached!')}</h3>
           <p>{me.answers.filter(answer => answer.correct).length}/{me.answers.length} {t('correct answers')} · {t('Best streak')} {bestStreak} · {me.finishedAt?.toFixed(3)} s</p>
-          {isPractice ? <p className="practice-record" role="status">{t(room.record ? recordMessages[room.record] : 'Checking your time…')}</p> : (
+          {isPractice ? <p className="practice-record" role="status">{t(room.record ? recordMessages[room.record] : 'Checking your time…').replace('{n}', String(RECORD_MIN_CORRECT))}</p> : (
             <ol className="swim-finish-list">{ranking.map(member => <li key={member.id}><span>{member.name}{member.kind === 'bot' ? ' · Bot' : ''}</span><strong>{member.finishedAt === null ? `${member.metres.toFixed(1)} m` : `${member.finishedAt.toFixed(3)} s`}</strong></li>)}</ol>
           )}
           {online && (together
-            ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded.')}</p>
+            ? <p>{t(threeEach ? 'Team missions complete.' : 'Team finish recorded. For Team English, each partner needs a streak of 3 in the same race.')}</p>
             : room.members.some(member => member.id !== me.id && member.kind === 'human' && !member.botAssisted)
               && room.phase === 'racing' && <p>{t('Stay here until your teammate finishes to earn team credit.')}</p>)}
-          <details>
-            <summary>{t("Review your answers")}</summary>
-            {me.answers.map((answer, i) => {
-              const prompt = raceQuestion(room, me, i);
-              return <article key={i}><strong>{answer.correct ? t('Correct') : t('Practise')} · {prompt.sentence}</strong>
-                <p>{answer.choice === null ? t('Time ran out.') : answer.choice === -1 ? t('Your entry did not match.') : `${t('Your answer')}: ${prompt.choices[answer.choice]}.`} {t("Correct:")} {prompt.choices[prompt.answer]}.</p><small>{prompt.explanation}</small>
-              </article>;
-            })}
-          </details>
+          {room.round && <RaceAnswerReview key={room.round.id} room={room} member={me} words={writtenReview.words(room.round.id, me.id)}/>}
           {error && <p className="race-inline-error" role="alert">{t(error)}</p>}
           {isPractice ? <div className="swim-result-actions">
             <button className="swim-primary" disabled={busy} onClick={() => void exit(true)}>{t("Back to registration")}</button>

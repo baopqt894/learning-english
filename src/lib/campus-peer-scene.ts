@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { createCampusCharacter, animateCharacter, updateCharacterDetail, type CampusCharacter } from './campus-character';
+import { createCampusCharacter, animateCharacter, setRunningGrip, updateCharacterDetail, type CampusCharacter } from './campus-character';
 import { playAnMotion } from './an-game-motion';
-import { campusFloorHeight, EXPANSION_BUILDINGS, isOpenRoom } from './campus-map';
+import { campusFloorHeight, canWalkSegment, EXPANSION_BUILDINGS, isOpenRoom } from './campus-map';
 import { roomContainsPlayer } from './campus-room-shell';
-import { nextPeerTravel, peerTravelFraction, type PeerTravel, type CampusPeer } from './campus-presence';
+import { nextPeerTravel, peerTravelFraction, samplePeerTravel, type PeerTravel, type CampusPeer } from './campus-presence';
 
 type Visitor = { rig: CampusCharacter; label: HTMLSpanElement; target: CampusPeer; room?: string; overlapAngle: number; travel: PeerTravel; stride: number };
 
@@ -12,6 +12,7 @@ export function createCampusPeerScene(scene: THREE.Scene, host: HTMLElement) {
   const rooms = EXPANSION_BUILDINGS.filter(isOpenRoom);
   const visitors = new Map<string, Visitor>();
   const anchor = new THREE.Vector3();
+  const pathPoint = {x:0, z:0}, separated = {x:0, z:0};
   function remove(id: string, visitor: Visitor) {
     visitor.label.remove();
     const group = visitor.rig.group;
@@ -78,15 +79,24 @@ export function createCampusPeerScene(scene: THREE.Scene, host: HTMLElement) {
         const {rig,label,target,travel,room,overlapAngle} = visitor;
         const pos = rig.group.position;
         const fraction = peerTravelFraction(travel, time);
-        const x = travel.fromX + (travel.x - travel.fromX) * fraction;
-        const z = travel.fromZ + (travel.z - travel.fromZ) * fraction;
+        const pathHeading = samplePeerTravel(travel, fraction, pathPoint);
+        pos.x = pathPoint.x;
+        pos.z = pathPoint.z;
         // Separate overlapping avatars without advancing their walking cycle.
-        const spread = Math.max(0, 1 - Math.hypot(x-player.x, z-player.z));
-        pos.x = x + Math.cos(overlapAngle)*spread;
-        pos.z = z + Math.sin(overlapAngle)*spread;
+        const dx = pos.x-player.x, dz = pos.z-player.z;
+        const gap = Math.hypot(dx,dz);
+        if (gap < 1) {
+          separated.x = pos.x + Math.cos(overlapAngle) * (1-gap);
+          separated.z = pos.z + Math.sin(overlapAngle) * (1-gap);
+          if (canWalkSegment(pathPoint, separated)) {
+            pos.x = separated.x;
+            pos.z = separated.z;
+          }
+        }
         const blend = 1 - Math.exp(-dt*10);
         pos.y = campusFloorHeight(pos);
-        rig.group.rotation.y += Math.atan2(Math.sin(target.heading-rig.group.rotation.y),Math.cos(target.heading-rig.group.rotation.y))*blend;
+        const turn = (pathHeading ?? target.heading) - rig.group.rotation.y;
+        rig.group.rotation.y += Math.atan2(Math.sin(turn),Math.cos(turn))*blend;
         rig.group.visible = (room ?? 'outside') === interior;
         anchor.copy(pos); anchor.y += 2.85; anchor.project(camera);
         const onScreen = Math.abs(anchor.x)<1.08 && Math.abs(anchor.y)<1.1 && Math.abs(anchor.z)<=1 && rig.group.visible;
@@ -97,15 +107,16 @@ export function createCampusPeerScene(scene: THREE.Scene, host: HTMLElement) {
         const travelled = travel.distance * (fraction - peerTravelFraction(travel, time - dt * 1000));
         const moving = travelled > .001;
         const running = moving && (target.gait ? target.gait === 'run' : travel.duration > 0 && travel.distance * 1000 / travel.duration > 7);
-        visitor.stride += travelled;
-        const stride = moving && !reduced ? Math.sin(visitor.stride * (running ? 1.7 : 2)) : 0;
+        visitor.stride += travelled * (running ? 15 / 9 : 2);
+        const stride = moving && !reduced ? Math.sin(visitor.stride) : 0;
+        setRunningGrip(rig, running && !reduced ? 1 : 0, dt);
         rig.leftLeg.rotation.x = stride * (running ? .74 : .47);
         rig.rightLeg.rotation.x = -rig.leftLeg.rotation.x;
         rig.knees[0].rotation.x = Math.max(0,-stride) * .56;
         rig.knees[1].rotation.x = Math.max(0,stride) * .56;
         rig.leftArm.rotation.x -= stride * .45;
         rig.rightArm.rotation.x += stride * .45;
-        playAnMotion(rig, moving ? (running ? 'Running' : 'Standard Walk') : null,
+        playAnMotion(rig, moving ? (running ? 'Running' : 'Standard Walk') : 'Idle',
           dt, reduced, undefined, moving ? travelled / (running ? 9 : 5) : dt);
         if (!label.hidden) label.style.transform = `translate(${Math.round((anchor.x+1)*width/2)}px,${Math.round((1-anchor.y)*height/2)}px) translate(-50%,-100%)`;
       }

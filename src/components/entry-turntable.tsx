@@ -1,5 +1,6 @@
 'use client';
 
+import { compactCharacterTexture } from '@/lib/campus-character-textures';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -96,12 +97,7 @@ export default function EntryTurntable({avatar}: {avatar: number}) {
     // Keep the original colour detail on faces while using smaller secondary maps.
     const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection;
     const useSmallAtlas=connection?.saveData || renderer.capabilities.maxTextureSize<4096;
-    manager.setURLModifier(url=>{
-      if (useSmallAtlas && url.endsWith('/color-original.jpg')) return '/art/entry-uniforms.webp';
-      if (url.endsWith('/normal-original.png')) return '/models/cadet-showroom/normal-mobile.webp';
-      if (url.endsWith('/orm-original.jpg')) return '/models/cadet-showroom/surface-mobile.webp';
-      return url;
-    });
+    manager.setURLModifier(url => compactCharacterTexture(url, !useSmallAtlas));
     const canvas = renderer.domElement;
     const showPortrait = (event: Event) => {
       event.preventDefault();

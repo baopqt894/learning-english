@@ -3,7 +3,7 @@ import {SWIMMING_POOL} from './campus-districts-layout.ts';
 import {SWIM_RACERS,SWIM_DISTANCE} from './swim-race.ts';
 
 /** Articulated swimmers in the real campus pool; no second scene or fake race track. */
-export function createSwimRaceScene(scene:THREE.Scene){
+export function createSwimRaceScene(scene:THREE.Object3D){
  const root=new THREE.Group();root.name='English swimming race';root.visible=false;scene.add(root);
  const pool=SWIMMING_POOL,skin=new THREE.Color(0xe8b18b),black=new THREE.Color(0x254846),white=new THREE.Color(0xf2ecd4);
  const rippleGeometry=new THREE.RingGeometry(.3,.32,20);
@@ -15,7 +15,8 @@ export function createSwimRaceScene(scene:THREE.Scene){
  }
  const swimmers=SWIM_RACERS.map((r,index)=>{
   parts=[];
-  const group=new THREE.Group();root.add(group);group.rotation.y=Math.PI/2;
+  // Pose helpers produce instance matrices in the batch's local coordinates.
+  const group=new THREE.Group();group.rotation.y=Math.PI/2;
   const cap=new THREE.Color(r.color),suit=cap.clone().multiplyScalar(.65);
   oval(group,.258,.142,.47,0,-.035,-.018,suit);oval(group,.217,.123,.243,0,-.045,-.38,suit);
   oval(group,.088,.075,.135,0,.027,.46,skin);oval(group,.234,.195,.237,0,.126,.663,skin);
@@ -46,9 +47,9 @@ export function createSwimRaceScene(scene:THREE.Scene){
  const bodies=new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshStandardMaterial({roughness:.72}),bodyParts.length);
  bodies.frustumCulled=false;
  bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
- bodyParts.forEach(({color},index)=>bodies.setColorAt(index,color));
+ bodies.count=0;
  root.add(bodies);
- const hidden=new THREE.Matrix4().makeScale(0,0,0);
+ let previousFallbackMask=-1;
  const stroke=new THREE.Euler(), strokeRotation=new THREE.Quaternion();
  function banner(text:string,x:number){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#234b3c';ctx.fillRect(0,0,256,64);ctx.font='bold 30px Arial';ctx.fillStyle='#fff0c8';ctx.textAlign='center';ctx.fillText(text,128,43);
@@ -62,6 +63,10 @@ export function createSwimRaceScene(scene:THREE.Scene){
   update(visible:boolean,distances:number[],delta:number,reduced:boolean,count:number,roundId?:string,characterLanes:readonly boolean[]=[],lanePaces:readonly number[]=[]){
    root.visible=visible;
    if(!visible){currentRound=undefined;return;}
+   let fallbackMask=0;
+   for(let i=0;i<count;i++)if(!characterLanes[i])fallbackMask|=1<<i;
+   const coloursChanged=fallbackMask!==previousFallbackMask;
+   previousFallbackMask=fallbackMask;
    let partIndex=0;
    const newRound=roundId!==currentRound;
    currentRound=roundId;
@@ -79,16 +84,22 @@ export function createSwimRaceScene(scene:THREE.Scene){
     const z=pool.z+(s.lane-2.5)*pool.d/4;
     s.group.position.set(startX+distance,.26+s.blend*Math.sin(cycle*2)*.017,z);
     s.wake.position.set(startX+distance,.245,z);
-    for(let side=0;side<2;side++){
-     const phase=cycle+side*Math.PI;
-     stroke.set(target ? phase : Math.PI*.10,(side?1:-1)*(.14+Math.cos(phase)*.06*s.blend),0);
-     s.arms[side].quaternion.slerp(strokeRotation.setFromEuler(stroke),newRound ? 1 : 1-Math.exp(-delta*22));
-     s.elbows[side].rotation.x=.15+Math.max(0,Math.sin(phase))*.68*s.blend;
-     s.legs[side].rotation.x=Math.sin(phase*2)*.14*s.blend;
+    if(!characterLanes[i]){
+     for(let side=0;side<2;side++){
+      const phase=cycle+side*Math.PI;
+      stroke.set(target ? phase : Math.PI*.10,(side?1:-1)*(.14+Math.cos(phase)*.06*s.blend),0);
+      s.arms[side].quaternion.slerp(strokeRotation.setFromEuler(stroke),newRound ? 1 : 1-Math.exp(-delta*22));
+      s.elbows[side].rotation.x=.15+Math.max(0,Math.sin(phase))*.68*s.blend;
+      s.legs[side].rotation.x=Math.sin(phase*2)*.14*s.blend;
+     }
+     s.group.rotation.z=Math.sin(cycle)*.10*s.blend;
+     s.group.updateMatrixWorld(true);
+     for(const part of s.parts){
+      bodies.setMatrixAt(partIndex,part.shape.matrixWorld);
+      if(coloursChanged)bodies.setColorAt(partIndex,part.color);
+      partIndex++;
+     }
     }
-    s.group.rotation.z=Math.sin(cycle)*.10*s.blend;
-    if(!characterLanes[i])s.group.updateMatrixWorld(true);
-    for(const part of s.parts) bodies.setMatrixAt(partIndex++,characterLanes[i]?hidden:part.shape.matrixWorld);
     s.ripples.forEach((ring,n)=>{
      const p=(cycle/(Math.PI*2)+n/2)%1;
      ring.visible=s.blend>.05&&distance>0;
@@ -98,7 +109,9 @@ export function createSwimRaceScene(scene:THREE.Scene){
     });
    });
    bodies.count=partIndex;
-   bodies.instanceMatrix.needsUpdate=true;
+   bodies.visible=partIndex>0;
+   if(partIndex)bodies.instanceMatrix.needsUpdate=true;
+   if(coloursChanged&&bodies.instanceColor)bodies.instanceColor.needsUpdate=true;
   },
   dispose(){const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();bodies.dispose();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(m instanceof THREE.MeshBasicMaterial)m.map?.dispose();m.dispose();});root.removeFromParent();}
  };

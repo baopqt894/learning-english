@@ -5,7 +5,7 @@ import { useStudent } from './student-support';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {petForStation,type PetCare} from "@/lib/pet-care";
+import {hasStationPass, petForStation,type PetCare} from "@/lib/pet-care";
 import {createCompetitionScene} from "@/lib/competition-scene";
 import {COMPETITIONS} from "@/lib/competition-catalog";
 import { SPORTS_VENUES, SPORTS_VENUE_IDS, nearbySportsVenue, type SportsVenueId } from "@/lib/sports-layout";
@@ -30,7 +30,7 @@ import { CAMPUS_RESIDENTS, RESIDENT_TALK_RADIUS, nearbyMapResident, residentAppr
 import type { ResidentKind, ResidentMissionProgress } from '@/lib/resident-missions';
 import { animateCharacter, setRunningGrip, updateCharacterDetail } from "@/lib/campus-character";
 import {fieldworkMotion, loadAnMotion, playAnMotion} from '@/lib/an-game-motion';
-import { preloadCampusCharacters } from "@/lib/campus-character-assets";
+import { acquireCampusCharacters } from "@/lib/campus-character-assets";
 import { CHARACTER_PROFILES } from "@/lib/campus-character-profiles";
 import { createCampusEnvironment } from "@/lib/campus-environment";
 import { createCampusOverview } from "@/lib/campus-overview";
@@ -42,6 +42,7 @@ import { nearReadingTable, READING_PAVILION } from '@/lib/reading-pavilion';
 import { campusSunFitter } from "@/lib/campus-sun";
 import { watchCampusPeers } from '@/lib/campus-peer-feed';
 import type { CampusPeer, CampusTravelGait } from '@/lib/campus-presence';
+import { createRaceBackdrop } from '@/lib/race-backdrop';
 import { createCampusPeerScene } from '@/lib/campus-peer-scene';
 import { createCompanionFollower } from '@/lib/companion-scene';
 import type { CompanionSpecies } from '@/lib/campus-companion';
@@ -51,7 +52,7 @@ import { PHOTO_LIGHTS, photoCrop, type PhotoAdjustment, type PhotoCapture, type 
 import {
   EXPANSION_BUILDINGS, MAP_BOUNDS, STUDY_APPROACH, STUDY_POSITION,
   EXPLORATION_ZONES,
-  canWalkCampus, canWalkSegment,
+  campusTravelSeconds, canWalkSegment, moveCampusAvatar,
   campusAreaName,
   campusFloorHeight,
   findCampusPath,
@@ -118,6 +119,7 @@ type Props = {
   onWorkFrame?: (frame: WorkFrame) => void;
   avatar: number;
   enabled: boolean;
+  panelBackdrop?: boolean;
   objective?: Place;
   conversation?: Place | null;
   speaking?: Place | null;
@@ -125,7 +127,7 @@ type Props = {
   photoMode?: boolean;
   onNear: (place: Place | null) => void;
   onInteract: (target?: 'reading' | 'computer' | 'listening' | 'equipment') => void;
-  onMove?: (x: number, z: number, heading: number, route: readonly MapPoint[]) => void;
+  onMove?: (x: number, z: number, heading: number, route: readonly MapPoint[], stand?: CampusPosition) => void;
   onAreaChange?: (name: string) => void;
 };
 const emptyActions = (): WorldHandle => ({
@@ -151,7 +153,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen=false,competitionView=null,onCompetition,storyTarget,onDistrictComplete, activeEquipment, equipmentSetting, wearingHeadset=false, studying = false, fieldwork, workKind = null, workTool = "hands", onWorkCommit, onWorkFrame,
     avatar, initialPosition, onNavigationReady, onPeers,
     cadetRank, quizHistory, residentMissions, completedChallenges, onResidentAccept, onResidentStart, onResidentClaim,
-    enabled,
+    enabled, panelBackdrop = false,
     objective,
     conversation = null,
     speaking = null,
@@ -181,19 +183,37 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const onDistrictHold=useRef((hold:boolean)=>districtHoldRef.current(hold)).current;
   const preparedCanvas = useRef<HTMLCanvasElement | null>(null);
   const mapOnly = useRef(false);
+  const castLoad = useRef<ReturnType<typeof acquireCampusCharacters> | null>(null);
   const [mapMode, setMapMode] = useState(false);
   const mapPractice = useRef<ReturnType<typeof createMapPractice> | null>(null);
   const [charactersReady, setCharactersReady] = useState(false);
+  const [offerMap, setOfferMap] = useState(false);
+  function enterLightweightMap() {
+    mapOnly.current = true;
+    castLoad.current?.release();
+    const canvas = preparedCanvas.current;
+    preparedCanvas.current = null;
+    canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    setCharactersReady(true);
+  }
   useEffect(() => {
     let active = true;
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
     mapOnly.current = !context;
     preparedCanvas.current = context ? canvas : null;
-    const ready = context ? preloadCampusCharacters() : Promise.resolve();
-    ready.then(() => { if (active) setCharactersReady(true); });
+    const cast = context ? acquireCampusCharacters() : null;
+    castLoad.current = cast;
+    const ready = cast?.ready ?? Promise.resolve();
+    const timer = window.setTimeout(() => setOfferMap(true), 4000);
+    ready.then(() => {
+      window.clearTimeout(timer);
+      if (active) setCharactersReady(true);
+    });
     return () => {
       active = false;
+      cast?.release();
+      window.clearTimeout(timer);
       if (preparedCanvas.current === canvas) {
         context?.getExtension('WEBGL_lose_context')?.loseContext();
         preparedCanvas.current = null;
@@ -204,11 +224,12 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
   const labelsRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<WorldHandle>(emptyActions());
   const fpsRef = useRef<HTMLSpanElement>(null);
+  const wakePanelScene = useRef<(() => void) | undefined>(undefined);
   const callbacks = useRef({
     companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
     onNear,
     onInteract,
-    enabled,
+    enabled, panelBackdrop,
     objective,
     conversation,
     speaking,
@@ -220,7 +241,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory, activeEquipment, equipmentSetting, wearingHeadset, studying, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame,
       onNear,
       onInteract,
-      enabled,
+      enabled, panelBackdrop,
       objective,
       conversation,
       speaking,
@@ -228,7 +249,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       onAreaChange,
     };
     mapPractice.current?.sync();
-  }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
+  }, [companion,companionLevel,pets,stationPass,onStationQuiz,swimOpen,competitionView,onCompetition,storyTarget,onDistrictComplete,balanceTier,quizHistory,onNear, onInteract, enabled, panelBackdrop, objective, conversation, speaking, onMove, onAreaChange, fieldwork, workKind, workTool, onWorkCommit, onWorkFrame, activeEquipment, equipmentSetting, wearingHeadset, studying]);
+  useEffect(() => { wakePanelScene.current?.(); }, [panelBackdrop, wearingHeadset]);
   useImperativeHandle(
     ref,
     () => ({
@@ -458,7 +480,11 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
 
     const follower=createCompanionFollower(scene);
     const worldLabels = createCampusWorldLabels(labels);
-    const environment = createCampusEnvironment(scene, avatar);
+    const environment = createCampusEnvironment(scene, avatar, () => {
+      lastRaceFrame = "";
+      renderer.shadowMap.needsUpdate = true;
+      wakePanelScene.current?.();
+    });
     const operateWorkshop=createWorkshopOperation(scene);
     let operating:EquipmentName|undefined;
     const machineView=new THREE.Vector3(4.2,7.1,13).normalize();
@@ -489,6 +515,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const followTarget = new THREE.Vector3();
     const districts=createCampusDistricts(scene);
     const competitionScene=createCompetitionScene(scene);
+    const backdrop=createRaceBackdrop(renderer,scene,hemisphere,sun,[competitionScene.actors,districts.poolSurface]);
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
     let wasSwimming=false, lastRaceFrame="";
     const swimCamera={position:new THREE.Vector3(),target:new THREE.Vector3(),zoom:1};
     const swimProjection=new THREE.Vector3(),swimShift=new THREE.Vector3(),swimRight=new THREE.Vector3(),swimUp=new THREE.Vector3();
@@ -499,6 +527,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const workScene = createFieldworkScene(scene,player);
     let holdingWork=false, workElapsed=0, lastWorkFrame=0, workWide=false;
     let wasStudying=false, studyElapsed=0;const studyStand=new THREE.Vector3();
+    let studyCheckpoint: CampusPosition | undefined;
     let lastPreloadedTask='';
     let workMessage='', lastWorkKind: WorkKind|null=null, workTaskKey='';
     let localWork=callbacks.current.fieldwork||freshFieldwork();
@@ -550,7 +579,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       if(!hold){if(districtActive?.id!=='balance')releaseDistrict();return;}
       if(districtActive)return;
       if(!districtNear||!callbacks.current.enabled||callbacks.current.workKind||callbacks.current.studying||callbacks.current.conversation||photoSession)return;
-      if((petForStation(districtNear.id)||districtNear.id==='rescue-ring')&&!(callbacks.current.stationPass?.station===districtNear.id&&callbacks.current.stationPass.expiresAt>Date.now())){callbacks.current.onStationQuiz?.(districtNear.id);return;}
+      if((petForStation(districtNear.id)||districtNear.id==='rescue-ring')&&!hasStationPass(callbacks.current.stationPass, districtNear.id)){callbacks.current.onStationQuiz?.(districtNear.id);return;}
       districtActive=districtNear;districtElapsed=0;districtComplete=null;districtStart.copy(player.group.position);route=[];keys.clear();destination.visible=false;
       balanceResult = null;
       if (districtActive.id === 'balance') {
@@ -586,6 +615,17 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     let route: MapPoint[] = [];
     let runToDestination = false;
     let nearest: Place | null = null;
+    const compactPanel = window.matchMedia('(max-width: 799px), (pointer: coarse) and (max-height: 600px)');
+    let panelFrames = 0, restingBehindPanel = false;
+    function wakeFromPanel() {
+      panelFrames = 0;
+      if (!restingBehindPanel) return;
+      restingBehindPanel = false;
+      lastTime = lastFpsTime = performance.now();
+      frames = 0;
+      slowFrameWindows = 0;
+      renderer.setAnimationLoop(animate);
+    }
     let lastTime = 0;
     let frames = 0;
     let lastFpsTime = performance.now();
@@ -597,7 +637,6 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const cameraRight = new THREE.Vector3();
     const pointer = new THREE.Vector2();
     const raycaster = new THREE.Raycaster();
-    const canWalk = canWalkCampus;
     const resumeFollowing = () => {
       followPlayer = true;
       if (overviewMode) {
@@ -751,7 +790,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       });
     };
     actionRef.current = {
-      currentPosition: () => restoreCampusPosition({x:player.group.position.x,z:player.group.position.z,heading:player.group.rotation.y}),
+      currentPosition: () => studyCheckpoint ?? restoreCampusPosition({x:player.group.position.x,z:player.group.position.z,heading:player.group.rotation.y}),
       goToEquipment:name=>{
         const bay=demonstrationBays.find(b=>b.name===name);
         if(bay){renderer.domElement.focus({preventScroll:true});walkTo(bay.approach.x,bay.approach.z);}
@@ -828,6 +867,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         camera.updateProjectionMatrix();
       },
       setQuality: (high) => {
+        wakeFromPanel();
+        lastRaceFrame = "";
         renderer.setPixelRatio(
           Math.min(window.devicePixelRatio, high ? 1.25 : 1),
         );
@@ -979,6 +1020,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
     const resize = () => {
       const { width, height } = host.getBoundingClientRect();
       if (!width || !height) return;
+      wakeFromPanel();
       lastRaceFrame = "";
       const aspect = width / height;
       const halfHeight = Math.max(12.1, 14 / aspect);
@@ -991,7 +1033,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       renderer.setSize(width, height);
       worldLabels.resize(width, height);
       worldLabels.paint(camera, player.group.position);
-      renderScene(overviewMode && !photoSession && campusOverview ? campusOverview.scene : scene);
+      if (!wasSwimming) renderScene(overviewMode && !photoSession && campusOverview ? campusOverview.scene : scene);
     };
     const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     scene.traverse(object => {
@@ -1037,8 +1079,15 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         frames = 0;
         lastFpsTime = time;
       }
+      // Draw the desk pose and run interaction cleanup before resting the scene behind the sheet.
+      if (callbacks.current.panelBackdrop && compactPanel.matches && !returningFromConversation) {
+        if (++panelFrames >= 2) {
+          restingBehindPanel = true;
+          renderer.setAnimationLoop(null);
+        }
+      } else panelFrames = 0;
     };
-    renderer.setAnimationLoop((time) => {
+    const animate = (time: number) => {
       if (document.hidden) {
         lastTime = time;
         return;
@@ -1061,6 +1110,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         destination.visible=false;
       }
       if(!swimming&&wasSwimming){
+        backdrop.leave();
         player.group.visible=true;camera.position.copy(swimCamera.position);controls.target.copy(swimCamera.target);camera.zoom=swimCamera.zoom;renderer.shadowMap.autoUpdate=true;lastRaceFrame="";competitionScene.update(null,Date.now(),true,dt);camera.lookAt(controls.target);camera.updateProjectionMatrix();
       }
       wasSwimming=swimming;
@@ -1068,10 +1118,10 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         peers.hide();
         player.group.visible=false;
         const view=callbacks.current.competitionView,definition=COMPETITIONS[view?.mode??'swimming'];
-        competitionScene.update(view??null,Date.now()+(view?.clockOffset??0),reducedMotion.matches,dt);
         districts.updateWater(reducedMotion.matches ? 0 : time/1000);
         const raceFrame=`${definition.id}/${view?.room?.phase==='lobby'}`;
-        if(raceFrame!==lastRaceFrame){
+        const changed = raceFrame !== lastRaceFrame;
+        if(changed){
           lastRaceFrame=raceFrame;
           renderer.shadowMap.needsUpdate=true;
           const frame:{x:number;z:number;w:number;d:number}={x:definition.x,z:definition.z,w:definition.w,d:definition.d};
@@ -1093,7 +1143,18 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           camera.position.add(swimShift);controls.target.add(swimShift);camera.lookAt(controls.target);
           host.dataset.competition=view?.mode??'none';
         }
-        renderFrame(time);
+        const characterPixels = 2.5 * renderer.domElement.height * camera.zoom / (camera.top-camera.bottom);
+        competitionScene.update(view??null,Date.now()+(view?.clockOffset??0),reducedMotion.matches,dt,characterPixels);
+        // Three four-byte surfaces keep the cache at or below 24 MB even on large tablets.
+        const compactView = host.clientWidth <= 900 || coarsePointer;
+        if (view?.room && view.room.phase !== 'lobby' && compactView &&
+            renderer.domElement.width * renderer.domElement.height <= 2_000_000) {
+          backdrop.prepare(camera,()=>renderScene(),changed);
+          renderFrame(time,backdrop.scene);
+        } else {
+          backdrop.leave();
+          renderFrame(time);
+        }
         return;
       }
       if (overviewMode && campusOverview && !photoSession) {
@@ -1162,6 +1223,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       } else controls.update();
       const pos = player.group.position;
       const lastX = pos.x, lastZ = pos.z;
+      const running = keys.has("shift") || (runToDestination && route.length > 0);
       if (callbacks.current.enabled && !photoSession && !holdingWork && !districtActive && !residentSession) {
         const horizontal = Number(keys.has("d") || keys.has("arrowright")) -
           Number(keys.has("a") || keys.has("arrowleft"));
@@ -1174,12 +1236,8 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
           cameraRight.crossVectors(cameraForward, camera.up).normalize();
           const dx = horizontal * cameraRight.x + vertical * cameraForward.x;
           const dz = horizontal * cameraRight.z + vertical * cameraForward.z;
-          const step = dt * (keys.has("shift") ? 9 : 5) / Math.hypot(dx, dz);
-          const nextX = pos.x + dx * step, nextZ = pos.z + dz * step;
-          if (canWalk(nextX, nextZ)) { pos.x = nextX; pos.z = nextZ; }
-          else if (canWalk(nextX, pos.z)) pos.x = nextX;
-          else if (canWalk(pos.x, nextZ)) pos.z = nextZ;
-        } else if (route.length) advanceCampusRoute(pos, route, Math.min(frameSeconds, .35) * (runToDestination || keys.has("shift") ? 9 : 6));
+          moveCampusAvatar(pos, dx, dz, frameSeconds, keys.has("shift"));
+        } else if (route.length) advanceCampusRoute(pos, route, campusTravelSeconds(frameSeconds) * (running ? 9 : 6));
       }
       const distanceMoved = Math.hypot(pos.x - lastX, pos.z - lastZ);
       const moving = distanceMoved > 0;
@@ -1192,7 +1250,6 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       pos.y = campusFloorHeight(pos);
       follower.update(callbacks.current.companion,callbacks.current.companionLevel??1,pos,player.group.rotation.y,dt,time,reducedMotion.matches,!!callbacks.current.activeEquipment || !!callbacks.current.swimOpen);
       movementBlend = THREE.MathUtils.lerp(movementBlend, moving ? 1 : 0, 1 - Math.exp(-dt * 12));
-      const running = keys.has("shift") || (runToDestination && route.length > 0);
       if (moving) lastTravelGait = running ? 'run' : 'walk';
       animateCharacter(player,time/1000,false,reducedMotion.matches);
       runBlend = reducedMotion.matches ? 0 : THREE.MathUtils.damp(runBlend, running ? movementBlend : 0, 12, dt);
@@ -1242,8 +1299,16 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       headset.visible=!!callbacks.current.wearingHeadset;
       if(headset.visible){const booth=nearbyListeningStation(pos);if(booth)player.group.rotation.y=booth.wall*Math.PI/2;}
       const studying=callbacks.current.studying;
-      if(studying&&!wasStudying){studyStand.copy(pos);studyElapsed=0;route=[];keys.clear();}
-      if(!studying&&wasStudying){pos.copy(studyStand);player.body.position.y=0;player.leftLeg.rotation.x=player.rightLeg.rotation.x=0;player.knees.forEach(k=>k.rotation.x=0);resetCamera(pos.x,pos.z);}
+      if(studying&&!wasStudying){
+        studyStand.copy(pos);
+        studyCheckpoint={x:pos.x,z:pos.z,heading:player.group.rotation.y};
+        studyElapsed=0;route=[];keys.clear();
+      }
+      if(!studying&&wasStudying){
+        pos.copy(studyStand);
+        if(studyCheckpoint)player.group.rotation.y=studyCheckpoint.heading;
+        studyCheckpoint=undefined;
+        player.body.position.y=0;player.leftLeg.rotation.x=player.rightLeg.rotation.x=0;player.knees.forEach(k=>k.rotation.x=0);resetCamera(pos.x,pos.z);}
       wasStudying=studying;
       if(studying){
         studyElapsed+=dt;const walk=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,0,1.3),sit=reducedMotion.matches?1:THREE.MathUtils.smoothstep(studyElapsed,1.3,2);
@@ -1376,7 +1441,13 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         player.group.rotation.y=Math.atan2(districtActive.look.x-pos.x,districtActive.look.z-pos.z);
         player.body.rotation.x=.035;
         player.leftArm.rotation.x=-.62;player.elbows[0].rotation.x=-.65;player.rightArm.rotation.x=-1.05-(reducedMotion.matches?0:Math.sin(t*4)*.17);player.elbows[1].rotation.x=-.35;player.head.rotation.x=.1;
-        if(p>=1){districtComplete=districtActive.id;callbacks.current.onDistrictComplete?.(districtActive.id);releaseDistrict();}
+        if (p >= 1) {
+          if (hasStationPass(callbacks.current.stationPass, districtActive.id)) {
+            districtComplete = districtActive.id;
+            callbacks.current.onDistrictComplete?.(districtActive.id);
+          }
+          releaseDistrict();
+        }
       }
       feedCup.visible=!!districtActive&&districtActive.id.startsWith('feed-');
       if(districtActive){
@@ -1428,7 +1499,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       fog.near = overviewMode ? camera.position.distanceTo(controls.target)+100 : 56 + fogShift;
       fog.far = overviewMode ? camera.position.distanceTo(controls.target)+300 : 155 + fogShift;
       if (time - lastMapUpdate > 180) {
-        callbacks.current.onMove?.(pos.x, pos.z, player.group.rotation.y, route);
+        callbacks.current.onMove?.(pos.x, pos.z, player.group.rotation.y, route, studyCheckpoint);
         host.dataset.playerX = pos.x.toFixed(2);
         host.dataset.playerZ = pos.z.toFixed(2);
         host.dataset.mapView = photoSession ? "photo" : conversationPlace ? "conversation" : overviewMode ? "overview" : "follow";
@@ -1552,11 +1623,18 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       peers.draw(camera, pos, interior, time, dt, reducedMotion.matches, !conversationPlace && !photoSession && !residentSession);
       host.dataset.interior = interior;
       renderFrame(time);
-    });
+    };
+    wakePanelScene.current = wakeFromPanel;
+    compactPanel.addEventListener('change', wakeFromPanel);
+    renderer.domElement.addEventListener('webglcontextrestored', wakeFromPanel);
+    renderer.setAnimationLoop(animate);
 
     onNavigationReady(actionRef.current, true);
     return () => {
       onNavigationReady(null);
+      wakePanelScene.current = undefined;
+      compactPanel.removeEventListener('change', wakeFromPanel);
+      renderer.domElement.removeEventListener('webglcontextrestored', wakeFromPanel);
       renderer.setAnimationLoop(null);
       window.removeEventListener('pointerup',releaseActions);window.removeEventListener('pointercancel',releaseActions);window.removeEventListener('blur',releaseActions);document.removeEventListener('visibilitychange',visibilityWork);
       observer.disconnect();
@@ -1567,6 +1645,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       worldLabels.dispose();
       controls.dispose();
       workScene.dispose();
+      backdrop.dispose();
       competitionScene.dispose();
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
@@ -1618,9 +1697,12 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
         {mapWorkStation ? <button className="map-mode-marker" onClick={() => actionRef.current.goToWork(mapWorkStation.id)}>
           {t(mapWorkStation.name)}
         </button>
-          : !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
+          : enabled && !districtFrame && !conversation && <p>{t('Open the campus map to choose a destination.')}</p>}
       </div>}
-      {!charactersReady && <div className="world-fallback" role="status">{t('Preparing your campus…')}</div>}
+      {!charactersReady && <div className="world-fallback">
+        <span role="status">{t('Preparing your campus…')}</span>
+        {offerMap && <button className="outline-button" onClick={enterLightweightMap}>{t('Play on the lightweight map')}</button>}
+      </div>}
       <div className="world-labels" ref={labelsRef} inert={!!conversation || photoMode}>
         {DISTRICT_STATIONS.map(s=><button key={s.id} data-station={s.id} className="map-label district-world-label" onClick={()=>districtTravelRef.current(s.id)}>{s.title}<small>{t('Walk here to practise')}</small></button>)}
         {SPORTS_VENUE_IDS.map(id=><button key={id} className="map-label zone-world-label competition-world-label" data-competition={id} onClick={()=>actionRef.current.goToRegistration(id)}>{t(SPORTS_VENUES[id].name)}<small>{t('Walk to registration')}</small></button>)}

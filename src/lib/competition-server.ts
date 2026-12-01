@@ -6,7 +6,11 @@ import {raceProfile,raceRecords,type RecordStore} from './competition-records.ts
 export type Room={profile?:string;accountSeats:Map<string,string>;write?:Promise<void>;retryAt?:number;previousQuestions?:string[];view:CompetitionRoom;tokens:Map<string,string>;seen:Map<string,number>;updated:number};
 export const ROOM_IDLE_MS=30*60_000;
 const HEARTBEAT_MS=3000;
-export class RoomError extends Error{status:number;constructor(message:string,status=400){super(message);this.status=status;}}
+export class RoomError extends Error{
+ readonly status:number;
+ readonly retryAfterMs?:number;
+ constructor(message:string,status=400,retryAfterMs?:number){super(message);this.status=status;this.retryAfterMs=retryAfterMs;}
+}
 const id=()=>randomBytes(12).toString('hex');
 export const seatHash=(token:string)=>createHash('sha256').update(token).digest('hex');
 const name=(value:unknown)=>typeof value==='string'?value.normalize('NFKC').replace(/[<>\x00-\x1f]/g,'').trim().slice(0,24)||'Cadet':'Cadet';
@@ -116,6 +120,8 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
   const r=getRoom(input.code,now);advance(r,now);const v=r.view;
   if(action==='join'){
    if(v.format!=='online')throw new RoomError('This code is not an online room.',404);
+   if (input.invitedHostId !== undefined && (!v.hostId || input.invitedHostId !== v.hostId))
+    throw new RoomError('The host has left this room. Ask for a new invitation or choose another event.',409);
    if(input.venue!==undefined&&COMPETITIONS[v.mode].station!==input.venue)throw new RoomError(`Join this room at the ${COMPETITIONS[v.mode].venue} registration desk.`,409);
    if(v.phase!=='lobby')throw new RoomError('This race has started. Join after the host returns to the lobby.',409);
    if(accountId&&[...r.accountSeats.values()].includes(accountId))throw new RoomError('This account already has a seat. Open the room from the original tab.',409);
@@ -128,8 +134,17 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
   if(action==='leave'){
    if (v.format==='practice') { rooms.delete(v.code); return {room:structuredClone(v)}; }
    r.tokens.delete(m.id);r.seen.delete(m.id);r.accountSeats.delete(m.id);
-   if(v.phase==='lobby')v.members=v.members.filter(x=>x.id!==m.id);else{m.kind='bot';m.connected=false;m.takeoverAt=Math.max(0,raceTime(v,now));}
-   if(v.hostId===m.id)v.hostId=v.members.find(x=>x.kind==='human')?.id??'';
+   if (v.phase === 'lobby') {
+    v.members = v.members.filter(member => member.id !== m.id);
+   } else {
+    m.connected = false;
+    // A finisher stays in this round's results even after releasing the seat.
+    if (m.finishedAt === null) {
+     m.kind = 'bot';
+     m.takeoverAt = Math.max(0, raceTime(v, now));
+    }
+   }
+   if (v.hostId === m.id) v.hostId = v.members.find(member => member.kind === 'human' && r.tokens.has(member.id))?.id ?? '';
   }else if(action==='difficulty'){
    hostOnly();
    if(v.phase!=='lobby'||v.format!=='online')throw new RoomError('Change difficulty in the lobby before the race starts.',409);
@@ -149,7 +164,8 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
    startRound(v,now,r.previousQuestions);
   }else if(action==='answer'){
    if(v.phase!=='racing'||!v.round||input.roundId!==v.round.id||input.questionIndex!==m.answers.length||questionsComplete(v,m)||m.finishedAt!==null)throw new RoomError('That question has changed. Read the current question.',409);
-   const t=raceTime(v,now);if(t<openedAt(m,v)||t<0)throw new RoomError('Wait for the question to open.',409);
+   const t=raceTime(v,now), opens=openedAt(m,v);
+   if(t<opens)throw new RoomError('Wait for the question to open.',409,Math.ceil((opens-t)*1000));
    const q=raceQuestion(v,m);
    let choice=Number(input.choice);
    if(q.kind==='fill'){
@@ -161,6 +177,7 @@ export function createCompetitionEngine(rooms = new Map<string, Room>()) {
    hostOnly();if(v.format!=='online'||v.phase!=='finished')throw new RoomError('Wait for the race to finish.',409);v.phase='lobby';
    const seen = Math.max(1, ...v.members.filter(member => member.kind === 'human').map(member => member.answers.length + 1));
    r.previousQuestions = v.round?.order.slice(0, seen);
+   v.members = v.members.filter(member => member.kind === 'bot' || r.tokens.has(member.id));
    v.round=null;v.members.forEach(x=>{x.answers=[];x.finishedAt=null;x.ready=x.kind==='bot'||x.id===v.hostId;delete x.takeoverAt;delete x.botAssisted;});
   }else throw new RoomError('Unknown room action.');
   bump(r,now);advance(r,now);return {room:structuredClone({...v,serverNow:now})};

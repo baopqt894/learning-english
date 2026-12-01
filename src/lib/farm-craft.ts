@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeCampusParts } from './static-campus-batches.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { FARM_LAYOUT, FARM_FENCES } from './campus-spaces.ts';
 import { seededRandom, createCampusSurfaces, worldAlignedUV } from './campus-surfaces.ts';
@@ -8,9 +8,7 @@ import { createCampusCharacter, animateCharacter } from './campus-character.ts';
 /** Small opaque details share one colored mesh rather than hundreds of draw calls. */
 class FarmBatch {
   private parts: THREE.BufferGeometry[] = [];
-  add(geometry: THREE.BufferGeometry, color: number, position: THREE.Vector3, rotation = new THREE.Euler(), scale = new THREE.Vector3(1,1,1)) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    geometry.dispose();
+  add(g: THREE.BufferGeometry, color: number, position: THREE.Vector3, rotation = new THREE.Euler(), scale = new THREE.Vector3(1,1,1)) {
     g.deleteAttribute('uv');
     g.applyMatrix4(new THREE.Matrix4().compose(position,new THREE.Quaternion().setFromEuler(rotation),scale));
     const c = new THREE.Color(color), colors = new Float32Array(g.attributes.position.count * 3);
@@ -28,7 +26,7 @@ class FarmBatch {
     this.add(new THREE.CylinderGeometry(r,r,a.distanceTo(b),7),c,a.clone().add(b).multiplyScalar(.5),new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize())));
   }
   finish() {
-    const geometry=mergeGeometries(this.parts,false)!;
+    const geometry=mergeCampusParts(this.parts)!;
     this.parts.forEach(g=>g.dispose());this.parts=[];
     return geometry;
   }

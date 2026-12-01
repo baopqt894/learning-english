@@ -1,4 +1,4 @@
-import type { CompetitionRoom } from './competition-engine.ts';
+import { openedAt, questionsComplete, questionSeconds, raceQuestion, raceTime, type CompetitionRoom } from './competition-engine.ts';
 import { RoomError } from './competition-server.ts';
 import { loadCompetitionRoom, watchCompetitionRoom } from './competition-storage.ts';
 
@@ -25,18 +25,19 @@ export function competitionFeed(initial: CompetitionRoom, token: string, account
       requestSignal.addEventListener('abort', stop, { once: true });
       if (requestSignal.aborted) { stop(); return; }
 
-      let revision = -1, phase = initial.phase;
+      let revision = -1, latest = initial, lastRead = Date.now();
       const emit = (message: FeedMessage) => {
         if (abort.signal.aborted) return;
         if ((controller.desiredSize ?? 0) < -4) { stop(); return; }
         controller.enqueue(encoder.encode(JSON.stringify(message) + '\n'));
       };
       const expired = () => { emit({ expired: true }); stop(); };
-      const send = (room: CompetitionRoom | null) => {
+      const send = (room: CompetitionRoom | null, seenAt?: number) => {
         if (!room) { expired(); return; }
+        if (seenAt !== undefined) lastRead = Math.max(lastRead, Math.min(Date.now(),seenAt));
         if (room.revision <= revision) return;
         revision = room.revision;
-        phase = room.phase;
+        latest = room;
         emit({ room });
       };
 
@@ -44,21 +45,28 @@ export function competitionFeed(initial: CompetitionRoom, token: string, account
       // bots, timeouts and seat heartbeats when nobody is currently answering.
       const maintain = async () => {
         try {
-          const room = await loadCompetitionRoom(initial.code, token, accountId);
+          const racing = latest.phase === 'racing';
+          const elapsed = raceTime(latest, Date.now());
+          const ticking = racing && (latest.round?.swimPacing !== 3 || latest.members.some(member =>
+            member.finishedAt === null && (member.kind === 'bot' || questionsComplete(latest,member)
+              || elapsed >= openedAt(member,latest) + questionSeconds(latest,raceQuestion(latest,member).kind))));
           const before = revision;
-          send(room);
+          if (ticking || Date.now() - lastRead >= (racing ? 5000 : 3000)) {
+            send(await loadCompetitionRoom(initial.code, token, accountId));
+            lastRead = Date.now();
+          }
           if (before === revision) emit({ heartbeat: true });
         } catch (error) {
           if (error instanceof RoomError && (error.status === 401 || error.status === 404)) expired();
           else stop();
         }
-        if (!abort.signal.aborted) tick = setTimeout(maintain, phase === 'racing' ? 1200 : 3000);
+        if (!abort.signal.aborted) tick = setTimeout(maintain, latest.phase === 'racing' ? 1000 : 3000);
       };
 
       lifetime = setTimeout(stop, lifetimeMs);
       send(initial);
       tick = setTimeout(maintain, 1000);
-      void watchCompetitionRoom(initial.code, token, accountId, abort.signal, send).catch(stop);
+      watchCompetitionRoom(initial.code, token, accountId, abort.signal, send);
     },
     cancel() { stop(); },
   });

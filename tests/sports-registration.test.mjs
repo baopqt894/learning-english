@@ -169,6 +169,23 @@ test('team missions wait for a human teammate and reward both finishers once', (
   }
 });
 
+test('a ten-correct finish earns team English only when both human finishers built a streak of three', () => {
+  const clean = Array.from({length: 10}, (_, i) => ({correct: true, streak: i + 1}));
+  const interrupted = Array.from({length: 5}, () => [
+    {correct: true, streak: 1}, {correct: true, streak: 2}, {correct: false, streak: 0},
+  ]).flat();
+  const self = {...freshMember('me', 'An', 'human', 0), answers: clean, finishedAt: 25};
+  const peer = {...freshMember('peer', 'Mai', 'human', 1), answers: interrupted, finishedAt: 42};
+  const room = {format: 'online', round: {swimPacing: 3}, members: [self, peer]};
+  for (const player of room.members) {
+    assert.deepEqual(raceTeamProgress(room, player.id), {together: true, threeEach: false});
+  }
+  peer.answers = clean;
+  for (const player of room.members) {
+    assert.deepEqual(raceTeamProgress(room, player.id), {together: true, threeEach: true});
+  }
+});
+
 test('remote swimmer movement catches up without abruptly jumping or reversing', () => {
   const first = smoothRaceDistance(3, 7, 1 / 60);
   assert.ok(first > 3 && first < 7);

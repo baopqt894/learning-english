@@ -118,6 +118,7 @@ function PracticeStep({ question, index, tier, onNext }: {
   const [checked, setChecked] = useState(false);
   const [heard, setHeard] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [audioError, setAudioError] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [micInUse, setMicInUse] = useState(false);
@@ -138,7 +139,9 @@ function PracticeStep({ question, index, tier, onNext }: {
   useEffect(() => {
     const player = audio.current;
     if (index > 0) heading.current?.focus({ preventScroll: true });
-    return () => player?.pause();
+    const pauseWhenHidden = () => { if (document.hidden) player?.pause(); };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => { document.removeEventListener('visibilitychange', pauseWhenHidden); player?.pause(); };
   }, [index]);
 
   function playAudio() {
@@ -147,7 +150,7 @@ function PracticeStep({ question, index, tier, onNext }: {
     if (!player.paused) { player.pause(); return; }
     if (player.error) player.load();
     player.playbackRate = settings.pace === 'slow' ? .82 : 1;
-    player.currentTime = 0;
+    if (player.ended) player.currentTime = 0;
     setAudioError(false);
     void player.play().catch(error => {
       if (error.name !== 'AbortError') setAudioError(true);
@@ -160,16 +163,16 @@ function PracticeStep({ question, index, tier, onNext }: {
   }
 
   return <>
-    <p className="practice-mode">{mode} · {tier}</p>
+    <p className="practice-mode">{t(mode)} · {tier}</p>
     <h3 tabIndex={-1} ref={heading}>{question.prompt}</h3>
     {isSpoken && <div className="practice-listen">
       <audio ref={audio} preload="none" src={missionAudioPath(question.id)}
-        onPlaying={() => { setHeard(true); setPlaying(true); }}
-        onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+        onPlaying={() => { setHeard(true); setPlaying(true); setPaused(false); }}
+        onPause={e => { setPlaying(false); setPaused(e.currentTarget.currentTime > 0 && !e.currentTarget.ended); }} onEnded={() => { setPlaying(false); setPaused(false); }}
         onError={() => { setPlaying(false); setAudioError(true); }}/>
       <div className="practice-listen-actions">
         <button type="button" className={isRepeat && ready && !playing ? 'practice-secondary-audio' : 'practice-audio-button'} disabled={micInUse} onClick={playAudio}>
-          <Icon name="sound" size={17}/> {playing ? t('Pause audio') : heard ? t('Listen again') : t('Listen')}
+          <Icon name="sound" size={17}/> {playing ? t('Pause audio') : paused ? t('Resume audio') : heard ? t('Listen again') : t('Listen')}
         </button>
         <button type="button" className="practice-text-action" aria-expanded={showTranscript} onClick={() => {
           if (!showTranscript) setHeard(true);
@@ -189,7 +192,7 @@ function PracticeStep({ question, index, tier, onNext }: {
         onChange={event => { setValue(event.target.value); setChecked(false); }}/>
       <button type="submit" className="practice-primary" disabled={!ready || !value.trim() || correct}>{t("Check answer")}</button>
     </form> : question.kind === 'order' ? <>
-      <div className="practice-sentence" aria-live="polite">{words.length ? answer : 'Tap the words in the correct order.'}</div>
+      <div className="practice-sentence" aria-live="polite">{words.length ? answer : t('Tap the words in the correct order.')}</div>
       <div className="practice-word-bank">{question.options.map((word, i) => <button key={i} type="button"
         disabled={words.includes(i) || correct} onClick={() => { setChecked(false); setWords([...words, i]); }}>{word}</button>)}</div>
       <button type="button" disabled={correct} onClick={() => { setWords([]); setChecked(false); }}>{t("Reset words")}</button>

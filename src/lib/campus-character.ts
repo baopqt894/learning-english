@@ -769,8 +769,11 @@ export function createCampusCharacter(kind: CharacterKind, backpack = false,
 export function updateCharacterDetail(rig: CampusCharacter, distanceSquared: number, forceNear = false) {
   const previous = rig.group.userData.detail ?? 'near';
   const far = !forceNear && distanceSquared > (previous === 'far' ? 14 : 18) ** 2;
-  const next = far ? 'far' : 'near';
-  if (next === previous) return;
+  setCharacterDetail(rig,far ? 'far' : 'near');
+}
+
+export function setCharacterDetail(rig: CampusCharacter, next: 'near' | 'far') {
+  if (next === (rig.group.userData.detail ?? 'near')) return;
   rig.group.userData.detail = next;
   rig.group.traverse(object => {
     if (!(object instanceof THREE.Mesh) || !object.userData.detail) return;

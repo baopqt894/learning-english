@@ -31,3 +31,9 @@ Outdoor figures retain articulated 3D geometry and olive cadet uniforms, with la
 ## Current limitations
 
 Dialogue uses authored prompts and intent patterns, not a generative language model. It accepts several common phrasings but cannot reliably judge arbitrary English, grammar or pronunciation. Review answers are not persisted separately; they gate reward collection in the current UI. Existing saves and previously earned XP are preserved, so returning players may start partway through the new story. A new run is available from the teacher screen.
+
+## Computer lab
+
+At any classroom PC, students take a six-question test at their current English tier. Each selection of **Next** saves the submitted answer to their account. They can close the test, reload, or sign in on another device and use any PC to continue with the same questions and option order. An answer still being edited can be entered again.
+
+**Submit test** opens the score and a review of all six responses with explanations. Five correct answers count toward the daily classroom mission. Returning to a PC opens the last result until the student chooses **Start another test**. Their personal best at each tier carries over.

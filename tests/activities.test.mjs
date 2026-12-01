@@ -32,3 +32,22 @@ test('classroom draws ten distinct valid questions and practice keeps its sequen
  assert.equal(ACTIVITIES.academy.pass,80);
  assert.deepEqual(normalizeActivities({academy:{best:100,attempts:1,passed:true}}),{});
 });
+
+test('the last complete academy paper survives a reload and a retry keeps the personal best',()=>{
+ let p=finishActivity(freshProgress(),'garden',correct('garden'));
+ p=finishActivity(p,'duty',correct('duty'));
+ p=finishActivity(p,'academy',correct('academy'));
+ const items=activityRounds('academy','B1');
+ const answers=items.map(q=>({questionId:q.id,answer:q.choices.find(choice=>choice!==q.answer)}));
+ p=finishActivity(p,'academy',answers,'B1');
+ const restored=restoreProgress(JSON.stringify(p)).activities.academy;
+ assert.equal(restored.best,100);
+ assert.equal(restored.attempts,2);
+ assert.equal(restored.paper.tier,'B1');
+ assert.deepEqual(restored.paper.answers,items.map((q,i)=>({...answers[i],prompt:q.instruction})));
+ for(const corrupt of [p=>p.answers.pop(),p=>p.answers[1]=p.answers[0],p=>p.answers[0].prompt='changed',p=>p.answers[0]=null]){
+   const records=structuredClone(p.activities);
+   corrupt(records.academy.paper);
+   assert.deepEqual(normalizeActivities(records).academy,{best:100,passed:true,attempts:2});
+ }
+});

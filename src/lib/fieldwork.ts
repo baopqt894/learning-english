@@ -7,8 +7,8 @@ export type WorkKind = 'garden' | 'duty';
 export type Tool = 'hands' | 'hoe' | 'seeds' | 'can' | 'basket' | 'broom';
 export type WorkAction = 'till' | 'plant' | 'fill' | 'water' | 'grow' | 'harvest' | 'sweep' | 'fold' | 'books' | 'shelve';
 export type Fieldwork = {
-  garden: { beds: number[]; water: number; day: number; reported: boolean };
-  duty: { swept: number; folds: number; books: number; reported: boolean };
+  garden: { prepared?: true; beds: number[]; water: number; day: number; reported: boolean };
+  duty: { prepared?: true; swept: number; folds: number; books: number; reported: boolean };
 };
 export type WorkStation = {
   id: string; kind: WorkKind; name: string; x: number; z: number;
@@ -27,22 +27,36 @@ export const WORK_STATIONS: WorkStation[] = [
   {id:'duty-board',kind:'duty',name:'Duty board',...DORMITORY_DUTY.board},
 ];
 export const freshFieldwork = ():Fieldwork => ({garden:{beds:[0,0,0],water:0,day:1,reported:false},duty:{swept:0,folds:0,books:0,reported:false}});
+export function canResumeWork(fieldwork: Fieldwork | undefined, kind: WorkKind) {
+  if (!fieldwork) return false;
+  if (fieldwork[kind].prepared) return true;
+  // Existing saves predate the quiz checkpoint and already contain completed work.
+  return kind === 'garden' ? fieldwork.garden.beds.some(stage => stage > 0)
+    : fieldwork.duty.swept > 0 || fieldwork.duty.folds > 0 || fieldwork.duty.books > 0;
+}
+export function prepareWork(fieldwork: Fieldwork, kind: WorkKind): Fieldwork {
+  return { ...fieldwork, [kind]: { ...fieldwork[kind], prepared: true } };
+}
 export function replayFieldwork(progress: Progress, kind: WorkKind) {
   const previous = progress.fieldwork ?? freshFieldwork();
   const campaign = previous[kind].reported ? recordStoryEvent(progress.campaign ?? freshCampaign(), kind) : progress.campaign;
-  return { ...progress, campaign, fieldwork: { ...previous, [kind]: freshFieldwork()[kind] } };
+  const reset = freshFieldwork();
+  if (canResumeWork(previous, kind)) reset[kind].prepared = true;
+  return { ...progress, campaign, fieldwork: { ...previous, [kind]: reset[kind] } };
 }
 export function restoreFieldwork(raw:unknown):Fieldwork {
   const f=freshFieldwork(); if(!raw || typeof raw!=='object')return f;
   const value=raw as Fieldwork;
   const integer=(n:unknown,max:number)=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=max;
   if(value.garden){const g=value.garden;
+    if(g.prepared===true)f.garden.prepared=true;
     if(Array.isArray(g.beds)&&g.beds.length===3&&g.beds.every(b=>integer(b,5)))f.garden.beds=[...g.beds];
     if(integer(g.water,3))f.garden.water=g.water;
     if(g.day===2)f.garden.day=2;
     f.garden.reported=g.reported===true&&f.garden.beds.every(b=>b===5);
   }
   if(value.duty){const d=value.duty;
+    if(d.prepared===true)f.duty.prepared=true;
     if(integer(d.swept,7))f.duty.swept=d.swept;
     if(integer(d.folds,3))f.duty.folds=d.folds;
     if(integer(d.books,2))f.duty.books=d.books;

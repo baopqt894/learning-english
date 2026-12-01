@@ -55,7 +55,8 @@ export async function GET(request: NextRequest) {
           } finally { answering=false; }
         } else { throw new RoomError('Unknown room message.'); }
       } catch (err) {
-        send({type:'error',requestId,error:err instanceof RoomError?err.message:'Room connection interrupted.'});
+        send({type:'error',requestId,error:err instanceof RoomError?err.message:'Room connection interrupted.',
+          retryAfterMs:err instanceof RoomError?err.retryAfterMs:undefined});
         if (!seat) ws.close(1008);
       }
     });

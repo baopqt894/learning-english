@@ -21,3 +21,17 @@ test('feeding grows animals, blocks duplicate meals and recovery remains possibl
 test('pet data survives an existing save without changing XP, name or chapter progress',()=>{
  const p=freshProgress();p.name='Cadet';p.pets=feedPet({},'chickens',Date.now());const restored=restoreProgress(JSON.stringify(p));assert.equal(restored.name,p.name);assert.equal(restored.pets.chickens.meals,1);assert.deepEqual(normalizePetCare({pigs:{lastFedAt:Infinity,meals:-1,adoptedAt:0}}),{});
 });
+
+test('a saved station reward keeps its original station and expiry when restored', async () => {
+  const { restoreStationPass, STATION_PASS_DURATION } = await import('../src/lib/pet-care.ts');
+  const { freshProgress, restoreProgress } = await import('../src/lib/game.ts');
+  const now = Date.now(), expiresAt = now + STATION_PASS_DURATION - 1000;
+  for (const station of ['feed-chickens','rescue-ring']) {
+    const pass = {station,expiresAt};
+    assert.deepEqual(restoreProgress(JSON.stringify({...freshProgress(),name:'An',stationPass:pass})).stationPass,pass);
+    assert.deepEqual(restoreStationPass(pass,expiresAt-1),pass);
+    assert.equal(restoreStationPass(pass,expiresAt),undefined);
+  }
+  assert.equal(restoreStationPass({station:'balance',expiresAt},now),undefined);
+  assert.equal(restoreStationPass({station:'feed-pigs',expiresAt:now+STATION_PASS_DURATION+1},now),undefined);
+});

@@ -97,3 +97,17 @@
 .companion-current progress{accent-color:#42765a;width:7em;max-width:100%}
 .companion-road{padding:0;margin:14px 0 0;list-style:none}.companion-road li{border-radius:8px;font-size:.85rem}
 .companion-road [aria-current=step]{outline:2px solid #58755a}
+
+.exam-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.exam-result-actions .practice-primary { margin-top: 0; }
+
+.exam-marked-paper { margin-top: 16px; border-top: 1px solid #ccd3bc; }
+.exam-marked-paper summary { padding: 12px 0; min-height: 44px; cursor: pointer; font-weight: 650; }
+.exam-marked-paper summary:focus-visible { outline: 2px solid #88692b; outline-offset: 2px; }
+.exam-marked-paper ol { margin: 0; list-style: none; padding: 0; }
+.exam-marked-paper li { padding: 12px 0; border-top: 1px solid #d6dcc9; }
+.exam-mark { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; color: #405947; font-size: .78rem; }
+.exam-marked-paper li[data-correct="false"] .exam-mark strong { color: #8c4428; }
+.exam-marked-paper h4 { font-weight: 650; line-height: 1.4; margin: 4px 0; }
+.exam-marked-paper li p { margin: 3px 0; line-height: 1.4; }
+.exam-marked-paper .exam-explanation { color: #445749; }

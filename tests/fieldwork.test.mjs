@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {freshFieldwork,nextWorkTask,WORK_STATIONS,applyWork,workReady,reportWork,restoreFieldwork} from '../src/lib/fieldwork.ts';
+import {freshFieldwork,canResumeWork,prepareWork,nextWorkTask,WORK_STATIONS,applyWork,workReady,reportWork,restoreFieldwork} from '../src/lib/fieldwork.ts';
 import {freshProgress,restoreProgress,earnedXP} from '../src/lib/game.ts';
 import {canWalkCampus,findCampusPath,campusFloorHeight} from '../src/lib/campus-map.ts';
 function complete(kind){let state=freshFieldwork(),count=0;while(nextWorkTask(state,kind)){assert.ok(count++<30);const task=nextWorkTask(state,kind),station=WORK_STATIONS.find(s=>s.id===task.station);state=applyWork(state,kind,task.station,task.tool,station.approach,task.seconds);}return {state,count};}
@@ -22,4 +22,19 @@ test('the report distinguishes three baskets from thirteen and folded blankets f
   const duty = {...freshProgress(), fieldwork:complete('duty').state};
   assert.equal(reportWork(duty,'duty','The room is clean, the blanket is unfolded and the books are on the shelf.'),duty);
   assert.ok(reportWork(duty,'duty','We tidied the room, folded the blankets and shelved the books.').fieldwork.duty.reported);
+});
+
+test('assignment preparation survives reload independently for each activity, including older saves', () => {
+  const initial = freshFieldwork();
+  for (const [kind,other] of [['garden','duty'],['duty','garden']]) {
+    assert.equal(canResumeWork(initial,kind),false);
+    const saved = restoreFieldwork(JSON.parse(JSON.stringify(prepareWork(initial,kind))));
+    assert.equal(canResumeWork(saved,kind),true);
+    assert.equal(canResumeWork(saved,other),false);
+    const next = nextWorkTask(initial,kind);
+    const station = WORK_STATIONS.find(s=>s.id===next.station);
+    const legacy = applyWork(initial,kind,next.station,next.tool,station.approach,next.seconds);
+    assert.equal(canResumeWork(restoreFieldwork(legacy),kind),true);
+    assert.equal(canResumeWork(restoreFieldwork({[kind]:{prepared:'true'}}),kind),false);
+  }
 });

@@ -8,6 +8,14 @@ Minh nhờ Đội Xanh khôi phục tuyến tham quan sau một cơn bão. Khác
 
 Trên HUD, học sinh nhấn nhiệm vụ chính để đi tới địa điểm. Khi tới nơi, các em mở nhật ký, đọc hoặc nghe tư liệu tiếng Anh, điền năm từ rồi thực hiện phần việc của chương. Báo cáo cuối là một câu điền từ. Học sinh có thể rời game giữa chừng và tiếp tục từ tiến độ đã lưu.
 
+Nếu màn chuẩn bị sân 3D tải chậm, em có thể chọn **Vào chơi bằng bản đồ nhẹ**. Trên bản đồ này, chạm đích đến để di chuyển, chọn dụng cụ rồi giữ nút làm việc như trong sân 3D.
+
+Trong sân 3D, dùng **WASD** hoặc **các phím mũi tên** để đi bộ và giữ thêm **Shift** để chạy. Nhấn phím di chuyển cũng giúp em rời lộ trình tự động để tự chọn hướng.
+
+**Nhận và trả nhiệm vụ.** Chạm vào tên nhiệm vụ trên màn hình để đi đến người giao. Tại nơi hẹn, chọn **Nhận nhiệm vụ**. Sau năm câu điền từ, nhật ký cho biết cần làm thực hành hay đã có thể nộp báo cáo. Nếu đang ở khu khác khi đã đủ điều kiện, chọn **Quay lại nộp báo cáo** để về đúng nơi.
+
+**Tiếp tục thực hành.** Bài chuẩn bị ở nhà ở B và bài chuẩn bị ở vườn rau được lưu riêng. Sau khi làm xong ba câu và chọn bắt đầu thực hành, em có thể thoát game ngay. Lần sau, chạm nhiệm vụ để đến bước còn dang dở. Với nhiệm vụ cho ăn và ném phao, phần thưởng sau bài kiểm tra có hiệu lực năm phút tính từ lúc nhận. Tải lại trang trong thời gian đó, em vẫn có thể đến đúng máng ăn hoặc điểm ném phao và giữ nút để thực hiện.
+
 | Chương | Điểm đến và vai trò trong câu chuyện | Việc học sinh làm bằng tiếng Anh | XP |
 |---|---|---|---:|
 | 1. Lên kế hoạch cùng đội | Minh hẹn đội ở lớp A1 | Đọc phiếu giao việc, xác định đội, giờ hẹn và nơi giữ cuốn sổ | 70 |
@@ -185,3 +193,50 @@ Nếu rời giữa chừng, quay lại gặp NPC và chọn **Tiếp tục nhi�
 Khi làm xong, học sinh ôn nhanh với NPC ở điểm cuối và nhận XP. Màn thưởng nhắc lại mẫu câu vừa dùng, ghi việc tiếp theo và có nút mang tên người cần gặp. Ví dụ, sau khi mua đồ ở căng tin, chọn **Đi đến Cô Lan** để tự đi đến thư viện nhận nhiệm vụ mượn sách cho ngày hội. Sau lần báo cáo cuối với Minh, chọn **Về sân trường** để tiếp tục khám phá.
 
 Ở đầu nhiệm vụ thứ tư, cô Lan xác nhận học sinh đã trả cuốn *The Lost Island* vào thứ Hai như đã hẹn. Đến lượt đội khác mượn cuốn đó, nên học sinh hỏi xin một truyện khác cho góc đọc sách.
+
+
+### Tải nhân vật khi vào sân
+
+Trên máy dùng cảm ứng làm con trỏ chính hoặc trình duyệt bật tiết kiệm dữ liệu, sân 3D dùng bộ texture nhẹ của cùng 17 nhân vật. Ba ảnh màu, bề mặt và pháp tuyến chiếm tổng cộng 745.174 byte. Bộ gốc dùng trên máy tính là 8.886.074 byte. Các con số này chỉ tính texture, chưa gồm hình khối hay các khu trong trường.
+
+Nếu em chọn **Vào chơi bằng bản đồ nhẹ** khi sân đang tải, game dừng tải nhân vật để dành đường truyền cho bài học. Em vẫn có thể chạm nhiệm vụ để đi đến nơi và bắt đầu làm bài.
+
+### Từ bảng xếp hạng đến lượt tập
+
+Trong **Bảng xếp hạng**, mở mục thời gian đua, chọn môn và độ khó rồi bấm **Đến bàn đăng ký**. Chẳng hạn, khi chọn vượt rào mức sơ cấp, game dẫn em tới sân chạy. Chạm đăng ký tại sân để mở đúng lượt tập vượt rào sơ cấp. Em vẫn có thể xem thành tích của mức chưa mở và biết cấp cần đạt để tham gia.
+
+### Ôn tiếng Anh sau cuộc đua
+
+Khi đã về đích, chọn **Xem lại câu trả lời**. Nếu có lượt sai hoặc hết giờ, mục **Lượt cần ôn** hiện trước. Chọn **Tất cả lượt** để xem cả câu trả lời đúng và lần thử lại theo thứ tự. Với bài điền từ, em có thể so sánh từ mình gõ với đáp án. Từ đã gõ được giữ riêng trong tab hiện tại cho cuộc đua đó.
+
+Với bài nghe, phát lại đoạn ghi âm rồi chọn **Đọc lời thoại** để đối chiếu. Khi đóng mục ôn hoặc mở một đoạn khác, âm thanh đang phát sẽ dừng.
+
+### Nghe và nói lại ở bàn tai nghe
+
+Sau khi nghe mẫu, chọn **Dùng mic**. Với một câu dài, học sinh có thể ngắt hơi và đọc tiếp. Màn hình hiện phần đã nghe. Khi đọc đủ câu mẫu, game tự kiểm tra. Học sinh cũng có thể bấm **Nói xong** để nộp phần đã đọc và xem điểm theo số từ khớp. Chẳng hạn, “four centimetres” và “4 cm” được tính như nhau.
+
+Nếu micro bị từ chối, ô nhập mở để học sinh tiếp tục. Nếu kết nối ngắt sau vài từ, học sinh có thể sửa phần đã nghe rồi nộp bằng bàn phím. Khi đã có nội dung đang gõ, học sinh tự chọn giữ nội dung ấy hay dùng phần đã nói. Kết quả ghi rõ cách trả lời từng câu. Thành tích nói chỉ ghi nhận lượt có đủ bốn câu trả lời bằng micro.
+
+### Đăng nhập lại ở bàn thực hành khi mạng chậm
+
+Nếu học sinh đã đứng cạnh lò nướng, bàn tai nghe hoặc máy tính trong lần chơi trước, em có thể chạm vào thiết bị để mở bài ngay khi vào lại. Game dùng vị trí đã lưu trong lúc tải mô hình và dùng vị trí nhân vật đang đứng khi bản đồ sẵn sàng. Nếu đang ở bàn khác, nút **Đi tới** ghi nhận điểm đến rồi cho nhân vật tự đi khi tải xong. Nút dẫn tới NPC và trạm thực hành trong sổ nhiệm vụ cũng dùng cách này.
+
+Đã thử ở khung nhìn điện thoại 390 px, cố ý giữ 17 yêu cầu tải mô hình. Cả ba bàn đều mở bài từ lần chạm đầu khi tệp vẫn đang chờ. Sau khi đóng bài, học sinh dùng được bàn trở lại. Khi đứng ở bếp súp và chọn lò nướng, nhân vật đi đến đúng lò sau khi cảnh sẵn sàng.
+
+### Từ bài tiếng Anh tới vườn rau hoặc phòng trực nhật
+
+Lần đầu nhận việc từ chú Phúc hoặc Khoa, học sinh trả lời hai lượt hội thoại, làm ba câu tiếng Anh rồi mới ra vị trí thực hành. Bài đã làm dở mở thẳng ở bước kế tiếp. Ví dụ, em đã xới đủ ba luống sẽ thấy câu “Sow the seeds in bed 1.” và nút **Làm tiếp phần thực hành**. Khi đã làm xong các thao tác, nút chuyển thành **Đến bảng nộp báo cáo**. Từ vựng mở riêng để em tra khi cần.
+
+Nếu bản đồ vẫn đang tải, em có thể chờ hoặc chọn **Vào chơi bằng bản đồ nhẹ**. Nhân vật tự đến đúng trạm. Bấm đóng trong lúc chờ sẽ hủy lần di chuyển này và đưa em về chương đang làm nếu em vào từ cốt truyện.
+
+### Trả bài thử thách 10 câu ở lớp A1
+
+Học sinh chọn một phương án cho mỗi câu và bấm **Tiếp theo**. Câu cuối có nút **Nộp bài**. Sau khi nộp, mục **Xem lại đáp án** cho biết em đã chọn gì, câu nào cần ôn, đáp án và lời giải tiếng Anh. Khi quay lại thử thách trên cùng tài khoản, em có thể mở lại bài vừa chấm. Một lần làm lại sẽ thay bài ôn gần nhất sau khi nộp. Điểm cao nhất vẫn được lưu riêng.
+
+### Kiểm tra phòng đua đủ bốn người
+
+Trên bản production `38dc72f`, bốn tài khoản QA vào cùng phòng qua giao diện đăng ký. Mỗi người trả lời sai một câu rồi hoàn thành 10 câu đúng ở cả bơi và chạy. Máy chủ xác nhận đủ 88 lượt qua WebSocket, không lượt nào gửi lại qua HTTP. Trong lượt đo từ máy kiểm thử, thời gian từ khi gửi đáp án đến khi nhận xác nhận có trung vị 69 ms và phân vị 95 là 110 ms. Riêng thời gian từ lúc máy chủ nhận đến khi xác nhận có trung vị 17 ms. Đây là một phòng đủ bốn người ở mỗi môn, chưa đo nhiều phòng học cùng lúc.
+
+### Rời lớp A1 giữa bài
+
+Khi cần tới lớp, chọn **Đến bàn kiểm tra lớp A1** và đi theo đường chỉ dẫn. Khi tới bàn, nút mở thử thách sáng lên. Học sinh đã mở khóa thử thách cũng có thể tự đi đến bàn rồi bấm **Làm thử thách tại lớp** ngay trên bản đồ. Nếu đóng trang khi nhân vật đang ngồi, lần vào lại sẽ bắt đầu ở chỗ đứng trước khi ngồi, cùng hướng nhìn. Bàn kiểm tra vẫn mở được từ vị trí này.

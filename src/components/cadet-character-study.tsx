@@ -4,7 +4,8 @@ import {useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {CHARACTER_HEAD_HEIGHT,CHARACTER_PROFILES,createCampusCharacter,animateCharacter,type CharacterKind} from '@/lib/campus-character';
-import { preloadCampusCharacters } from '@/lib/campus-character-assets';
+import { playAnMotion } from '@/lib/an-game-motion';
+import { acquireCampusCharacters } from '@/lib/campus-character-assets';
 import { CAMPUS_RESIDENTS } from '@/lib/campus-residents';
 import './cadet-character-study.css';
 
@@ -13,7 +14,12 @@ const MAIN_CAST = ['cadet', 'linh', 'minh', 'library', 'canteen'] as const;
 export function CadetCharacterStudy(){
   const host=useRef<HTMLDivElement>(null),[kind,setKind]=useState<CharacterKind|'all'>('cadet'),[portrait,setPortrait]=useState(false),[pose,setPose]=useState('idle');
   const [ready,setReady]=useState(false);
-  useEffect(()=>{let active=true;preloadCampusCharacters().then(()=>{if(active)setReady(true);});return()=>{active=false;};},[]);
+  useEffect(() => {
+    let active = true;
+    const cast = acquireCampusCharacters();
+    cast.ready.then(() => { if (active) setReady(true); });
+    return () => { active = false; cast.release(); };
+  }, []);
   const options=useRef({portrait,pose});useEffect(()=>{options.current={portrait,pose};},[portrait,pose]);
   useEffect(()=>{
     const node=host.current;if(!node||!ready)return;
@@ -46,10 +52,24 @@ export function CadetCharacterStudy(){
     const controls=new OrbitControls(camera,renderer.domElement);controls.enablePan=false;controls.enableDamping=true;controls.minPolarAngle=.75;controls.maxPolarAngle=1.7;controls.minZoom=.75;controls.maxZoom=2;controls.target.set(0,all?3.65:1.1,0);if(all){camera.position.set(0,3.65,14);controls.enableRotate=true;}
     let previousPortrait=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const resize=()=>{renderer.setSize(node.clientWidth,node.clientHeight);const h=all?Math.max(4.05,5.1*node.clientHeight/node.clientWidth):options.current.portrait?.73:1.27;camera.top=h;camera.bottom=-h;camera.left=-h*node.clientWidth/node.clientHeight;camera.right=-camera.left;camera.updateProjectionMatrix();};const observer=new ResizeObserver(resize);observer.observe(node);resize();
+    let lastFrame = performance.now();
     renderer.setAnimationLoop(ms=>{const t=ms/1000,o=options.current;
+      const elapsed = Math.min(.1, Math.max(0, (ms - lastFrame) / 1000));
+      lastFrame = ms;
       if(!all&&o.portrait!==previousPortrait){controls.target.set(0,o.portrait?CHARACTER_HEAD_HEIGHT+.05:1.05,0);camera.position.set(o.portrait?.9:2.7,o.portrait?1.86:1.62,o.portrait?4:5);camera.zoom=1;resize();previousPortrait=o.portrait;}
-      for(const [index,rig] of rigs.entries()){animateCharacter(rig,t+index*.21,o.pose==='wave',reduced.matches);
-      const step=o.pose==='walk'&&!reduced.matches?Math.sin(t*6)*.4:0;rig.leftLeg.rotation.x=step;rig.rightLeg.rotation.x=-step;rig.knees[0].rotation.x=Math.max(0,-step);rig.knees[1].rotation.x=Math.max(0,step);if(o.pose==='walk'&&!('prop' in CHARACTER_PROFILES[rig.kind]))rig.leftArm.rotation.x=-step*.7;}
+      for (const [index, rig] of rigs.entries()) {
+        animateCharacter(rig, t + index * .21, o.pose === 'wave', reduced.matches);
+        const step = o.pose === 'walk' && !reduced.matches ? Math.sin(t * 6) * .4 : 0;
+        rig.leftLeg.rotation.x = step;
+        rig.rightLeg.rotation.x = -step;
+        rig.knees[0].rotation.x = Math.max(0, -step);
+        rig.knees[1].rotation.x = Math.max(0, step);
+        if (o.pose === 'walk' && !('prop' in CHARACTER_PROFILES[rig.kind])) rig.leftArm.rotation.x = -step * .7;
+        if (rig.kind === 'cadet') {
+          const clip = o.pose === 'walk' ? 'Standard Walk' : o.pose === 'idle' ? 'Idle' : null;
+          playAnMotion(rig, clip, elapsed, reduced.matches);
+        }
+      }
       controls.update();renderer.render(scene,camera);
     });
     return()=>{renderer.setAnimationLoop(null);observer.disconnect();controls.dispose();const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();scene.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Sprite){if(o instanceof THREE.Mesh)geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m));}});materials.forEach(m=>Object.values(m).forEach(v=>{if(v instanceof THREE.Texture)textures.add(v);}));geometries.forEach(g=>g.dispose());textures.forEach(t=>{if(!t.userData.sharedCharacterAtlas)t.dispose();});materials.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();};

@@ -26,13 +26,58 @@ const missingWords = {
   B1: [['The results will be ___ by email tomorrow. (send)', 'sent'], ['If we had saved a copy, we would not have ___ the draft. (lose)', 'lost'], ['The teacher suggested ___ the instructions again. (read)', 'reading'], ['Make a backup before ___ the old version. (delete)', 'deleting']],
 };
 export type ExamItem = {prompt:string; answer:string; options?:string[]; explanation:string};
+function writingQuestions(tier: EnglishTier): ExamItem[] {
+  return missingWords[tier].map(([prompt,answer]) => ({
+    prompt, answer, explanation:prompt.split(' (')[0].replace('___', answer),
+  }));
+}
+
+export type ComputerAttempt = {
+  tier: EnglishTier;
+  questions: Pick<ExamItem, 'prompt' | 'options'>[];
+  answers: string[];
+};
+
+export function computerAttempt(tier: EnglishTier, items: ExamItem[], answers: string[]): ComputerAttempt {
+  return {tier, questions:items.map(({prompt,options})=>options ? {prompt,options} : {prompt}), answers};
+}
+
+// Rebuild answers and explanations from the question bank, retaining the student's option order.
+export function attemptItems(attempt: ComputerAttempt): ExamItem[] | undefined {
+  const {tier,questions,answers}=attempt;
+  if (!ENGLISH_TIERS.includes(tier) || !Array.isArray(questions) || questions.length!==6 ||
+      !Array.isArray(answers) || answers.length>questions.length) return;
+  const bank: ExamItem[]=[...reading[tier], ...CAMPUS_ENGLISH[tier], ...writingQuestions(tier)];
+  const items: ExamItem[]=[];
+  for (const [index,question] of questions.entries()) {
+    const item=bank.find(q=>q.prompt===question?.prompt);
+    if (!item || items.some(q=>q.prompt===item.prompt)) return;
+    const options=question.options;
+    if (item.options) {
+      if (!Array.isArray(options) || options.length!==item.options.length ||
+          !item.options.every(value=>options.includes(value))) return;
+    } else if (options!==undefined) return;
+    const answer=answers[index];
+    if (index<answers.length && (typeof answer!=='string' || !answer.trim() || answer.length>160 ||
+        (options && !options.includes(answer)))) return;
+    items.push(options ? {...item,options:[...options]} : item);
+  }
+  return items;
+}
+
+export function restoreComputerAttempt(value:unknown): ComputerAttempt | undefined {
+  if (!value || typeof value!=='object') return;
+  const attempt=value as ComputerAttempt;
+  const items=attemptItems(attempt);
+  if (items) return computerAttempt(attempt.tier,items,[...attempt.answers]);
+}
 export function computerExamRound(tier:EnglishTier, previous:readonly string[]): ExamItem[] {
   const key = (q: ExamItem) => q.prompt;
   const choice = [
     ...drawQuestions(reading[tier], 2, key, previous),
     ...drawQuestions(CAMPUS_ENGLISH[tier], 2, key, previous),
   ].map(q => ({...q, options:shuffled(q.options)}));
-  const writing = missingWords[tier].map(([prompt,answer]) => ({prompt, answer, explanation:prompt.split(' (')[0].replace('___', answer)}));
+  const writing = writingQuestions(tier);
   return shuffled([...choice, ...drawQuestions(writing, 2, key, previous)]);
 }
 export function examAnswerMatches(item: ExamItem, answer:string) {

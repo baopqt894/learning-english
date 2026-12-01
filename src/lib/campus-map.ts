@@ -278,6 +278,41 @@ export function canWalkSegment(a: MapPoint, b: MapPoint) {
   return true;
 }
 
+/** Distance per frame follows elapsed time; a resumed tab never catches up its entire absence. */
+export function campusTravelSeconds(elapsed: number) {
+  return Math.min(.35, Math.max(0, elapsed));
+}
+
+export function moveCampusAvatar(position: MapPoint, dx: number, dz: number, elapsed: number, running: boolean) {
+  const magnitude = Math.hypot(dx, dz);
+  const distance = campusTravelSeconds(elapsed) * (running ? 9 : 5);
+  if (!magnitude || !distance) return;
+  const moveX = dx / magnitude * distance, moveZ = dz / magnitude * distance;
+  const target = {x: position.x + moveX, z: position.z + moveZ};
+  if (canWalkSegment(position, target)) {
+    position.x = target.x;
+    position.z = target.z;
+    return;
+  }
+  // Resolve contact in short steps so diagonal input can slide along a wall or past a corner.
+  const steps = Math.ceil(distance / .25);
+  const stepX = moveX / steps, stepZ = moveZ / steps;
+  for (let i = 0; i < steps; i++) {
+    target.x = position.x + stepX;
+    target.z = position.z + stepZ;
+    if (!canWalkSegment(position, target)) {
+      target.z = position.z;
+      if (!stepX || !canWalkSegment(position, target)) {
+        target.x = position.x;
+        target.z += stepZ;
+        if (!stepZ || !canWalkSegment(position, target)) break;
+      }
+    }
+    position.x = target.x;
+    position.z = target.z;
+  }
+}
+
 /** Follow the planned segments exactly, including tight turns along walls. */
 export function advanceCampusRoute(position: MapPoint, route: MapPoint[], budget: number) {
   while (route.length && budget > 0) {
@@ -327,7 +362,17 @@ function roomWithFineGrid(point: MapPoint) {
   );
 }
 
-function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoint[] {
+/** A peer can turn around furniture between two network samples. Limit work per update. */
+export function nearbyPeerDetour(from: MapPoint, to: MapPoint) {
+  const room = roomWithFineGrid(from);
+  if (room !== roomWithFineGrid(to)) return [];
+  for (const corner of [{x:to.x,z:from.z}, {x:from.x,z:to.z}]) {
+    if (canWalkSegment(from,corner) && canWalkSegment(corner,to)) return [corner,to];
+  }
+  return findGridPath(from, to, room, 320);
+}
+
+function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom, maxExpansions = Infinity): MapPoint[] {
   if (canWalkSegment(from, to)) return [{ ...to }];
   const step = !room ? 1 : room === MULTIPURPOSE_HALL ? .25 : .125;
   const inSearchArea = (point: MapPoint) => !room || (
@@ -400,9 +445,11 @@ function findGridPath(from: MapPoint, to: MapPoint, room?: FineGridRoom): MapPoi
     [1, -1],
     [1, 1],
   ];
-  while (heap.length) {
+  let expanded = 0;
+  while (heap.length && expanded < maxExpansions) {
     const current = pop();
     if (current.g !== scores.get(key(current))) continue;
+    expanded++;
     if (current.x === goal.x && current.z === goal.z) {
       const reversed: MapPoint[] = [to];
       let p: MapPoint = goal;

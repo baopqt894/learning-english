@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeCampusParts } from './static-campus-batches.ts';
 import { SWIMMING_POOL } from './campus-districts-layout.ts';
 import { ATHLETICS_TRACK, FOOTBALL_GOALS, POOL_TOWER, POOL_WATCH, SPORTS_FIELD, SPORTS_VENUES, STADIUM, STADIUM_FLOORS, STADIUM_LIGHTS, TRACK_BENCHES, TRACK_OUTER_RADIUS, TRACK_STANDS } from './sports-layout.ts';
 
@@ -59,16 +59,14 @@ export function buildSportsVenues(root: THREE.Group) {
   const solids: THREE.BufferGeometry[] = [], markings: THREE.BufferGeometry[] = [];
   const stamp = new THREE.Object3D();
   function part(geometry: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, ground = false) {
-    const meshGeometry = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    geometry.dispose();
     stamp.position.set(x, y, z);
     stamp.rotation.set(rx, ry, rz);
     stamp.updateMatrix();
-    meshGeometry.applyMatrix4(stamp.matrix);
+    geometry.applyMatrix4(stamp.matrix);
     const c = new THREE.Color(color), rgb: number[] = [];
-    for (let i = 0; i < meshGeometry.attributes.position.count; i++) rgb.push(c.r, c.g, c.b);
-    meshGeometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
-    (ground ? markings : solids).push(meshGeometry);
+    for (let i = 0; i < geometry.attributes.position.count; i++) rgb.push(c.r, c.g, c.b);
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+    (ground ? markings : solids).push(geometry);
   }
   function box(w: number, h: number, d: number, color: number, x: number, y: number, z: number, rx = 0, ry = 0, ground = h < .09) {
     part(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, 0, ground);
@@ -223,7 +221,7 @@ export function buildSportsVenues(root: THREE.Group) {
   }
 
   for (const [parts, shadow] of [[solids, true], [markings, false]] as const) {
-    const combined = mergeGeometries(parts);
+    const combined = mergeCampusParts(parts);
     parts.forEach(geometry => geometry.dispose());
     if (!combined) continue;
     const mesh = new THREE.Mesh(combined, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .86 }));

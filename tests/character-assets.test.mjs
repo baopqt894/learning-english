@@ -198,3 +198,24 @@ test('every Mixamo option binds to An and garden actions crossfade without movin
     assert.ok(rig.rightArm.quaternion.angleTo(before)<.8,action+' cancellation blends back to idle');
   }
 });
+
+test('mobile models use smaller versions of the same colour, surface and normal atlases', async () => {
+  const { compactCharacterTexture } = await import('../src/lib/campus-character-textures.ts');
+  const { default: sharp } = await import('sharp');
+  for (const [index, original] of manifest.textures.entries()) {
+    const compact = compactCharacterTexture(original.url);
+    assert.notEqual(compact, original.url);
+    assert.equal(compactCharacterTexture(original.url, true), index === 0 ? original.url : compact);
+    const source = await readFile(new URL('../public' + original.url, import.meta.url));
+    const mobile = await readFile(new URL('../public' + compact, import.meta.url));
+    const {width, height} = await sharp(mobile).metadata();
+    assert.ok(width <= 2048 && height <= 2048 && mobile.length < source.length);
+    const expected = await sharp(source).resize(width, height).removeAlpha().raw().toBuffer();
+    const decoded = await sharp(mobile).removeAlpha().raw().toBuffer();
+    assert.equal(decoded.length, expected.length);
+    let difference = 0;
+    for (let i = 0; i < decoded.length; i++) difference += Math.abs(decoded[i] - expected[i]);
+    assert.ok(difference / decoded.length < 3, 'mobile atlas preserves original UVs and colour channels');
+  }
+  assert.equal(compactCharacterTexture('/models/cadet.glb'), '/models/cadet.glb');
+});

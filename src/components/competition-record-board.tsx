@@ -2,24 +2,26 @@
 import { useStudent } from './student-support';
 
 import { useEffect, useState } from 'react';
-import { COMPETITIONS, COMPETITION_IDS, DIFFICULTIES, DIFFICULTY_IDS, RACE_QUESTION_COUNT, type CompetitionId, type RaceDifficulty } from '@/lib/competition-catalog';
+import { COMPETITIONS, COMPETITION_IDS, DIFFICULTIES, DIFFICULTY_IDS, RACE_QUESTION_COUNT, type CompetitionId, type RaceDifficulty, type RaceRegistrationSelection } from '@/lib/competition-catalog';
 import type { RaceBoard } from '@/lib/competition-records';
 
 import { Icon } from './icon';
 import { PersonalStanding, RankingAvatar } from './ranking-identity';
-import type { SportsVenueId } from '@/lib/sports-layout';
+import { TIER_LEVEL } from '@/lib/cadet-tiers';
 
 type BoardState = 'loading' | 'error' | RaceBoard;
 
-export function CompetitionRecordBoard({ mode, difficulty, avatar, nickname, onVenue, onBack }: {
+export function CompetitionRecordBoard({ mode, difficulty, avatar, nickname, practice, onBack }: {
   mode: CompetitionId;
   difficulty: RaceDifficulty;
-  avatar:number; nickname:string; onVenue?:(venue:SportsVenueId)=>void;
+  avatar:number; nickname:string; practice?: { cadetRank: number; onSelect: (selection: RaceRegistrationSelection) => void };
   onBack?: () => void;
 }) {
   const { t } = useStudent();
   const [event, setEvent] = useState(mode);
   const [level, setLevel] = useState(difficulty);
+  const required = TIER_LEVEL[DIFFICULTIES[level].level];
+  const locked = !!practice && practice.cadetRank < required;
   return <div className="swim-panel competition-records">
     {onBack && <h3>{t("Campus records")}</h3>}
     <div className="records-filters">
@@ -34,13 +36,16 @@ export function CompetitionRecordBoard({ mode, difficulty, avatar, nickname, onV
         </select>
       </div>
     </div>
-    <RecordedTimes key={`${event}-${level}`} mode={event} difficulty={level} avatar={avatar} nickname={nickname} onVenue={onVenue}/>
-    <p className="rank-rule">Solo practice · Answer all {RACE_QUESTION_COUNT} questions correctly to post a time.</p>
+    <RecordedTimes key={`${event}-${level}`} mode={event} difficulty={level} avatar={avatar} nickname={nickname}/>
+    <p className="rank-rule">{t('Solo practice')} · {t('Answer all {n} questions correctly to post a time.').replace('{n}', String(RACE_QUESTION_COUNT))}</p>
+    {practice && <button className="rank-go" disabled={locked} onClick={() => practice.onSelect({mode: event, difficulty: level, format: 'practice'})}>
+      {locked ? t('Level {n} required').replace('{n}', String(required)) : t('Walk to registration')} <Icon name="arrow" size={16}/>
+    </button>}
     {onBack && <button onClick={onBack}>{t("Back")}</button>}
   </div>;
 }
 
-function RecordedTimes({ mode, difficulty, avatar, nickname, onVenue }: { mode: CompetitionId; difficulty: RaceDifficulty; avatar:number; nickname:string; onVenue?:(id:SportsVenueId)=>void }) {
+function RecordedTimes({ mode, difficulty, avatar, nickname }: { mode: CompetitionId; difficulty: RaceDifficulty; avatar:number; nickname:string }) {
   const { t } = useStudent();
   const [board, setBoard] = useState<BoardState>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -62,7 +67,7 @@ function RecordedTimes({ mode, difficulty, avatar, nickname, onVenue }: { mode: 
       <button onClick={() => { setBoard('loading'); setAttempt(attempt + 1); }}>{t("Retry")}</button>
     </> : <>
       <PersonalStanding avatar={avatar} name={nickname} title={t("Your best")} value={board.personal
-        ? `#${board.personal.rank} · ${(board.personal.milliseconds / 1000).toFixed(3)} s` : 'Unranked'}/>
+        ? `#${board.personal.rank} · ${(board.personal.milliseconds / 1000).toFixed(3)} s` : t('Unranked')}/>
       {board.entries.length > 0 ? (
         <table className="records-table"><caption>{t("Fastest cadets")}</caption>
           <thead><tr><th scope="col">{t("Rank")}</th><th scope="col">{t("Cadet")}</th><th scope="col">{t("Time")}</th><th scope="col">{t("Correct")}</th></tr></thead>
@@ -72,7 +77,7 @@ function RecordedTimes({ mode, difficulty, avatar, nickname, onVenue }: { mode: 
         </table>
       ) : <div className="rank-empty"><Icon name={mode==='swimming'?'pool':mode==='relay'?'flag':'run'} size={29}/><h3>{t("Set the first time")}</h3>
         <p>{t(COMPETITIONS[mode].subtitle)} · {t(DIFFICULTIES[difficulty].label)}</p>
-        {onVenue && <button className="rank-go" onClick={()=>onVenue(COMPETITIONS[mode].station)}>{t("Walk to registration")} <Icon name="arrow" size={16}/></button>}</div>}
+      </div>}
     </>}
   </>;
 }

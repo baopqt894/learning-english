@@ -27,7 +27,7 @@ Rooms expire after 30 idle minutes. Vercel Functions and self-hosted Node instan
 1. Open the same game server address on every device and sign in to a cadet account.
 2. Use **English competitions → Walk there**, or walk to the venue yourself. Press **E** or tap **Register** at the desk.
 3. Choose **Race with friends**, your event and difficulty, then **Create online room**.
-4. Share the venue and displayed room code. Friends register at that same desk and press **Join room**. The host’s difficulty applies to everyone. Before starting, the host can change **Room difficulty** to any level they have unlocked. Other players then confirm **Ready** again.
+4. Share the venue and displayed room code. Friends register at that same desk and press **Join room**. The host’s difficulty applies to everyone. Before starting, the host can change **Room difficulty** to any level they have unlocked. Other players then confirm **Ready** again. A friend who opens a race invitation walks to the matching desk and sees the host, event and room code. Press **Join room** and then **Ready**. If the host leaves or changes before the friend arrives, the desk offers a route back to registration through **Other events**.
 5. Every human presses **I’m ready**. The host can add bots with **+** or press **Start race** to fill the remaining seats. Answer with keys 1–4 or the on-screen choices.
 
 The **How to play** button stays available at the desk and in the race. The pool has four marked lanes with floats, dive blocks, ladders, rescue rings and a surveillance chair. The four-lane 46 × 9 m track has a 40 m timed straight, distance marks and covered stands. The registration desks, waiting aprons and pathways sit outside the race lanes.
@@ -46,7 +46,7 @@ The shared board reads MongoDB collection `race_records`. The fastest time for a
 
 ## Daily missions
 
-**Daily missions** in the HUD offers one course finish (pool and track alternate), a three-answer race streak, and a cleared contextual quiz. Two team missions award 25 XP for finishing the same online race with another human and 35 XP if each of you also gets at least three correct answers. Stay in the room until your teammate crosses the finish line. The missions refresh at midnight in Vietnam. XP is saved to the player’s account once per completed mission each day.
+**Daily missions** in the HUD offers one course finish (pool and track alternate), a three-answer race streak, and a cleared contextual quiz. Two team missions award 25 XP for finishing the same online race with another human and 35 XP if each of you also gets three consecutive correct answers in that race. Select a team assignment to walk to today’s venue with online mode selected. Choose the campus quiz assignment to walk to a computer. Stay in the room until your teammate crosses the finish line. The missions refresh at midnight in Vietnam. XP is saved to the player’s account once per completed mission each day.
 
 ## Accounts and saved progress
 
@@ -85,3 +85,7 @@ Final release checks: 54 tests pass, with ESLint, TypeScript and production buil
 ## Venue registration and account release checks
 
 The layout audit passed 1,722 ordered routes and confirmed three reachable registration desks. Production browser checks covered registration, solo swimming, a shared record board, the daily race streak and pool quiz, and an Advanced track race with two signed-in players and two bots. Mobile viewport checks used 390 and 360 CSS pixels. A separate MongoDB test database verified old-save import, logout, sign-in from a different browser context, record lookup, private race seats and rejection of concurrent progress overwrites. All 60 unit tests passed.
+
+### Tapping as the next question opens
+
+A student's phone estimates the race clock. If the answer button is already active but the server is still showing the previous result, the server returns the time remaining before it will accept the answer. The game keeps the student's choice or typed word and sends it once more after that delay. The retry is tied to the same seat, round and question. The server checks the opening time and question index again before awarding distance.

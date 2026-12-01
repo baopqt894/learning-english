@@ -1,8 +1,24 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createCompetitionEngine} from '../src/lib/competition-server.ts';
-import {raceQuestion,openedAt} from '../src/lib/competition-engine.ts';
+import {raceQuestion,openedAt,raceTeamProgress} from '../src/lib/competition-engine.ts';
 const reply=(q,correct=true)=>q.kind==='fill'?{text:correct?q.choices[q.answer]:'incorrect'}:{choice:correct?q.answer:(q.answer+1)%q.choices.length};
 const { roomAction, roomSnapshot } = createCompetitionEngine();
+test('an early tap gets the remaining delay and the same answer is marked once after opening',()=>{
+ const {roomAction:act}=createCompetitionEngine(), now=1_800_000_000_000;
+ const seat=act({action:'create',mode:'swimming',name:'Lan'},now);
+ const auth={code:seat.room.code,token:seat.token};
+ const room=act({action:'start',...auth},now).room;
+ const input={action:'answer',...auth,roundId:room.round.id,questionIndex:0,...reply(raceQuestion(room,room.members[0]))};
+ const early=now+2900;
+ let delay;
+ assert.throws(()=>act(input,early),error=>{
+   delay=error.retryAfterMs;
+   return error.status===409&&delay>=100&&delay<=101;
+ });
+ const marked=act(input,early+delay).room.members[0];
+ assert.equal(marked.answers.length,1);assert.ok(marked.answers[0].correct);
+ assert.throws(()=>act(input,early+delay+1),error=>error.status===409&&error.retryAfterMs===undefined);
+});
 let now=1_800_000_000_000;const create=(mode='sprint')=>roomAction({action:'create',mode,name:'Host'},now+=100_000);
 test('two real players share a lobby, only host edits seats, readiness gates start and bots fill empty seats',()=>{
  const a=create(),code=a.room.code,b=roomAction({action:'join',code,name:'Friend'},now+1),auth={code,token:a.token};
@@ -32,6 +48,44 @@ test('leaving and disconnected racers are replaced by bots without changing comp
  r=roomAction({action:'leave',code:a.room.code,token:b.token},now+5000).room;assert.equal(r.members.find(m=>m.id===b.playerId).kind,'bot');
  const v=roomSnapshot(a.room.code,a.token,now+20000);for(const m of v.members)for(let i=1;i<m.answers.length;i++)assert.ok(m.answers[i].at>m.answers[i-1].at);
 });
+test('leaving after the finish preserves human team credit and frees the seat for the next lobby', () => {
+ const host = create(), code = host.room.code;
+ const guest = roomAction({action: 'join', code}, now + 1);
+ roomAction({action: 'ready', code, token: guest.token, ready: true}, now + 2);
+ let room = roomAction({action: 'start', code, token: host.token}, now + 3).room;
+ let tick = now + 3100;
+ function answer(seat) {
+  const member = room.members.find(m => m.id === seat.playerId);
+  room = roomAction({action: 'answer', code, token: seat.token, roundId: room.round.id,
+   questionIndex: member.answers.length, ...reply(raceQuestion(room, member))}, tick).room;
+ }
+ for (let i = 0; i < 10; i++) {
+  answer(host);
+  if (i < 9) answer(guest);
+  tick += 2000;
+ }
+ room = roomAction({action: 'leave', code, token: host.token}, tick).room;
+ assert.equal(room.hostId, guest.playerId);
+ assert.equal(room.members.find(m => m.id === host.playerId).kind, 'human');
+ assert.throws(() => roomSnapshot(code, host.token, tick), /seat/);
+ answer(guest);
+ room = roomSnapshot(code, guest.token, tick + 3000);
+ assert.deepEqual(raceTeamProgress(room, guest.playerId), {together: true, threeEach: true});
+ const lobby = roomAction({action: 'lobby', code, token: guest.token}, tick + 120000).room;
+ assert.equal(lobby.members.some(m => m.id === host.playerId), false);
+ assert.equal(lobby.hostId, guest.playerId);
+});
+
+test('a friend invitation joins only its host, while a new host can still accept ordinary code joins', () => {
+ const a = create(), code = a.room.code;
+ const peer = roomAction({action: 'join', code, invitedHostId: a.playerId}, now + 1);
+ assert.equal(peer.room.hostId, a.playerId);
+ roomAction({action: 'leave', code, token: a.token}, now + 2);
+ assert.throws(() => roomAction({action: 'join', code, invitedHostId: a.playerId}, now + 3), /host has left/);
+ const joined = roomAction({action: 'join', code}, now + 4);
+ assert.equal(joined.room.hostId, peer.playerId);
+});
+
 test('a new human can host an abandoned waiting room instead of leaving it permanently without a host',()=>{
  const a=create();roomAction({action:'leave',code:a.room.code,token:a.token},now+1);
  const b=roomAction({action:'join',code:a.room.code,name:'New host'},now+2);assert.equal(b.room.hostId,b.playerId);
@@ -84,4 +138,55 @@ test('only the lobby host changes difficulty and guests confirm readiness at the
   assert.equal(started.difficulty, 'advanced');
   assert.equal(started.round.order.length, 10);
   assert.throws(() => setLevel(host, 'beginner'), /before the race/);
+});
+
+test('written race review resumes only for the same round and learner in this tab', async () => {
+  const {createRaceWrittenReview} = await import('../src/lib/race-written-review.ts');
+  const storage = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {configurable:true, value:{
+    getItem:key=>storage.get(key), setItem:(key,value)=>storage.set(key,value),
+  }});
+  try {
+    const review = createRaceWrittenReview();
+    review.remember('round-1','learner-1',4,'libary');
+    review.remember('round-1','learner-1',10,'library');
+    assert.deepEqual(createRaceWrittenReview().words('round-1','learner-1'),{4:'libary',10:'library'});
+    assert.deepEqual(createRaceWrittenReview().words('round-2','learner-1'),{});
+    assert.deepEqual(createRaceWrittenReview().words('round-1','learner-2'),{});
+    Object.defineProperty(globalThis,'sessionStorage',{configurable:true,get(){throw new Error('Storage unavailable');}});
+    const memory = createRaceWrittenReview();
+    memory.remember('round-2','learner-1',0,'gate');
+    assert.deepEqual(memory.words('round-2','learner-1'),{0:'gate'});
+  } finally {
+    if (original) Object.defineProperty(globalThis,'sessionStorage',original);
+    else delete globalThis.sessionStorage;
+  }
+});
+
+test('independent lane commits preserve the game score and require the same account, seat and question', async () => {
+ const {planSeatAnswers}=await import('../src/lib/race-seat-answers.ts');
+ const rooms=new Map(),{roomAction:act}=createCompetitionEngine(rooms),time=1_800_000_000_000;
+ const seats=[act({action:'create',mode:'swimming'},time,'a')],code=seats[0].room.code;
+ for(const owner of ['b','c','d']){
+   const seat=act({action:'join',code},time,owner);
+   seats.push(seat);act({action:'ready',code,token:seat.token,ready:true},time,owner);
+ }
+ const room=act({action:'start',code,token:seats[0].token},time,'a').room;
+ const entries=seats.map((seat,i)=>({owner:'abcd'[i],arrived:time+3500,input:{
+   action:'answer',code,token:seat.token,questionIndex:0,roundId:room.round.id,
+   ...reply(raceQuestion(room,room.members[i]),i!==0),
+ }}));
+ const state=rooms.get(code),patch=planSeatAnswers(state,entries);
+ assert.equal(Object.keys(patch.append).length,4);
+ assert.equal(planSeatAnswers(state,[entries[0],entries[0]]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],owner:'b'}]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],arrived:time+100}]),undefined);
+ assert.equal(planSeatAnswers(state,[{...entries[0],arrived:time+60000}]),undefined);
+ for(const [i,e] of entries.entries()){
+   assert.deepEqual(patch.match['state.view.members.'+i+'.answers.0'],{$exists:false});
+   const actual=act(e.input,e.arrived,e.owner).room.members[i].answers[0];
+   assert.deepEqual(patch.append['state.view.members.'+i+'.answers'],actual);
+ }
+ assert.equal(planSeatAnswers(state,entries),undefined);
 });

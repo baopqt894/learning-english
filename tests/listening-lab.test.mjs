@@ -68,3 +68,12 @@ test('account saves restore the listening checkpoint without scoring an unfinish
     assert.equal(restore(invalid).name,'Mai');
   }
 });
+
+test('spoken numbers and measured lengths keep their meaning across transcript formatting', () => {
+  assert.equal(wordScore('Yesterday the shoot was four centimetres tall. Today it is seven.', 'Yesterday the shoot was 4 cm tall. Today it is 7.'),100);
+  assert.equal(wordScore('By noon it held five millimetres of rain.', 'By noon it held 5 millimeters of rain.'),100);
+  assert.equal(wordScore('Clap twenty-five times.', 'Clap 25 times.'),100);
+  for (const different of ['15 cm','-5 cm','0.5 cm','5 mm']) {
+    assert.ok(wordScore('five centimetres',different)<100);
+  }
+});
