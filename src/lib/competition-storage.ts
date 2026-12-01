@@ -35,13 +35,25 @@ type Engine = ReturnType<typeof createCompetitionEngine>;
 type Packet = ReturnType<Engine['roomAction']>;
 type RoomAccount = string | Promise<string>;
 
-async function updateRoom<T>(code: unknown, requestedAt: number, account: RoomAccount, run: (engine: Engine, now: number, accountId: string) => Promise<T>) {
+// Answer commits may start from a recent committed document. MongoDB's version
+// predicate still decides every write, including retries on other instances.
+const recentRooms = new Map<string, RoomDocument>();
+function remember(doc: RoomDocument) {
+  if ((recentRooms.get(doc._id)?.version ?? -1) >= doc.version) return;
+  recentRooms.delete(doc._id);
+  recentRooms.set(doc._id, doc);
+  if (recentRooms.size > 128) recentRooms.delete(recentRooms.keys().next().value!);
+}
+
+async function updateRoom<T>(code: unknown, requestedAt: number, account: RoomAccount, run: (engine: Engine, now: number, accountId: string) => Promise<T>, optimistic = false) {
   const _id = typeof code === 'string' && /^[A-F0-9]{6}$/i.test(code) ? code.toUpperCase() : null;
   async function initialRead() {
     if (!_id) return null;
     const rooms = await roomsCollection();
     const filter = { _id, expiresAt: { $gt: new Date(requestedAt) } };
-    return { rooms, filter, stored: await rooms.findOne(filter) };
+    const candidate = optimistic ? recentRooms.get(_id) : undefined;
+    const cached = candidate && candidate.state.updated >= requestedAt - 8000 && candidate.expiresAt.getTime() > requestedAt ? candidate : undefined;
+    return { rooms, filter, cached, stored: cached ?? await rooms.findOne(filter) };
   }
   // Verify the session concurrently with the first room read. Writes still
   // require both the session and the seat token owned by that account.
@@ -51,23 +63,28 @@ async function updateRoom<T>(code: unknown, requestedAt: number, account: RoomAc
   for (let attempt = 0; attempt < 10; attempt++) {
     const stored: RoomDocument | null = attempt === 0 ? initial.stored : await rooms.findOne(initial.filter);
     if (!stored) throw missingRoom();
-    const room = deserialize(stored.state);
+    const room = deserialize(structuredClone(stored.state));
     const map: Map<string, Room> = new Map([[_id, room]]);
     const engine = createCompetitionEngine(map);
     const now = Math.max(requestedAt, room.updated, room.view.serverNow);
     const version = room.view.revision, updated = room.updated;
     const result = await run(engine, now, accountId);
-    const filter = { _id, version: stored.version };
+    const filter = { _id, version: stored.version, ...(optimistic && { 'state.view.round.id': stored.state.view.round?.id ?? null }) };
     if (!map.has(_id)) {
-      if ((await rooms.deleteOne(filter)).deletedCount) return result;
+      if ((await rooms.deleteOne(filter)).deletedCount) { recentRooms.delete(_id); return result; }
     } else if (version === room.view.revision && updated === room.updated) {
+      // A stale cached view must never reject a valid answer or authorise a read.
+      if (attempt === 0 && initial.cached) continue;
+      remember(stored);
       return result;
     } else {
-      const write = await rooms.updateOne(filter, {
-        $set: { state: serialize(room), expiresAt: expiry(room) },
-        $inc: { version: 1 },
-      });
-      if (write.matchedCount) return result;
+      const next: RoomDocument = { _id, version: stored.version + 1, state: serialize(room), expiresAt: expiry(room) };
+      // A replacement carries its committed document in the change event.
+      // Update events require a separate MongoDB lookup for each watcher.
+      if ((await rooms.replaceOne(filter, next)).matchedCount) {
+        remember(next);
+        return result;
+      }
     }
   }
   throw new RoomError('The room is busy. Try that again.', 409);
@@ -108,7 +125,7 @@ async function commitAnswers(code: string, batch: AnswerSubmission[]) {
         }
       }
       return results;
-    });
+    }, true);
     for (const [index,result] of outcomes.entries()) {
       if (result.packet) batch[index].resolve(result.packet);
       else batch[index].reject(result.error);
@@ -178,6 +195,7 @@ export async function watchCompetitionRoom(
   const hash = seatHash(token), rooms = await roomsCollection();
   roomFeed ??= collectionFeed(rooms);
   await roomFeed(code, signal, change => {
+    if (change.fullDocument) remember(change.fullDocument);
     const state = change.fullDocument?.state;
     if (!state || change.operationType === 'delete') { onChange(null); return; }
     const seat = state.tokens.find(([, tokenHash]) => tokenHash === hash)?.[0];
