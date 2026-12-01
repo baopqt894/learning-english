@@ -46,7 +46,7 @@ import {
 } from "@/lib/game";
 import {MissionGuide} from './mission-guide';
 import {CampaignJournal,CampaignTracker} from './campaign-journal';
-import {acceptStory,hasStoryProof,STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
+import {acceptStory,hasAcceptedStory,hasStoryProof,STORY_CHAPTERS,freshCampaign,storyChapterIndex,answerStory,hintStory,retryStory,finishStory,recordStoryEvent,type StoryLocation,type StoryChapter} from '@/lib/campaign';
 import {nearStoryLocation,storyPosition} from '@/lib/campaign-locations';
 import { campusPositionTracker } from '@/lib/position-checkpoint';
 import { useProgress } from "@/lib/progress-store";
@@ -157,7 +157,8 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const [draft, setDraft] = useState("");
   const [retryCount,setRetryCount] = useState(0);
   const [reviewOpen,setReviewOpen] = useState(false);
-  const [storyOpen,setStoryOpen]=useState(false);
+  const [storyOpen,setStoryOpen]=useState<boolean|'list'>(false);
+  const storyOfferDestination=useRef<{location:StoryLocation; started:boolean}|null>(null);
   const [positionTracker] = useState(() => campusPositionTracker(account));
   const { initialPosition } = positionTracker;
   const [nearbyPeers,setNearbyPeers] = useState<CampusPeer[]>([]);
@@ -590,7 +591,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     reward !== null ||
     retryReset ||
     artGallery ||
-    songOpen || companionOpen || rankingsOpen || atlasOpen || reviewOpen || photoOpen || activityOpen || storyOpen || !!lab || !!exam || !!placePractice || !!sportsJournal || friendsOpen;
+    songOpen || companionOpen || rankingsOpen || atlasOpen || reviewOpen || photoOpen || activityOpen || !!storyOpen || !!lab || !!exam || !!placePractice || !!sportsJournal || friendsOpen;
   useEffect(() => {
     if (!notice || talking || modalOpen || swimOpen) return;
     const timer = window.setTimeout(() => setNotice(""), 4200);
@@ -669,6 +670,15 @@ export function CampusGame({ account, onExpired, onLogout }: {
   const updateMapPlayer = useCallback((x: number, z: number, heading: number, route: readonly MapPoint[], stand?: CampusPosition) => {
     positionTracker.observe(stand ?? {x,z,heading});
     const classroom=EXPLORATION_ZONES.find(z=>z.id==='classrooms')!;setAtClassroom(Math.hypot(x-classroom.x,z-classroom.z)<.85);
+    const destination = storyOfferDestination.current;
+    if (destination) {
+      const target = storyPosition(destination.location);
+      if (route.length) destination.started = true;
+      else if (Math.hypot(x-target.x,z-target.z) < 1.5 && nearStoryLocation(destination.location,{x,z})) {
+        storyOfferDestination.current = null;
+        if (!modalOpen && !talking && !swimOpen && !physicalWork && tab === 'explore') setStoryOpen(true);
+      } else if (destination.started) storyOfferDestination.current = null;
+    }
     const waypoints = [...route]; // The world consumes its route in place.
     setPlayerPosition(old => old.x === x && old.z === z && old.heading === heading &&
       old.route.length === waypoints.length && old.route[0] === waypoints[0] && old.route.at(-1) === waypoints.at(-1)
@@ -676,7 +686,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
     if (progress.residentMissions?.nam === 'active' && Math.hypot(x - classroom.x, z - classroom.z) < .85) {
       recordResidentTask(progress, { type: 'visit', zone: 'classrooms' });
     }
-  }, [positionTracker, progress, recordResidentTask]);
+  }, [positionTracker, progress, recordResidentTask, modalOpen, talking, swimOpen, physicalWork, tab]);
   const walkToRegistration = (venue:SportsVenueId, selection:RaceRegistrationSelection | null = null) => {
     setRegistrationSelection(selection);
     setSportsJournal(null);
@@ -728,11 +738,13 @@ export function CampusGame({ account, onExpired, onLogout }: {
   }
 
   const travelStory=(location:StoryLocation)=>{
+    storyOfferDestination.current=storyChapter?.location===location && !hasAcceptedStory(campaign,storyChapter) ? {location,started:false} : null;
     setMobileHudOpen(false);setStoryOpen(false);setAtlasOpen(false);setTalking(null);setTab('explore');stopSpeech();
     requestAnimationFrame(()=>walkToMission(location));
     setNotice(t("Walk to mission") + " · " + t(STORY_CHAPTERS.find(c=>c.location===location)?.place||location));
   };
-  const openStory=()=>{stopSpeech();setTalking(null);setTab('explore');setStoryOpen(true);};
+  const openStory=()=>{storyOfferDestination.current=null;stopSpeech();setTalking(null);setTab('explore');setStoryOpen(true);};
+  const openStoryList=()=>{storyOfferDestination.current=null;setMobileHudOpen(false);setStoryOpen('list');};
   const practicalStory=(chapter:StoryChapter)=>{
     setStoryOpen(false);
     if(chapter.proof==='garden'||chapter.proof==='duty'){setReturnToStory(true);prepareFieldwork(chapter.proof);}
@@ -991,16 +1003,16 @@ export function CampusGame({ account, onExpired, onLogout }: {
                   <small>{t("Cấp")} {level.level} <span>·</span> {xp} XP</small>
                   <progress className="player-level-progress" max={level.perLevel} value={level.earned} aria-label={`Còn ${level.remaining} XP để lên cấp ${level.level + 1}`}/>
                 </span>
-                <span className="player-journal" aria-hidden="true"><Icon name="book" size={16} /></span>
+                <span className="hud-profile-link" aria-hidden="true">{t("Progress")} <Icon name="chevron" size={13}/></span>
               </button>
-                <CampaignTracker onPractical={practicalStory} proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onTravel={travelStory}/>
+                <CampaignTracker onPractical={practicalStory} proof={!!storyChapter && hasStoryProof(storyChapter,campaign,{garden:!!progress.fieldwork?.garden.reported,duty:!!progress.fieldwork?.duty.reported})} nearby={storyNearby} state={progress.campaign} onOpen={openStory} onList={openStoryList} onTravel={travelStory}/>
               {reportResident && <button className="resident-report-link" onClick={()=>walkToResident(reportResident.kind)}>
                 <Icon name="flag" size={16}/>{t('Report to')} {CHARACTER_PROFILES[reportResident.kind].name}
               </button>}
               <button ref={mobileHudTrigger} className="mobile-hud-toggle"
                 aria-expanded={mobileHudOpen} aria-controls="campus-hud-activities"
                 onClick={() => setMobileHudOpen(open => !open)}>
-                <Icon name="book" size={17}/> {t("Missions & activities")} <Icon name="chevron" size={15}/>
+                <Icon name="leaf" size={17}/> {t("Other activities")} <Icon name="chevron" size={15}/>
               </button>
               <div className="hud-activities" id="campus-hud-activities" data-expanded={mobileHudOpen}>
                 <button className="activities-launch" onClick={()=>navigate('phrasebook')}><Icon name="book" size={18}/>{t('My phrasebook')}</button>
@@ -1021,9 +1033,9 @@ export function CampusGame({ account, onExpired, onLogout }: {
             <div className="hud-right">
               <div className="hud-actions" aria-label={t("Công cụ khuôn viên")}>
                 <FriendsButton muted={modalOpen} onOpen={() => setFriendsOpen(true)}/>
-                {has3D && <button className="hud-button photo-launch" ref={photoTrigger} onClick={openPhoto} aria-label={t("Mở máy ảnh")} title={t("Máy ảnh")}><Icon name="camera" size={20} /></button>}
-                <button className="hud-button" onClick={() => setAtlasOpen(true)} aria-label={t("Mở bản đồ toàn trường")} title={t("Bản đồ toàn trường")}><Icon name="map" size={20} /></button>
-                <button className="hud-button" onClick={() => navigate("menu")} aria-label={t("Mở menu")} title={t("Menu")}><Icon name="menu" size={20} /></button>
+                {has3D && <button className="hud-button photo-launch" ref={photoTrigger} onClick={openPhoto} aria-label={t("Mở máy ảnh")} title={t("Máy ảnh")}><Icon name="camera" size={20} /><span className="hud-tool-label">{t("Camera")}</span></button>}
+                <button className="hud-button" onClick={() => setAtlasOpen(true)} aria-label={t("Mở bản đồ toàn trường")} title={t("Bản đồ toàn trường")}><Icon name="map" size={20} /><span className="hud-tool-label">{t("Map")}</span></button>
+                <button className="hud-button" onClick={() => navigate("menu")} aria-label={t("Mở menu")} title={t("Menu")}><Icon name="menu" size={20} /><span className="hud-tool-label">{t("Menu")}</span></button>
               </div>
               {mapVisible && (
                 <CampusMinimap peers={nearbyPeers} player={playerPosition} waypoint={atlasDestination} area={areaName} missionName={storyChapter?.place ?? (goal && PLACES[goal.place].english)} onOpen={()=>setAtlasOpen(true)}
@@ -1199,7 +1211,7 @@ export function CampusGame({ account, onExpired, onLogout }: {
         <button className="activity-back" onClick={()=>setLevelMissionTravel(null)}>{t("Cancel")}</button>
       </div>}
       {studyTravel&&!physicalWork&&<div className="study-arrival"><p role="status">{t(atClassroom ? "You are at the test desk. Open the challenge when you are ready." : "Follow the route to the test desk in Classroom A1.")}</p><button className="activity-button" disabled={!atClassroom} onClick={()=>{setStudyTravel(false);openActivities('academy');}}>{t("Take the classroom challenge")}</button><button className="activity-back" onClick={()=>setStudyTravel(false)}>{t("Cancel")}</button></div>}
-      {storyOpen&&<CampaignJournal onAccept={id=>{const next=acceptStory(campaign,id,storyNearby);if(next!==campaign)saveProgress({...progress,campaign:next});}} progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
+      {storyOpen&&<CampaignJournal initialList={storyOpen==='list'} onAccept={id=>{const next=acceptStory(campaign,id,storyNearby);if(next!==campaign)saveProgress({...progress,campaign:next});}} progress={progress} nearby={storyNearby} saveAvailable={saveAvailable} onClose={()=>{setStoryOpen(false);stopClassroomVoice();}} onTravel={travelStory} onPractical={practicalStory}
         onAnswer={(chapter,word)=>{const result=answerStory(campaign,chapter,word,storyNearby);if(result.state!==campaign)saveProgress({...progress,campaign:result.state});return result.correct;}}
         onHint={chapter=>{const next=hintStory(campaign,chapter);if(next!==campaign)saveProgress({...progress,campaign:next});}}
         onRetry={chapter=>saveProgress({...progress,campaign:retryStory(campaign,chapter)})}

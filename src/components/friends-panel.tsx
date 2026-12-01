@@ -66,7 +66,7 @@ export function FriendsButton({ onOpen, muted }: { onOpen: () => void; muted: bo
 
   return <button className="hud-button friends-launch" lang={settings.language} onClick={onOpen}
     aria-label={count ? t('Friends ({n} pending)').replace('{n}', String(count)) : t('Friends')} title={t("Friends")}>
-    <Icon name="users" size={20}/>
+    <Icon name="users" size={20}/><span className="hud-tool-label">{t("Friends")}</span>
     {count > 0 && <span className="friends-badge" aria-hidden="true">{count > 9 ? '9+' : count}</span>}
   </button>;
 }
