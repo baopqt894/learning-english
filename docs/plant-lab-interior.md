@@ -1,0 +1,31 @@
+# Nhà thực hành cây trồng
+
+The user selected the corrected overhead concept with “cái này”, attaching the exact image used as `previews/plant-lab-concept-approved.png`. The selected revision has inward-facing south cabinets, plain south backs and utility taps on the south rear rim. This extends the incumbent CampusQuest 3D scene; PRODUCT.md and DESIGN.md remain unchanged.
+
+`src/lib/plant-lab-layout.ts` owns the measured building and furniture plan. The existing greenhouse is centred at (138, 40), 50 × 29 m between wall centre lines. Twenty-centimetre walls leave 49.8 × 28.8 m (1434.24 m²) of clear floor before furnishing. Its centred south doorway stays 5.30 m nominal. The numerical plan governs geometry; the generated reference is not a pixel measurement or a substitute for game geometry.
+
+Sixteen 6.40 × 2.20 m growing tables occupy four aligned columns and four rows, with 64 standing work positions. The central aisle is 3.20 m, other column aisles 2.00 m, and row aisles 2.20 m. Columns separately show lettuce, germination-to-seedling stages, terracotta herb pots and trellised beans/tomatoes. Tables have braced sage frames, lower drainage shelves, removable trays, drip lines, tags and real growing media. Leaves use curved tapered instanced geometry with vein textures rather than flat images or clusters of spheres. Trellis posts, wires, stems and fruit stay inside table envelopes.
+
+Four west propagation islands separately contain clear germination covers, cuttings, transplant trays and acclimatisation pots. Four east islands support potting, plant measurement, soil/moisture tests and botanical observation. The latter includes two physical microscopes, sample leaves and records. Propagation covers have visible thin rims and sufficient internal clearance; storage alternates seed-packet racks, jars, nested pots and cases. Both wall preparation counters face inward and have tools, seed stock, watering equipment and supported shelving.
+
+The north side contains the Seed nursery and Growth bench demonstrations, a 12 m instructor island, rear stock counter and a correctly vertical plant-growth chart against the glazing frame. Two south staging counters and small plant trolleys serve checkout and growth records. South-backed utility sinks, soil-mixing and stock/PPE cabinets face north into the room; their camera-facing backs remain plain. Utility faucets sit on the south rear rim. Glazed green frames, pale floor tiles, sage cabinets, warm wood, terracotta, rich soil and leafy greens carry the approved material vocabulary.
+
+Existing Seed nursery and Growth bench lesson identities remain. They are attached to the northwest and northeast demonstrations, with operating approaches (121.3, 30) and (154.7, 30). Legacy plant-lab group tables, equipment, project beds, carts, fitted fixtures and displays are excluded from the current greenhouse collision/render pipeline. Other workshops and all lesson questions are preserved.
+
+Interior geometry does not receive exterior tree/sun shadows through the cutaway roof. Local contact planes ground tables, pots and instruments. Curved leaves have baked base occlusion; the herb family uses rounded branching leaves while climbers retain narrow leaves, stems and tendrils. South PPE includes gloves, goggles, a mask and handled cases, rather than repeated rectangular placeholders. The full greenhouse exterior and glazed roof remain closed outdoors; only the occupied building opens. Furniture instantiates on approach.
+
+## Direction and quality bar
+
+- THESIS: A complete, orderly teaching greenhouse recognizable through four crop families, not a generic room decorated with plants.
+- OWN-WORLD: Extend CampusQuest's real Three.js school world with cream tiles, sage metal, oak, terracotta, glass, soil and nuanced green leaves.
+- STORY: Enter on the clear centre aisle, inspect growth stages, reach propagation and observation work areas, and open the two existing practical lessons.
+- FIRST VIEWPORT: All sixteen equipped crop tables, eight differentiated support islands, north teaching stations, inward-facing south counters and open centred entrance.
+- FORM: A precisely specified code-native scene extension of the approved measured concept; no new visual identity, concept-seed or webpage raster/plate reproduction pipeline.
+
+Quality bar: retain furniture counts, alignment, dimensions, working faces and dense crop coverage. Recreate useful equipment and plant structures with physical geometry. Compare actual full-room game captures with the selected reference; do not enlarge furniture, compress aisles or rotate upright devices to fake their appearance toward the camera.
+
+## Verification
+
+The full automated suite currently passes 215 tests with TypeScript and lint checks. Greenhouse coverage verifies the measured bounds and non-overlap, four crop families, 16 main tables and 8 specialist islands, inward cabinet orientations, all 64 work positions plus support approaches, bidirectional routes through the south door, and attachment of both lessons to their visible footprints.
+
+Desktop overhead (65°), straight-down plan (90°) and 390 × 844 mobile captures are taken from the actual running game using an isolated intercepted local account session. Temporary camera-only helpers are removed before delivery. The browser walked from the porch (138, 55.6) into (138, 40), then to both lesson approaches. E opened “Khay ươm hạt” at (121.3, 30) and “Bàn theo dõi cây” at (154.7, 30). Exiting restored the exterior, and a second entry checked mobile framing. The independent visual reviewer requested four focused finish corrections: local depth, recognizable PPE/storage, differentiated plant silhouettes, and clearer material/cover edges. These corrections retain the entire measured layout; the reviewer scored all four corrections resolved within the approved game-world scope and returned `ship` after inspecting the replacement overhead, plan and mobile captures. The illustrated reference has richer material response; this is an accepted adaptation to the incumbent real-time renderer, not a pixel-for-pixel reproduction. These checks are separate from automated navigation checks. No claim is made here about completing every quiz branch or performance on a real phone GPU.

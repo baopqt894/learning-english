@@ -4,7 +4,6 @@ import {readFileSync} from 'node:fs';
 import {canWalkSegment,findCampusPath,EXPANSION_BUILDINGS,MAP_OBSTACLES} from '../src/lib/campus-map.ts';
 import {courtEquipment,PARK_COURTS,parkPaths} from '../src/lib/recreation-park.ts';
 import {workshopDisplays,workshopFittings,workshopFixtures,WORKSHOPS} from '../src/lib/workshop-wing.ts';
-import {glasshouseEquipment} from '../src/lib/campus-landscape-layout.ts';
 import {studyGroups,studyObstacles} from '../src/lib/group-study-layout.ts';
 import {languageFurniture} from '../src/lib/learning-room-layout.ts';
 
@@ -36,7 +35,6 @@ test('the supplied furniture ships with the source colour atlas and bounded mesh
 test('storage racks and rear exhibits fit beside teaching and wash stations',()=>{
   for(const room of WORKSHOPS){
     const furniture=[...workshopDisplays,...workshopFittings,...workshopFixtures].filter(f=>f.kind===room.kind);
-    if(room.kind==='plant-lab')furniture.push(...glasshouseEquipment.map(f=>({...f,x:f.x+room.x,z:f.z+room.z})));
     for(const object of furniture.filter(f=>f.unit==='rack'||workshopDisplays.includes(f)))
       for(const other of furniture.filter(f=>f!==object))
         assert.ok(Math.abs(object.x-other.x)>=(object.w+other.w)/2||Math.abs(object.z-other.z)>=(object.d+other.d)/2,room.kind);
@@ -67,8 +65,8 @@ test('expanded language and computer labs have clear floor space and room-wide a
 });
 
 test('every group station has a clear approach and leaves the teaching aisle open for groups', () => {
-  // The standing kitchen and optics lab have their own measured navigation suites.
-  for (const kind of WORKSHOPS.filter(room=>room.kind!=='kitchen'&&room.kind!=='light-lab').map(room => room.kind)) {
+  // The standing kitchen, optics and plant labs have measured navigation suites.
+  for (const kind of WORKSHOPS.filter(room=>room.kind!=='kitchen'&&room.kind!=='light-lab'&&room.kind!=='plant-lab').map(room => room.kind)) {
     const room = EXPANSION_BUILDINGS.find(b => b.kind === kind);
     const entrance = {x: room.x, z: room.z + room.d / 2 + 1};
     const groups = studyGroups.filter(f => f.subject === kind);

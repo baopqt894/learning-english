@@ -27,11 +27,11 @@ test('court equipment and workshop project islands share walkable approaches wit
   }
   for(const p of parkObstacles)assert.equal(canWalkCampus(p.x,p.z),false);
   for(const b of WORKSHOPS){
-    const expected={kitchen:0,'light-lab':0,'plant-lab':3,weather:1,art:1,music:0};
+    const expected={kitchen:0,'light-lab':0,'plant-lab':0,weather:1,art:1,music:0};
     const benches=workshopFittings.filter(f=>f.kind===b.kind&&f.unit==='project');
     assert.equal(benches.length,expected[b.kind]);
     for(const bench of benches)assert.equal(canWalkCampus(bench.x,bench.z),false);
     // The approved kitchen aisle terminates at the instructor's demonstration bench.
-    assert.ok(canWalkSegment({x:b.x,z:b.z+b.d/2+1},{x:b.x,z:(b.kind==='kitchen'||b.kind==='light-lab')?b.z-9.1:b.z-b.d/2+2}),b.kind);
+    assert.ok(canWalkSegment({x:b.x,z:b.z+b.d/2+1},{x:b.x,z:(b.kind==='kitchen'||b.kind==='light-lab'||b.kind==='plant-lab')?b.z-9.1:b.z-b.d/2+2}),b.kind);
   }
 });

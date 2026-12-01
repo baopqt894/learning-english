@@ -1,8 +1,9 @@
+import {PLANT_LAB,PLANT_OBSTACLES} from './plant-lab-layout.ts';
 import {LIGHT_LAB,LIGHT_OBSTACLES} from './light-lab-layout.ts';
 import {demonstrationBays,workshopSupplies,outdoorFacilities} from './campus-detail-layout.ts';
 import {studyObstacles} from './group-study-layout.ts';
 import {computerLab,computerObstacles,examStations,languageLab,listeningStations,languageFurniture} from './learning-room-layout.ts';
-import { landscapeObstacles,glasshouseEquipment,nurseryPens } from './campus-landscape-layout.ts';
+import { landscapeObstacles,nurseryPens } from './campus-landscape-layout.ts';
 import { PARK_ZONES, nearbyPark, parkObstacles } from './recreation-park.ts';
 import { WORKSHOPS, workshopZones, workshopDisplays, workshopFixtures, workshopFittings, doorwayHalfWidth, nearbyWorkshop, type WorkshopId } from './workshop-wing.ts';
 import { READING_PAVILION, READING_APPROACH, READING_TABLES, READING_SEATS, BOOKCASES } from './reading-pavilion.ts';
@@ -186,9 +187,8 @@ export const MAP_OBSTACLES = [
   ...demonstrationBays,...workshopSupplies,...outdoorFacilities,
   ...computerObstacles,
   ...studyObstacles, ...SPORTS_OBSTACLES, ...workshopDisplays, ...workshopFixtures, ...workshopFittings, ...parkObstacles, ...landscapeObstacles,
-  ...WORKSHOPS.filter(b=>b.kind==='plant-lab').flatMap(b=>glasshouseEquipment.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
   ...EXPANSION_BUILDINGS.filter(b=>b.kind==='language').flatMap(b=>languageFurniture.map(f=>({...f,x:b.x+f.x,z:b.z+f.z}))),
-  ...CORE_FRONT_FIXTURES, ...HALL_OBSTACLES, ...KITCHEN_OBSTACLES, ...LIGHT_OBSTACLES,
+  ...CORE_FRONT_FIXTURES, ...HALL_OBSTACLES, ...KITCHEN_OBSTACLES, ...LIGHT_OBSTACLES, ...PLANT_OBSTACLES,
   ...ROOM_FIXTURES, ...BOOKCASES, ...READING_TABLES, ...READING_SEATS,
   ...DISTRICT_OBSTACLES,
   ...SITE_STATIC_OBSTACLES, ...ADDITIONAL_STATIC_OBSTACLES, ...FIXED_SITE_OBSTACLES,
@@ -342,7 +342,8 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
       departureRoom !== LIBRARY && arrivalRoom !== LIBRARY &&
       departureRoom !== DINING_HALL && arrivalRoom !== DINING_HALL &&
       departureRoom !== KITCHEN && arrivalRoom !== KITCHEN &&
-      departureRoom !== LIGHT_LAB && arrivalRoom !== LIGHT_LAB) {
+      departureRoom !== LIGHT_LAB && arrivalRoom !== LIGHT_LAB &&
+      departureRoom !== PLANT_LAB && arrivalRoom !== PLANT_LAB) {
     const route = findGridPath(from, to);
     if (route.length || (!departureRoom && !arrivalRoom)) return route;
   }
@@ -357,9 +358,9 @@ export function findCampusPath(from: MapPoint, to: MapPoint): MapPoint[] {
   return [...departure, ...campus, ...arrival];
 }
 
-type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab | typeof LIBRARY | typeof DINING_HALL | typeof KITCHEN | typeof LIGHT_LAB;
+type FineGridRoom = typeof DORMITORY_B | typeof MULTIPURPOSE_HALL | typeof CLASSROOM_A1 | typeof CLASSROOM_A2 | typeof computerLab | typeof languageLab | typeof LIBRARY | typeof DINING_HALL | typeof KITCHEN | typeof LIGHT_LAB | typeof PLANT_LAB;
 function roomWithFineGrid(point: MapPoint) {
-  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab, LIBRARY, DINING_HALL,KITCHEN,LIGHT_LAB].find(room =>
+  return [DORMITORY_B, MULTIPURPOSE_HALL, CLASSROOM_A1, CLASSROOM_A2, computerLab, languageLab, LIBRARY, DINING_HALL,KITCHEN,LIGHT_LAB,PLANT_LAB].find(room =>
     Math.abs(point.x - room.x) < room.w / 2 && Math.abs(point.z - room.z) < room.d / 2
   );
 }

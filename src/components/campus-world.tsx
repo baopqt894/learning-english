@@ -22,6 +22,7 @@ import { FARM_LAYOUT } from "@/lib/campus-spaces";
 import { createFieldworkScene } from "@/lib/fieldwork-scene";
 import { MULTIPURPOSE_HALL } from "@/lib/multipurpose-hall-layout";
 import { LIBRARY } from "@/lib/library-layout";
+import {PLANT_LAB} from '@/lib/plant-lab-layout';
 import {LIGHT_LAB} from '@/lib/light-lab-layout';
 import {KITCHEN} from '@/lib/kitchen-layout';
 import { DORMITORY_B } from "@/lib/dormitory-layout";
@@ -1619,7 +1620,7 @@ export const CampusWorld = forwardRef<WorldHandle, Props>(function CampusWorld(
       }
       storyMarker.visible=!!callbacks.current.storyTarget&&!photoSession&&!workKind&&!conversationPlace;
       if(callbacks.current.storyTarget){const target=callbacks.current.storyTarget;storyMarker.position.set(target.x,campusFloorHeight(target)+.03,target.z);storyMarker.scale.setScalar(reducedMotion.matches?1:1+Math.sin(time*.002)*.05);}
-      worldLabels.show(interior!==LIGHT_LAB.name && interior!==KITCHEN.name && !inLibraryRoom && !inHall && !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && !inLanguageLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
+      worldLabels.show(interior!==PLANT_LAB.name && interior!==LIGHT_LAB.name && interior!==KITCHEN.name && !inLibraryRoom && !inHall && !inDormitory && !inClassroomA1 && !inClassroomA2 && !inComputerLab && !inLanguageLab && interior !== READING_PAVILION.name && !conversationPlace && !photoSession && !workKind && !studying && !overviewMode && !districtActive && !residentSession);
       selection.visible = !conversationPlace && !photoSession;
       destination.visible = !photoSession && route.length > 0;
       worldLabels.paint(camera, pos);

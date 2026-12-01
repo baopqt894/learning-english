@@ -1,3 +1,4 @@
+import {PLANT_FLOOR,PLANT_REAR_HEIGHT} from './plant-lab-layout.ts';
 import {LIGHT_FLOOR,LIGHT_REAR_HEIGHT} from './light-lab-layout.ts';
 import { doorwayHalfWidth } from './workshop-wing.ts';
 import * as THREE from 'three';
@@ -80,6 +81,10 @@ export function createRoomShell(b:Room){
   }
   if(b.kind==='light-lab'){
     const cutawayTop=LIGHT_FLOOR+LIGHT_REAR_HEIGHT;
+    box(b.w,top-cutawayTop,.2,b.x,(top+cutawayTop)/2,b.z-b.d/2,stucco);
+  }
+  if(b.kind==='plant-lab'){
+    const cutawayTop=PLANT_FLOOR+PLANT_REAR_HEIGHT;
     box(b.w,top-cutawayTop,.2,b.x,(top+cutawayTop)/2,b.z-b.d/2,stucco);
   }
   box(b.w+.45,.17,b.d+.45,b.x,top+.06,b.z,trim);
