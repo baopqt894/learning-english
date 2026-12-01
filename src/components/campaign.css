@@ -39,3 +39,78 @@
 
 .story-journal:has(.mission-offer) {align-self:center;max-height:100%}
 @media(max-width:620px){.story-backdrop:has(.mission-offer){align-items:flex-end}.story-journal:has(.mission-offer){align-self:auto}}
+
+/* The board is for choosing a chapter. The field card is for accepting it. */
+.story-navigation button {display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:4px 0;font-weight:650}
+.story-navigation {margin:10px 0 16px;padding-bottom:7px}
+.mission-board section + section,.mission-upcoming {margin-top:24px}
+.mission-board h3,.mission-offer h3 {font-size:16px;margin:12px 0 9px}
+.mission-board-current {width:100%;display:flex;gap:14px;align-items:center;padding:17px 16px;border:0;border-radius:9px;color:#fff7dc;background:#244d3c;text-align:left;line-height:1.4}
+.mission-board-current:hover {background:#193c2f}
+.mission-board-current > svg {flex:none;color:#f3cd7d}
+.mission-board-current span {flex:1;min-width:0}
+.mission-board-current strong,.mission-board-current small {display:block}
+.mission-board-current strong {font-size:17px}
+.mission-board-current small {margin-top:4px;color:#e0e8d9;font-size:13px}
+.mission-upcoming {padding:12px 0;border-top:1px solid #c4cbb6}
+.mission-upcoming summary {cursor:pointer;min-height:44px;align-content:center;font-weight:650}
+.mission-upcoming ol {padding-left:25px}
+.mission-upcoming li {padding:5px 0}
+.mission-upcoming small,.mission-upcoming p {color:#52644f}
+.mission-offer {padding:0}
+.mission-issuer {display:flex;align-items:center;gap:12px;padding:12px 15px;background:#e1e8d7;border-radius:8px}
+.mission-issuer img {width:54px;height:54px;object-fit:cover;object-position:top;border-radius:50%;background:#f6f2d9;flex:none}
+.mission-issuer > div {flex:1}
+.mission-issuer strong,.mission-issuer small {display:block}
+.mission-issuer small {font-size:12px;color:#445a48}
+.mission-issuer strong {font-size:18px;color:#254734}
+.mission-issuer > span {font-weight:700;color:#395236;white-space:nowrap}
+.story-journal .mission-story {margin:16px 0}
+.mission-task-list {list-style:decimal;margin:0 0 17px;padding-left:23px}
+.mission-task-list li {padding:3px 0 3px 2px}
+.mission-task-list li::marker {color:#556a45;font-weight:700}
+.story-journal .mission-accept {width:100%;min-height:46px;font-weight:700}
+.story-journal .mission-active-state {display:flex;align-items:center;gap:6px;color:#335639;font-weight:700}
+.story-journal:has(.mission-board) {align-self:center;max-height:100%}
+@media(max-width:620px) {
+  .story-backdrop:has(.mission-offer,.mission-board) {align-items:flex-end;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+  .story-journal:has(.mission-offer,.mission-board) {align-self:auto;width:100%;max-height:95dvh}
+}
+
+.hud-left .mission-hud-card {
+  margin:8px 0 5px; width:min(274px,100%); padding:8px 12px 12px;
+  background:#fff8e5; color:#203b2e; border:1px solid #c9ba8d;
+  border-radius:10px; box-shadow:0 3px 12px #192a2430;
+}
+.mission-hud-heading,.mission-hud-heading > span,.mission-hud-heading button,.hud-profile-link {
+  display:flex; align-items:center; gap:5px;
+}
+.mission-hud-heading {justify-content:space-between;gap:6px;font-size:12px}
+.mission-hud-heading > span {font-weight:700;color:#526349}
+.mission-hud-heading .story-travel {
+  width:auto;flex:none;min-height:40px; padding:0 3px; color:#315843; text-decoration:underline;
+  text-underline-offset:3px; font-size:12px;
+}
+.mission-hud-title {display:block;margin:0 0 10px;font-size:16px;line-height:1.25}
+.hud-left .mission-hud-action {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;
+  padding:6px 12px;background:#f3c568;border:1px solid #ba8a38;border-radius:6px;color:#293722;font-weight:750;font-size:14px;
+}
+.hud-left .mission-hud-action:hover {background:#ffda88}
+.hud-left .mission-hud-action svg {color:inherit}
+.hud-profile-link {margin-left:4px;padding-left:8px;border-left:1px solid #61766b;color:#f3e7bc;font-size:12px}
+.hud-actions .hud-button:has(.hud-tool-label) {
+  display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;padding:0 10px;
+}
+.hud-tool-label {font-size:12px;font-weight:600}
+@media(max-width:620px) {
+  .hud-actions .hud-button:has(.hud-tool-label) {width:44px;min-width:44px;flex-direction:column;gap:2px;padding:2px}
+  .hud-tool-label {font-size:10px;line-height:1.1;white-space:nowrap}
+  .hud-left .mission-hud-card {width:min(224px,calc(100vw - clamp(108px,32vw,144px) - var(--left) - var(--right) - 10px));padding:4px 8px 8px}
+  .mission-hud-heading .story-travel {min-height:44px}
+  .mission-hud-title {font-size:14px;margin-bottom:6px}
+  .hud-profile-link {display:none}
+}
+@media(max-width:420px) {
+  .hud-left .player-badge {max-width:calc(100vw - var(--left) - var(--right) - 192px)}
+}

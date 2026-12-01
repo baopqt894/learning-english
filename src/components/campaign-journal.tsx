@@ -6,26 +6,33 @@ import {STORY_CHAPTERS,hasAcceptedStory,hasStoryProof,freshCampaign,storyChapter
 import type {Progress} from '@/lib/game';
 import {Icon} from './icon';
 import './campaign.css';
-import {MissionGuide} from './mission-guide';
-type Props={progress:Progress;nearby:boolean;saveAvailable:boolean;onClose:()=>void;onAccept:(id:string)=>void;onTravel:(where:StoryLocation)=>void;onAnswer:(chapter:string,word:string)=>boolean;onHint:(chapter:string)=>void;onRetry:(chapter:string)=>void;onFinish:(chapter:string,word:string)=>boolean;onPractical:(chapter:StoryChapter)=>void};
-export function CampaignTracker({state,onOpen,onTravel,onPractical,nearby,proof}:{onPractical:(chapter:StoryChapter)=>void;nearby:boolean;proof:boolean;state?:CampaignProgress;onOpen:()=>void;onTravel:(location:StoryLocation)=>void}){
-  const { t } = useStudent();
- const index=storyChapterIndex(state), chapter=STORY_CHAPTERS[index];
- const accepted = chapter && hasAcceptedStory(state,chapter);
- const solved = chapter && state && storySolved(state,chapter) && storyScore(state,chapter)>=80;
- const action = !nearby ? (solved && proof ? 'Return to report' : 'Walk to mission') : !accepted ? 'Accept mission' : solved ? (proof?'Turn in mission':'Go to the practical task') : 'Continue mission';
- function followMission() {
-   if (chapter && !nearby) onTravel(chapter.location);
-   else if (chapter && accepted && solved && !proof) onPractical(chapter);
-   else onOpen();
- }
- return <section className="quest-tracker story-tracker story-tracker-compact" aria-label={t("Story mission")}>
-   <button className="quest-heading" onClick={followMission}>
-     <Icon name={chapter?'book':'trophy'} size={18}/>
-     <span><strong>{index===0&&!accepted?t('First mission'):chapter?t(chapter.title):t('Discovery Day is open!')}</strong><small>{chapter ? t(action)+' · '+t(chapter.place) : t('Story complete')}</small></span>
-   </button>
-   {chapter&&<button className="story-travel" aria-label={t("Mission journal")} onClick={onOpen}><Icon name="book" size={18}/></button>}
- </section>;
+import Image from 'next/image';
+import {StoryMissionList} from './story-mission-list';
+type Props={initialList?:boolean;progress:Progress;nearby:boolean;saveAvailable:boolean;onClose:()=>void;onAccept:(id:string)=>void;onTravel:(where:StoryLocation)=>void;onAnswer:(chapter:string,word:string)=>boolean;onHint:(chapter:string)=>void;onRetry:(chapter:string)=>void;onFinish:(chapter:string,word:string)=>boolean;onPractical:(chapter:StoryChapter)=>void};
+export function CampaignTracker({state,onOpen,onList,onTravel,onPractical,nearby,proof}:{
+  state?:CampaignProgress; nearby:boolean; proof:boolean; onOpen:()=>void; onList:()=>void;
+  onTravel:(location:StoryLocation)=>void; onPractical:(chapter:StoryChapter)=>void;
+}) {
+  const {t} = useStudent();
+  const index = storyChapterIndex(state), chapter = STORY_CHAPTERS[index];
+  const accepted = chapter && hasAcceptedStory(state,chapter);
+  const solved = chapter && state && storySolved(state,chapter) && storyScore(state,chapter)>=80;
+  const action = !chapter ? 'Story complete' : !accepted ? (nearby ? 'View and accept' : 'View assignment') : !nearby
+    ? (solved && proof ? 'Return to report' : 'Walk to mission')
+    : solved ? (proof ? 'Turn in mission' : 'Go to the practical task') : 'Continue mission';
+  function followMission() {
+    if (chapter && accepted && !nearby) onTravel(chapter.location);
+    else if (chapter && accepted && solved && !proof) onPractical(chapter);
+    else onOpen();
+  }
+  return <section className="story-tracker mission-hud-card" aria-label={t("Story mission")}>
+    <div className="mission-hud-heading">
+      <span><Icon name="flag" size={14}/>{t('Main mission')}</span>
+      <button className="story-travel" aria-label={t('Mission journal')} onClick={onList}>{t('Mission list')} <Icon name="chevron" size={12}/></button>
+    </div>
+    <strong className="mission-hud-title">{t(chapter?.title ?? 'Discovery Day is open!')}</strong>
+    <button className="quest-heading mission-hud-action" onClick={followMission}>{t(action)} <Icon name="arrow" size={16}/></button>
+  </section>;
 }
 const issuers: Record<string,string> = {
  orders:'Minh',room:'Khoa',guide:'Ms. Lan',schedule:'Discovery Day team',harvest:'Phúc',
@@ -37,10 +44,11 @@ function proofReady(chapter: StoryChapter, progress: Progress) {
     duty: !!progress.fieldwork?.duty.reported,
   });
 }
-export function CampaignJournal({progress,nearby,saveAvailable,onClose,onAccept,onTravel,onAnswer,onHint,onRetry,onFinish,onPractical}:Props){
+export function CampaignJournal({initialList=false,progress,nearby,saveAvailable,onClose,onAccept,onTravel,onAnswer,onHint,onRetry,onFinish,onPractical}:Props){
   const { t, settings } = useStudent();
  const state=progress.campaign||freshCampaign(),active=storyChapterIndex(state);
- const [indexView,setIndexView]=useState(false),[review,setReview]=useState<string|null>(null),[finished,setFinished]=useState<string|null>(null),[draft,setDraft]=useState(''),[report,setReport]=useState(''),[reportError,setReportError]=useState(''),[audioNotice,setAudioNotice]=useState('');
+ const [indexView,setIndexView]=useState(initialList),[review,setReview]=useState<string|null>(null),[finished,setFinished]=useState<string|null>(null),[draft,setDraft]=useState(''),[report,setReport]=useState(''),[reportError,setReportError]=useState(''),[audioNotice,setAudioNotice]=useState('');
+ const [justAccepted,setJustAccepted]=useState<string|null>(null);
  const [feedback,setFeedback]=useState<{correct:boolean;question:Cloze;index:number;word:string}|null>(null),[hint,setHint]=useState(false);
  const input=useRef<HTMLInputElement>(null),panel=useRef<HTMLElement>(null);
  const chapter=STORY_CHAPTERS.find(c=>c.id===(review||finished))||STORY_CHAPTERS[active];
@@ -58,10 +66,18 @@ export function CampaignJournal({progress,nearby,saveAvailable,onClose,onAccept,
  function submitReport(e:FormEvent){e.preventDefault();if(!chapter)return;if(onFinish(chapter.id,report)){setFinished(chapter.id);setReport('');setFeedback(null);setReportError('');}else setReportError(t('Check the report word and try again.'));}
  function chooseCurrent(){setReportError('');setAudioNotice('');setReview(null);setFinished(null);setIndexView(false);setDraft('');setReport('');setFeedback(null);setHint(false);}
  return <div className="story-backdrop"><section className="story-journal" ref={panel} role="dialog" aria-modal="true" aria-labelledby="story-title" lang={settings.language}>
-  <header><div><h2 id="story-title">{indexView?t('English Discovery Day'):t(chapter?.title||'Discovery Day is open!')}</h2><p>{indexView?t('Ten connected missions. One team.'):chapter?`${t(chapter.place)} · ${t(chapter.skill)}`:t('Your English helped the whole team.')}</p></div><button className="hud-button" aria-label={t("Close mission journal")} onClick={onClose}><Icon name="close"/></button></header>
+  <header><div><h2 id="story-title">{indexView?t('Mission journal'):t(chapter?.title||'Discovery Day is open!')}</h2><p>{indexView?'English Discovery Day':chapter?t(chapter.place):t('Your English helped the whole team.')}</p></div><button className="hud-button" aria-label={t("Close mission journal")} onClick={onClose}><Icon name="close"/></button></header>
   {!saveAvailable&&<p className="story-warning" role="status">{t("Progress cannot be saved in this browser. Keep this page open.")}</p>}
-  <nav className="story-navigation"><button onClick={()=>{setIndexView(true);setReview(null);setFinished(null);}}>{t("All chapters")}</button><span>{active<0?10:active} {t("of 10 completed")}</span></nav>
-  {indexView?<><h3>{t("Restore the school’s exhibition")}</h3><p>{t("Read a clue, fill five missing words, complete your assignment and report in English. Get at least 80/100 on the word clues to advance. You can review and retry without a time limit.")}</p><ol className="story-chapters">{STORY_CHAPTERS.map((c,i)=>{const done=(state.records[c.id]?.best||0)>=80,open=active<0||i<=active;return <li key={c.id}><span className="story-chapter-number">{done?<Icon name="check" size={16}/>:i+1}</span><div><strong>{t(c.title)}</strong><small>{t(c.place)}{done?` · ${t('Best')} ${state.records[c.id].best}/100`:i===active?' · '+t('Current mission'):' · '+t('Complete the previous chapter first')}</small>{!done&&c.proof!=='visit'&&proofReady(c,progress)&&<small>{t('Practical work saved')}</small>}</div><button disabled={!open} onClick={()=>{chooseCurrent();if(!done&&!nearby){onTravel(c.location);return;}setReview(done?c.id:null);}}>{done?t('Review'):open?t('Continue'):t('Locked')}</button></li>;})}</ol><p className="story-muted">{t('Your completed practical work also counts in the story.')}</p></>:
+  <nav className="story-navigation">
+    <button type="button" onClick={()=>{if(indexView){chooseCurrent();}else{setIndexView(true);setReview(null);setFinished(null);}}}>
+      <Icon name={indexView?'flag':'book'} size={15}/>{t(indexView?(active<0?'Story complete':'Current mission'):'Mission journal')}
+    </button>
+    <span>{active<0?STORY_CHAPTERS.length:active} {t("of 10 completed")}</span>
+  </nav>
+  {indexView?<StoryMissionList active={active} state={state} select={id=>{
+    chooseCurrent();
+    if(id!==STORY_CHAPTERS[active]?.id)setReview(id);
+  }}/>:
   !chapter?<div className="story-ending"><Icon name="trophy" size={42}/><h3>{t("Your team made it happen.")}</h3><p>{t('The exhibition is open. Visitors can follow your schedule, read the garden notes and try the safety tour.')}</p><p>{t('Open a chapter to review its English words and your final report.')}</p><button className="story-primary" onClick={()=>setIndexView(true)}>{t("Review the story")}</button><button className="story-secondary" onClick={onClose}>{t("Explore the campus")}</button></div>:
   finished?<div className="story-ending">
     <Icon name="trophy" size={40}/><h3 role="status">{t(active<0?'Discovery Day is open!':'Assignment complete')}</h3>
@@ -75,13 +91,25 @@ export function CampaignJournal({progress,nearby,saveAvailable,onClose,onAccept,
     </div>
   </div>:
   !readOnly && !hasAcceptedStory(state,chapter)?<div className="mission-offer">
-    <small>{t('Assignment from')} {t(issuers[chapter.id])} · {t(chapter.place)}</small>
-    <h3>{t('Your assignment')}</h3><p>{t(chapter.story)}</p>
-    <p><strong>{t('What to do')}</strong> · {t(chapter.physical)}</p>
-    <details><summary>{t('How missions work')}</summary><MissionGuide/></details>
-    <button className="story-primary" onClick={()=>nearby?onAccept(chapter.id):onTravel(chapter.location)}>{nearby?t('Accept mission'):t('Go to')+' '+t(chapter.place)}<Icon name="arrow" size={16}/></button>
+    <div className="mission-issuer">
+      {issuers[chapter.id]==='Minh' ? <Image src="/art/portraits/minh-560.webp" alt="" width={54} height={54}/> : <Icon name="chat" size={28}/>}
+      <div><small>{t('Assignment from')}</small><strong>{t(issuers[chapter.id])}</strong></div>
+      <span>+{chapter.xp} XP</span>
+    </div>
+    <p className="mission-story">{t(chapter.story)}</p>
+    <h3>{t('What to do')}</h3>
+    <ol className="mission-task-list">
+      <li>{t('Read the clues and fill in five English words.')}</li>
+      {chapter.proof!=='visit' && <li>{t(chapter.physical)}</li>}
+      <li>{t('Complete the English report.')}</li>
+    </ol>
+    <button className="story-primary mission-accept" onClick={()=>{
+      if(!nearby){onTravel(chapter.location);return;}
+      onAccept(chapter.id);setJustAccepted(chapter.id);
+      requestAnimationFrame(()=>input.current?.focus({preventScroll:true}));
+    }}><Icon name={nearby?'check':'compass'} size={17}/>{nearby?t('Accept mission'):t('Walk to')+' '+t(chapter.place)}</button>
   </div>:
-  <><div className="story-brief"><p>{t(chapter.story)}</p><div className="story-source"><div><strong>{t("Read the evidence")}</strong><button onClick={()=>listen(chapter.reading)} aria-label={t("Listen to the mission briefing")}><Icon name="sound" size={15}/> {t("Listen")}</button></div><p lang="en">{chapter.reading}</p></div></div>
+  <>{!readOnly && <p className="mission-active-state" role="status"><Icon name="check" size={15}/>{t(justAccepted===chapter.id?'Mission accepted':'In progress')}</p>}<div className="story-brief"><p>{t(chapter.story)}</p><div className="story-source"><div><strong>{t("Read the evidence")}</strong><button onClick={()=>listen(chapter.reading)} aria-label={t("Listen to the mission briefing")}><Icon name="sound" size={15}/> {t("Listen")}</button></div><p lang="en">{chapter.reading}</p></div></div>
    {audioNotice&&<p className="story-muted" role="status">{t(audioNotice)}</p>}
    {readOnly?<div className="story-review">
      <h3>{t('English you used')}</h3>
